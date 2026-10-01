@@ -1,19 +1,23 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import NewsSection from './components/NewsSection';
+import TechEvents from './components/TechEvents';
 import Solutions from './components/Solutions';
 import Projects from './components/Projects';
+import CitiesCarousel from './components/CitiesCarousel';
 import MissionVision from './components/MissionVision';
 import About from './components/About';
 import CTA from './components/CTA';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 
+
 const App = () => {
+  const [hasActiveModal, setHasActiveModal] = useState(false);
+
   return (
-    <div className="min-h-screen flex flex-col bg-white relative">
+    <div className="min-h-screen flex flex-col bg-white relative overflow-x-hidden">
       {/* Dynamic Background Layer - Optimized Performance */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
         {/* Large Primary Liquid Blob */}
@@ -38,23 +42,28 @@ const App = () => {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0)_0%,rgba(255,255,255,0.8)_100%)]"></div>
       </div>
 
-      <Navbar />
+      <Navbar hideOnMobile={hasActiveModal} />
       
       <main className="flex-grow relative z-10">
         <section id="home">
           <Hero />
         </section>
         
-        <section id="noticias">
-          <NewsSection />
+        <section id="eventos">
+          <TechEvents />
         </section>
 
+
         <section id="servicios">
-          <Solutions />
+          <Solutions onModalStateChange={setHasActiveModal} />
         </section>
 
         <section id="proyectos">
           <Projects />
+        </section>
+
+        <section id="ciudades">
+          <CitiesCarousel />
         </section>
 
         <section id="mision-vision">
@@ -71,7 +80,7 @@ const App = () => {
       </main>
 
       <Footer />
-      <BackToTop />
+      <BackToTop hideOnMobile={hasActiveModal} />
     </div>
   );
 };
