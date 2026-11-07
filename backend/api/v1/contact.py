@@ -12,7 +12,19 @@ router = APIRouter(prefix="/contact", tags=["Contacto"])
 @router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
 async def submit_contact(data: ContactCreate):
     """
-    Recibe, sanitiza y registra solicitudes de contacto institucional y comercial.
+    Recibe, sanitiza, persiste y registra solicitudes de contacto institucional y comercial.
     """
     return ContactService.process_message(data)
+
+
+@router.get("/messages", tags=["Contacto"])
+async def get_contact_messages():
+    """
+    Lista los mensajes recibidos para auditoría interna y verificación de despacho.
+    """
+    mensajes = ContactService.list_messages()
+    return {
+        "total": len(mensajes),
+        "mensajes": mensajes
+    }
 

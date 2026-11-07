@@ -10,7 +10,11 @@ import {
   Loader2,
   Clock,
   FileCheck2,
-  ExternalLink
+  ExternalLink,
+  Copy,
+  Check,
+  MessageSquare,
+  RefreshCw
 } from 'lucide-react';
 
 export const ContactoPage: React.FC = () => {
@@ -22,15 +26,42 @@ export const ContactoPage: React.FC = () => {
     message: ''
   });
 
+  const [submittedData, setSubmittedData] = useState<{
+    name: string;
+    email: string;
+    phone: string;
+    subject: string;
+    message: string;
+    ticketId: string;
+    destinatario: string;
+  } | null>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [ticketId, setTicketId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorDetails, setErrorDetails] = useState<string[]>([]);
+  const [copiedTicket, setCopiedTicket] = useState(false);
+
+  const handleCopyTicket = (ticket: string) => {
+    navigator.clipboard.writeText(ticket);
+    setCopiedTicket(true);
+    setTimeout(() => setCopiedTicket(false), 2500);
+  };
+
+  const handleResetForm = () => {
+    setSubmitSuccess(null);
+    setSubmittedData(null);
+    setTicketId(null);
+    setErrorMessage(null);
+    setErrorDetails([]);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     setErrorMessage(null);
+    setErrorDetails([]);
     setSubmitSuccess(null);
 
     try {
@@ -45,11 +76,26 @@ export const ContactoPage: React.FC = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Error al enviar el formulario. Verifica los campos.');
+        if (data.detalles && Array.isArray(data.detalles)) {
+          const detailMsgs = data.detalles.map((d: any) => `${d.campo.replace('body.', '')}: ${d.mensaje}`);
+          setErrorDetails(detailMsgs);
+        }
+        throw new Error(data.error || 'Error al procesar la solicitud. Verifica los campos requeridos.');
       }
 
-      setSubmitSuccess(data.mensaje || 'Solicitud recibida con éxito.');
-      setTicketId(data.ticket_id || 'ATLAS-CONFIRMADO');
+      const assignedTicket = data.ticket_id || `ATLAS-${Date.now().toString(36).toUpperCase()}`;
+      setTicketId(assignedTicket);
+      setSubmitSuccess(data.mensaje || 'Tu solicitud ha sido recibida y registrada con éxito.');
+      setSubmittedData({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        subject: formData.subject,
+        message: formData.message,
+        ticketId: assignedTicket,
+        destinatario: data.email_destinatario || 'atlastechcol@gmail.com'
+      });
+
       setFormData({
         name: '',
         email: '',
@@ -58,7 +104,7 @@ export const ContactoPage: React.FC = () => {
         message: ''
       });
     } catch (err: any) {
-      setErrorMessage(err.message || 'Error de conexión con el servidor.');
+      setErrorMessage(err.message || 'Error de conexión con el servidor backend.');
     } finally {
       setIsSubmitting(false);
     }
@@ -197,27 +243,122 @@ export const ContactoPage: React.FC = () => {
           {/* Formulario Principal de Contacto */}
           <div className="lg:col-span-7">
             <div className="bg-white rounded-3xl border border-brand-border p-8 sm:p-10 shadow-card-soft">
-              {submitSuccess ? (
-                <div className="py-8 text-center space-y-4">
-                  <div className="w-16 h-16 bg-emerald-100 text-brand-emerald rounded-2xl mx-auto flex items-center justify-center border border-emerald-200">
-                    <CheckCircle2 size={36} />
-                  </div>
-                  <h3 className="text-2xl font-bold font-display text-slate-900">Mensaje Enviado con Éxito</h3>
-                  <p className="text-slate-600 text-sm max-w-md mx-auto leading-relaxed">
-                    {submitSuccess}
-                  </p>
-                  {ticketId && (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-xl text-xs font-mono font-bold text-slate-700 border border-slate-200">
-                      <FileCheck2 size={16} className="text-brand-emerald" />
-                      <span>Ticket: {ticketId}</span>
+              {submitSuccess && submittedData ? (
+                <div className="py-4 space-y-6">
+                  <div className="text-center space-y-3">
+                    <div className="w-16 h-16 bg-emerald-50 text-brand-emerald rounded-2xl mx-auto flex items-center justify-center border border-emerald-200 shadow-sm">
+                      <CheckCircle2 size={36} />
                     </div>
-                  )}
-                  <div className="pt-4">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                      <ShieldCheck size={14} className="text-brand-emerald" />
+                      <span>SOLICITUD CONFIRMADA & ASEGURADA</span>
+                    </div>
+                    <h3 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 tracking-tight">
+                      Mensaje Registrado con Éxito
+                    </h3>
+                    <p className="text-slate-600 text-sm max-w-lg mx-auto leading-relaxed">
+                      {submitSuccess} Tu solicitud ha sido radicada de forma permanente y dirigida al equipo técnico institucional.
+                    </p>
+                  </div>
+
+                  {/* Tarjeta de Ticket Radicado con opción de copiado */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-brand-emerald shadow-sm shrink-0">
+                        <FileCheck2 size={20} />
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase font-bold text-slate-400 tracking-wider">Número de Ticket Oficial</p>
+                        <p className="text-lg font-mono font-extrabold text-slate-900">{ticketId}</p>
+                      </div>
+                    </div>
                     <button
-                      onClick={() => setSubmitSuccess(null)}
-                      className="px-6 py-2.5 bg-brand-emerald text-white font-bold text-sm rounded-xl hover:bg-emerald-600 shadow-glow-emerald transition-all"
+                      type="button"
+                      onClick={() => handleCopyTicket(ticketId || '')}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-xl border border-slate-200 shadow-sm transition-all"
                     >
-                      Enviar otro mensaje
+                      {copiedTicket ? (
+                        <>
+                          <Check size={14} className="text-brand-emerald" />
+                          <span>¡Copiado!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={14} className="text-slate-500" />
+                          <span>Copiar Ticket</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Resumen de la Solicitud Registrada */}
+                  <div className="bg-slate-50/60 border border-slate-200 rounded-2xl p-5 space-y-3 text-sm">
+                    <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                      <span className="text-xs uppercase font-bold text-slate-500">Destinatario Oficial:</span>
+                      <span className="font-semibold text-brand-dark flex items-center gap-1.5">
+                        <Mail size={14} className="text-brand-emerald" />
+                        {submittedData.destinatario}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <p className="text-xs text-slate-400 uppercase font-bold">Remitente</p>
+                        <p className="text-slate-800 font-medium">{submittedData.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400 uppercase font-bold">Correo de Contacto</p>
+                        <p className="text-slate-800 font-medium">{submittedData.email}</p>
+                      </div>
+                    </div>
+                    {submittedData.phone && (
+                      <div className="pt-1">
+                        <p className="text-xs text-slate-400 uppercase font-bold">Teléfono / Celular</p>
+                        <p className="text-slate-800 font-medium">{submittedData.phone}</p>
+                      </div>
+                    )}
+                    <div className="pt-1">
+                      <p className="text-xs text-slate-400 uppercase font-bold">Área de Interés</p>
+                      <p className="text-slate-800 font-medium">{submittedData.subject}</p>
+                    </div>
+                  </div>
+
+                  {/* Botones de Acción Inmediata: WhatsApp, Gmail y Nuevo Mensaje */}
+                  <div className="space-y-3 pt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Enviar copia por WhatsApp */}
+                      <a
+                        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                          `Hola Atlas Tech Col, registré una solicitud en su sitio web.\n\nTicket: ${submittedData.ticketId}\nNombre: ${submittedData.name}\nCorreo: ${submittedData.email}\nÁrea: ${submittedData.subject}\n\nDetalles:\n${submittedData.message}`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all"
+                      >
+                        <MessageSquare size={16} />
+                        <span>Enviar copia por WhatsApp</span>
+                      </a>
+
+                      {/* Abrir en Gmail o Cliente de Correo */}
+                      <a
+                        href={`mailto:atlastechcol@gmail.com?subject=${encodeURIComponent(
+                          `[Ticket: ${submittedData.ticketId}] Consulta - ${submittedData.subject}`
+                        )}&body=${encodeURIComponent(
+                          `Hola equipo Atlas Tech Col,\n\nRemito copia de mi requerimiento registrado con el Ticket ${submittedData.ticketId}:\n\nNombre: ${submittedData.name}\nCorreo: ${submittedData.email}\nTeléfono: ${submittedData.phone || 'No especificado'}\nÁrea de Interés: ${submittedData.subject}\n\nDetalles:\n${submittedData.message}\n\nQuedo atento a su respuesta.`
+                        )}`}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm transition-all"
+                      >
+                        <Mail size={16} />
+                        <span>Abrir copia en Gmail</span>
+                      </a>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleResetForm}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors"
+                    >
+                      <RefreshCw size={14} />
+                      <span>Enviar otro mensaje o requerimiento</span>
                     </button>
                   </div>
                 </div>
@@ -229,9 +370,28 @@ export const ContactoPage: React.FC = () => {
                   </div>
 
                   {errorMessage && (
-                    <div className="p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 text-red-800 text-sm">
-                      <AlertCircle size={18} className="shrink-0 text-red-600" />
-                      <span>{errorMessage}</span>
+                    <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-800 text-sm space-y-2">
+                      <div className="flex items-center gap-3">
+                        <AlertCircle size={18} className="shrink-0 text-red-600" />
+                        <span className="font-semibold">{errorMessage}</span>
+                      </div>
+                      {errorDetails.length > 0 && (
+                        <ul className="list-disc list-inside text-xs text-red-700 pl-2 space-y-0.5">
+                          {errorDetails.map((det, i) => (
+                            <li key={i}>{det}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="pt-2 border-t border-red-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <span className="text-xs text-red-700">¿Deseas enviar tu mensaje directamente por correo?</span>
+                        <a
+                          href={`mailto:atlastechcol@gmail.com?subject=${encodeURIComponent(`Consulta - ${formData.subject}`)}&body=${encodeURIComponent(`Nombre: ${formData.name}\nCorreo: ${formData.email}\nTeléfono: ${formData.phone}\n\n${formData.message}`)}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-xs font-bold transition-colors w-fit"
+                        >
+                          <Mail size={13} />
+                          <span>Escribir a atlastechcol@gmail.com</span>
+                        </a>
+                      </div>
                     </div>
                   )}
 
@@ -246,7 +406,7 @@ export const ContactoPage: React.FC = () => {
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="Ej: Laura Gómez"
-                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all"
+                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900"
                       />
                     </div>
 
@@ -260,7 +420,7 @@ export const ContactoPage: React.FC = () => {
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="Ej: laura@empresa.com"
-                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all"
+                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900"
                       />
                     </div>
                   </div>
@@ -275,7 +435,7 @@ export const ContactoPage: React.FC = () => {
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder="Ej: +57 300 123 4567"
-                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all"
+                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900"
                       />
                     </div>
 
@@ -286,7 +446,7 @@ export const ContactoPage: React.FC = () => {
                       <select
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all"
+                        className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900"
                       >
                         <option value="Desarrollo de Software a Medida">Desarrollo de Software a Medida</option>
                         <option value="Arquitectura Cloud & DevOps">Arquitectura Cloud & DevOps</option>
@@ -308,7 +468,7 @@ export const ContactoPage: React.FC = () => {
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder="Describe los objetivos de tu proyecto, plazo estimado o desafíos técnicos que requieres resolver..."
-                      className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all resize-none"
+                      className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900 resize-none"
                     ></textarea>
                   </div>
 

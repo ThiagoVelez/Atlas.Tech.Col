@@ -14,6 +14,11 @@ __pycache__/
 # Dependencies
 node_modules/
 
+# Local databases and message storage (ISO/IEC 27001 Data Privacy)
+backend/data/*.json
+backend/data/*.log
+!backend/data/.gitkeep
+
 # Production builds
 dist/
 dist-ssr/

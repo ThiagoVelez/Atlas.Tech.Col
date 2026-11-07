@@ -55,7 +55,8 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 | `POST` | `/api/v1/auth/register` | Registro de usuario con validación estricta de contraseña | Público |
 | `POST` | `/api/v1/auth/login` | Inicio de sesión seguro y generación de token JWT | Público (Rate limited) |
 | `GET` | `/api/v1/auth/me` | Consulta de perfil del usuario en sesión | Requiere Bearer Token |
-| `POST` | `/api/v1/contact` | Envío y sanitización de mensajes de contacto | Público |
+| `POST` | `/api/v1/contact` | Envío, sanitización, persistencia en disco y despacho de mensajes de contacto | Público |
+| `GET` | `/api/v1/contact/messages` | Consulta de mensajes registrados para auditoría interna | Auditoría |
 | `GET` | `/docs` | Documentación interactiva Swagger / OpenAPI | Desarrollador |
 
 ---

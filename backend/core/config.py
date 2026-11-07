@@ -44,6 +44,14 @@ class Settings:
     PORT: int = int(os.getenv("PORT", "3001"))
     HOST: str = os.getenv("HOST", "127.0.0.1")
 
+    # Despacho y recepción de correos de contacto institucional
+    CONTACT_RECEIVER_EMAIL: str = os.getenv("CONTACT_RECEIVER_EMAIL", "atlastechcol@gmail.com")
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_USE_TLS: bool = os.getenv("SMTP_USE_TLS", "true").lower() in ("true", "1", "yes")
+
 
 settings = Settings()
 

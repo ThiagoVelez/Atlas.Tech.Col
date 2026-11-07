@@ -12,11 +12,11 @@ EMAIL_REGEX = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
 
 
 class ContactCreate(BaseModel):
-    name: str = Field(..., min_length=2, max_length=80, description="Nombre completo del remitente")
+    name: str = Field(..., min_length=2, max_length=100, description="Nombre completo del remitente")
     email: str = Field(..., min_length=5, max_length=120, description="Correo de contacto")
-    phone: Optional[str] = Field(None, max_length=20, description="Teléfono de contacto opcional")
-    subject: str = Field(..., min_length=3, max_length=120, description="Asunto del mensaje")
-    message: str = Field(..., min_length=10, max_length=2000, description="Contenido del mensaje")
+    phone: Optional[str] = Field(None, max_length=30, description="Teléfono de contacto opcional")
+    subject: str = Field(..., min_length=2, max_length=150, description="Asunto del mensaje")
+    message: str = Field(..., min_length=3, max_length=3000, description="Contenido del mensaje")
 
     @field_validator('email')
     @classmethod
@@ -46,3 +46,6 @@ class ContactResponse(BaseModel):
     success: bool
     mensaje: str
     ticket_id: str
+    email_destinatario: str = "atlastechcol@gmail.com"
+    email_notificado: bool = False
+    fecha: Optional[str] = None
