@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, Users, Mail, ArrowUpRight, ShieldCheck, Sparkles } from 'lucide-react';
+import { Layers, Users, Mail, ArrowUpRight, ShieldCheck, Zap } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import CTA from './components/CTA';
 import TechEvents from './components/TechEvents';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
@@ -9,9 +10,9 @@ import ServiciosPage from './components/ServiciosPage';
 import NosotrosPage from './components/NosotrosPage';
 import ContactoPage from './components/ContactoPage';
 
-const App = () => {
+const App: React.FC = () => {
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
-  const [hasActiveModal, setHasActiveModal] = useState(false);
+  const [hasActiveModal] = useState(false);
 
   useEffect(() => {
     const handleLocationChange = () => {
@@ -44,51 +45,27 @@ const App = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white relative overflow-x-hidden">
-      {/* Dynamic Background Layer - Optimized Performance */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
-        {/* Large Primary Liquid Blob */}
-        <div 
-          className="absolute top-[-10%] left-[-10%] w-[60vw] h-[60vw] bg-primary/5 animated-blob animate-liquid"
-          style={{ animationDuration: '25s' }}
-        ></div>
-        
-        {/* Soft Blue Secondary Blob */}
-        <div 
-          className="absolute bottom-[10%] right-[-10%] w-[50vw] h-[50vw] bg-blue-400/5 animated-blob animate-liquid"
-          style={{ animationDuration: '30s', animationDirection: 'reverse', animationDelay: '-5s' }}
-        ></div>
-
-        {/* Center Accent Blob */}
-        <div 
-          className="absolute top-[30%] left-[40%] w-[40vw] h-[40vw] bg-primary/3 animated-blob animate-liquid"
-          style={{ animationDuration: '22s', animationDelay: '-12s' }}
-        ></div>
-
-        {/* Subtle Static Gradient for depth */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0)_0%,rgba(255,255,255,0.8)_100%)]"></div>
-      </div>
-
+    <div className="min-h-screen flex flex-col bg-white text-slate-700 relative overflow-x-hidden font-sans">
       <Navbar hideOnMobile={hasActiveModal} />
       
       <main className="flex-grow relative z-10">
-        <section id="home">
+        <section id="inicio">
           <Hero />
         </section>
 
-        {/* Secciones de Acceso Rápido a Portales Dedicados */}
-        <section className="py-12 md:py-16 bg-slate-50 border-y border-gray-100">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-emerald-800 border border-primary/20 mb-3">
-                <ShieldCheck size={14} className="text-primary" />
-                Arquitectura Modular
+        {/* Secciones de Acceso Rápido a Portales Dedicados con estilo Stitch */}
+        <section className="py-16 md:py-24 bg-slate-50/70 border-y border-brand-border light-dot-grid relative">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm font-display">
+                <ShieldCheck size={14} className="text-brand-emerald" />
+                ARQUITECTURA MODULAR
               </span>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 tracking-tight mb-3">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display text-slate-900 tracking-tight">
                 Explora Nuestros Módulos Dedicados
               </h2>
-              <p className="text-sm sm:text-base text-gray-600">
-                Cada sección cuenta con su propio entorno y capacidades independientes para mayor agilidad y rendimiento.
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Cada sección cuenta con su propio entorno y capacidades independientes para mayor agilidad, rendimiento y seguridad.
               </p>
             </div>
 
@@ -98,25 +75,25 @@ const App = () => {
                 href="/servicios"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white rounded-3xl p-8 border border-gray-200 hover:border-primary/50 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
+                className="bg-white rounded-3xl p-8 border border-brand-border hover:border-brand-emerald shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-brand-emerald flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-emerald-100">
                     <Layers size={28} />
                   </div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xl font-bold text-gray-900 group-hover:text-primary transition-colors">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-xl font-bold font-display text-slate-900 group-hover:text-brand-emerald transition-colors">
                       Servicios & Herramientas
                     </h3>
-                    <ArrowUpRight size={18} className="text-gray-400 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                    <ArrowUpRight size={18} className="text-slate-400 group-hover:text-brand-emerald group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed mb-6">
+                  <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
                     Catálogo de 6 soluciones interactivas: Química 3D, AgroTech 360, Planificación CPU, ETL, Gestión Empresarial y Calculadora Científica.
                   </p>
                 </div>
-                <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-emerald-700">
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
                   <span>Abrir en nueva ventana</span>
-                  <span className="material-icons text-sm">open_in_new</span>
+                  <ArrowUpRight size={14} />
                 </div>
               </a>
 
@@ -125,25 +102,25 @@ const App = () => {
                 href="/nosotros"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white rounded-3xl p-8 border border-gray-200 hover:border-primary/50 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
+                className="bg-white rounded-3xl p-8 border border-brand-border hover:border-teal-400 shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                  <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-teal-100">
                     <Users size={28} />
                   </div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xl font-bold text-gray-900 group-hover:text-primary transition-colors">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-xl font-bold font-display text-slate-900 group-hover:text-teal-600 transition-colors">
                       Quiénes Somos
                     </h3>
-                    <ArrowUpRight size={18} className="text-gray-400 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                    <ArrowUpRight size={18} className="text-slate-400 group-hover:text-teal-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed mb-6">
+                  <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
                     Misión, visión, principios arquitectónicos y expansión tecnológica en Cali, Bogotá, Medellín, Pereira, Armenia y Manizales.
                   </p>
                 </div>
-                <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-blue-700">
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
                   <span>Abrir en nueva ventana</span>
-                  <span className="material-icons text-sm">open_in_new</span>
+                  <ArrowUpRight size={14} />
                 </div>
               </a>
 
@@ -152,31 +129,35 @@ const App = () => {
                 href="/contacto"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white rounded-3xl p-8 border border-gray-200 hover:border-primary/50 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
+                className="bg-white rounded-3xl p-8 border border-brand-border hover:border-emerald-500 shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-14 h-14 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-slate-200">
                     <Mail size={28} />
                   </div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xl font-bold text-gray-900 group-hover:text-primary transition-colors">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-xl font-bold font-display text-slate-900 group-hover:text-brand-emerald transition-colors">
                       Centro de Contacto
                     </h3>
-                    <ArrowUpRight size={18} className="text-gray-400 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                    <ArrowUpRight size={18} className="text-slate-400 group-hover:text-brand-emerald group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed mb-6">
+                  <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
                     Formulario seguro con emisión de tickets, canales directos de asesoría técnica y acuerdos de confidencialidad de datos.
                   </p>
                 </div>
-                <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-purple-700">
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700">
                   <span>Abrir en nueva ventana</span>
-                  <span className="material-icons text-sm">open_in_new</span>
+                  <ArrowUpRight size={14} />
                 </div>
               </a>
             </div>
           </div>
         </section>
-        
+
+        {/* Sección Call to Action de Stitch */}
+        <CTA />
+
+        {/* Sección Eventos Tecnológicos */}
         <section id="eventos">
           <TechEvents />
         </section>

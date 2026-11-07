@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="es" style="scroll-behavior: smooth; overflow-x: hidden;">
+<html lang="es" class="scroll-smooth" style="overflow-x: hidden;">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Atlas Tech Col - Software, Cloud & Ciberseguridad</title>
+    <title>Atlas Tech Col | Soluciones en Software & Tech</title>
     <link rel="icon" type="image/png" href="/favicon-cropped.png" />
-    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -16,24 +18,74 @@
     />
     <script>
       tailwind.config = {
+        darkMode: 'class',
         theme: {
           extend: {
             colors: {
-              primary: "#00E676",
+              primary: "#00d26a",
+              brand: {
+                emerald: '#00d26a',
+                emeraldDark: '#059669',
+                emeraldLight: '#ecfdf5',
+                dark: '#0f172a',
+                heading: '#090d16',
+                body: '#475569',
+                muted: '#64748b',
+                surface: '#ffffff',
+                surfaceSubtle: '#f8fafc',
+                border: '#e2e8f0',
+                borderFocus: '#cbd5e1'
+              },
               "background-light": "#FFFFFF",
               "surface-light": "#F9FAFB",
-              "secondary-text": "#4B5563",
+              "secondary-text": "#475569",
             },
             fontFamily: {
-              sans: ["Inter", "sans-serif"],
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              display: ['"Space Grotesk"', 'sans-serif'],
+            },
+            boxShadow: {
+              'glow-emerald': '0 10px 30px -5px rgba(0, 210, 106, 0.3)',
+              'card-soft': '0 4px 25px -2px rgba(15, 23, 42, 0.05), 0 2px 10px -2px rgba(15, 23, 42, 0.03)',
+              'card-hover': '0 20px 35px -5px rgba(15, 23, 42, 0.09), 0 8px 16px -4px rgba(0, 210, 106, 0.08)'
             },
             animation: {
+              'glow-a': 'pulseGlowA 9s ease-in-out infinite',
+              'glow-b': 'pulseGlowB 11s ease-in-out infinite',
+              'float': 'floatParticle 6s ease-in-out infinite',
               liquid: "liquid 20s linear infinite",
-              float: "float 6s ease-in-out infinite",
               "fade-in-up": "fadeInUp 0.8s ease-out forwards",
               "pulse-slow": "pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
             },
             keyframes: {
+              gridDrift: {
+                "0%": { backgroundPosition: "0 0" },
+                "100%": { backgroundPosition: "80px 80px" },
+              },
+              pulseGlowA: {
+                "0%, 100%": {
+                  transform: "scale(1) translate(0px, 0px)",
+                  opacity: "0.45",
+                },
+                "50%": {
+                  transform: "scale(1.15) translate(25px, -20px)",
+                  opacity: "0.7",
+                },
+              },
+              pulseGlowB: {
+                "0%, 100%": {
+                  transform: "scale(1) translate(0px, 0px)",
+                  opacity: "0.35",
+                },
+                "50%": {
+                  transform: "scale(1.22) translate(-25px, 20px)",
+                  opacity: "0.65",
+                },
+              },
+              floatParticle: {
+                "0%, 100%": { transform: "translateY(0px) rotate(0deg)" },
+                "50%": { transform: "translateY(-16px) rotate(6deg)" },
+              },
               liquid: {
                 "0%, 100%": {
                   "border-radius": "60% 40% 30% 70% / 60% 30% 70% 40%",
@@ -48,10 +100,6 @@
                   transform: "translate(-5vw, 5vh) rotate(240deg) scale(0.9)",
                 },
               },
-              float: {
-                "0%, 100%": { transform: "translateY(0)" },
-                "50%": { transform: "translateY(-20px)" },
-              },
               fadeInUp: {
                 "0%": { opacity: "0", transform: "translateY(30px)" },
                 "100%": { opacity: "1", transform: "translateY(0)" },
@@ -62,29 +110,89 @@
       };
     </script>
     <style>
+      body {
+        background-color: #ffffff;
+        color: #475569;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        overflow-x: hidden;
+      }
+
+      /* Cuadrícula digital interactiva en modo claro con gradiente sutil */
+      .light-tech-grid {
+        background-size: 40px 40px;
+        background-image: 
+          linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+        animation: gridDrift 45s linear infinite;
+      }
+
+      .light-dot-grid {
+        background-size: 28px 28px;
+        background-image: radial-gradient(circle, rgba(0, 210, 106, 0.16) 1.5px, transparent 1.5px);
+      }
+
+      @keyframes gridDrift {
+        0% { background-position: 0 0; }
+        100% { background-position: 80px 80px; }
+      }
+
+      @keyframes pulseGlowA {
+        0%, 100% {
+          transform: scale(1) translate(0px, 0px);
+          opacity: 0.45;
+        }
+        50% {
+          transform: scale(1.15) translate(25px, -20px);
+          opacity: 0.7;
+        }
+      }
+
+      @keyframes pulseGlowB {
+        0%, 100% {
+          transform: scale(1) translate(0px, 0px);
+          opacity: 0.35;
+        }
+        50% {
+          transform: scale(1.22) translate(-25px, 20px);
+          opacity: 0.65;
+        }
+      }
+
+      @keyframes floatParticle {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-16px) rotate(6deg); }
+      }
+
+      .animate-glow-a {
+        animation: pulseGlowA 9s ease-in-out infinite;
+      }
+
+      .animate-glow-b {
+        animation: pulseGlowB 11s ease-in-out infinite;
+      }
+
+      .animate-float {
+        animation: floatParticle 6s ease-in-out infinite;
+      }
+
       .neon-glow {
-        box-shadow: 0 4px 14px 0 rgba(0, 230, 118, 0.3);
+        box-shadow: 0 4px 14px 0 rgba(0, 210, 106, 0.3);
         transition: all 0.3s ease;
       }
       .neon-glow:hover {
-        box-shadow: 0 6px 20px rgba(0, 230, 118, 0.4);
+        box-shadow: 0 6px 20px rgba(0, 210, 106, 0.4);
         transform: translateY(-2px);
-      }
-      .grid-bg-light {
-        background-image: linear-gradient(#f0f0f0 1px, transparent 1px),
-          linear-gradient(90deg, #f0f0f0 1px, transparent 1px);
-        background-size: 40px 40px;
       }
       .animated-blob {
         filter: blur(100px);
         will-change: transform;
         pointer-events: none;
-        transform: translateZ(0); /* Force hardware acceleration */
+        transform: translateZ(0);
       }
       @media (max-width: 768px) {
         .animated-blob {
-          filter: blur(50px); /* Less expensive blur on mobile */
-          animation: none !important; /* Stop expensive CSS border-radius animations on mobile */
+          filter: blur(50px);
+          animation: none !important;
         }
       }
       ::-webkit-scrollbar {
@@ -94,7 +202,7 @@
         background: #f1f1f1;
       }
       ::-webkit-scrollbar-thumb {
-        background: #00e676;
+        background: #00d26a;
         border-radius: 4px;
       }
       section {
@@ -102,19 +210,9 @@
         position: relative;
       }
     </style>
-    <script type="importmap">
-      {
-        "imports": {
-          "react/": "https://esm.sh/react@19.0.0/",
-          "react": "https://esm.sh/react@19.0.0",
-          "react-dom/": "https://esm.sh/react-dom@19.0.0/",
-          "@google/genai": "https://esm.sh/@google/genai@^1.34.0"
-        }
-      }
-    </script>
     <link rel="stylesheet" href="/index.css" />
   </head>
-  <body class="bg-white text-gray-900 font-sans antialiased overflow-x-hidden">
+  <body class="bg-white text-slate-700 antialiased selection:bg-brand-emerald/20 selection:text-brand-dark overflow-x-hidden">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

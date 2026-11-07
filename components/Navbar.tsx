@@ -1,145 +1,124 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from 'react';
+import { ExternalLink, Menu, X, ArrowRight } from 'lucide-react';
 
-const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) => {
+export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
 
   const navLinks = [
-    { name: "Inicio", href: "#home", id: "home", target: "_self" },
-    { name: "Servicios", href: "/servicios", id: "servicios", target: "_blank" },
-    { name: "Nosotros", href: "/nosotros", id: "nosotros", target: "_blank" },
+    { name: 'Inicio', href: '#inicio', target: '_self' },
+    { name: 'Servicios', href: '/servicios', target: '_blank' },
+    { name: 'Nosotros', href: '/nosotros', target: '_blank' },
   ];
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const sections = navLinks.map((link) => document.getElementById(link.id));
-      const scrollPosition = window.scrollY + 100;
-
-      sections.forEach((section) => {
-        if (section) {
-          const sectionTop = section.offsetTop;
-          const sectionHeight = section.offsetHeight;
-          if (
-            scrollPosition >= sectionTop &&
-            scrollPosition < sectionTop + sectionHeight
-          ) {
-            setActiveSection(section.id);
-          }
-        }
-      });
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   return (
-    <nav className={`absolute top-0 w-full z-50 bg-white/90 backdrop-blur-md ${hideOnMobile ? 'hidden md:block' : ''}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20">
-          {/* Hanging Logo Banner (Independent & Transparent) */}
-          <div className="absolute top-0 left-3 sm:left-4 lg:left-8 w-16 h-16 sm:w-28 sm:h-36 md:w-36 md:h-44 flex items-center justify-center overflow-visible z-[60] transition-all duration-500 hover:translate-y-1">
-            <a href="#home" className="flex items-center justify-center w-full h-full group">
+    <header className={`sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        {/* Logo y Badge de estado según Stitch */}
+        <div className="flex items-center gap-4">
+          <a
+            aria-label="Atlas Tech Col Inicio"
+            className="flex items-center gap-3 group focus:outline-none"
+            href="#inicio"
+          >
+            <div className="w-10 h-10 rounded-xl bg-white border border-brand-border flex items-center justify-center p-1.5 shadow-sm group-hover:border-brand-emerald transition-all duration-300">
               <img
                 src="/LogoAC.png?v=1"
                 alt="Atlas Tech Col Logo"
-                className="w-full h-full object-contain sm:scale-[1.5] md:scale-[1.8] drop-shadow-md transition-transform duration-500 sm:group-hover:scale-[2]"
+                className="w-full h-full object-contain"
               />
-            </a>
-          </div>
-
-          {/* Spacer to respect logo position */}
-          <div className="w-16 sm:w-28 md:w-36 flex-shrink-0"></div>
-
-          {/* Desktop Nav */}
-          <div className="hidden md:flex flex-1 justify-end space-x-2 items-center">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                target={link.target}
-                rel={link.target === "_blank" ? "noopener noreferrer" : undefined}
-                className={`relative px-4 py-2 rounded-xl transition-all duration-300 font-medium text-sm lg:text-base group overflow-hidden ${
-                  activeSection === link.id
-                    ? "text-primary bg-primary/10"
-                    : "text-gray-600 hover:text-primary hover:bg-gray-50"
-                }`}
-              >
-                <span className="relative z-10 flex items-center gap-1.5">
-                  {link.name}
-                  {link.target === "_blank" && (
-                    <span className="material-icons text-xs opacity-60 group-hover:opacity-100">open_in_new</span>
-                  )}
-                </span>
-                <span className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 rounded-full bg-primary transition-all duration-300 ${
-                  activeSection === link.id ? "w-1/2" : "w-0 group-hover:w-1/2"
-                }`}></span>
-              </a>
-            ))}
-
-            <div className="pl-4">
-              <a
-                href="/contacto"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative inline-flex items-center justify-center bg-primary text-black px-8 py-2.5 rounded-full font-bold shadow-lg hover:shadow-primary/50 hover:-translate-y-1 transition-all duration-300 text-sm group overflow-hidden"
-              >
-                <span className="relative z-10 flex items-center gap-1.5">
-                  Contactar
-                  <span className="material-icons text-xs opacity-60 group-hover:opacity-100">open_in_new</span>
-                </span>
-                <div className="absolute inset-0 bg-white/30 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out rounded-full"></div>
-              </a>
             </div>
-          </div>
+            <span className="font-display font-extrabold text-2xl text-slate-900 tracking-tight">
+              Atlas<span className="text-brand-emerald">Tech</span>
+              <span className="text-slate-500 font-semibold text-sm ml-0.5">Col</span>
+            </span>
+          </a>
 
-          {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center">
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="text-gray-600 hover:text-primary focus:outline-none"
-            >
-              <span className="material-icons text-3xl">
-                {isMenuOpen ? "close" : "menu"}
-              </span>
-            </button>
+          {/* Badge de status tecnológico en modo claro */}
+          <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 tracking-wider">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-emerald opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-emerald"></span>
+            </span>
+            <span>TECNOLOGÍA DEL FUTURO HOY</span>
           </div>
         </div>
-      </div>
 
-      {/* Mobile Menu */}
-      {isMenuOpen && (
-        <div className="md:hidden bg-white border-b border-gray-100 py-4 px-4 space-y-4 shadow-xl">
+        {/* Menú de Navegación Principal */}
+        <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
           {navLinks.map((link) => (
             <a
               key={link.name}
               href={link.href}
               target={link.target}
-              rel={link.target === "_blank" ? "noopener noreferrer" : undefined}
-              className={`block py-2 transition-colors font-medium flex items-center justify-between ${
-                activeSection === link.id ? "text-primary" : "text-gray-600"
-              }`}
-              onClick={() => setIsMenuOpen(false)}
+              rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-brand-emeraldDark font-semibold"
             >
               <span>{link.name}</span>
-              {link.target === "_blank" && (
-                <span className="material-icons text-xs opacity-60">open_in_new</span>
+              {link.target === '_blank' && (
+                <ExternalLink className="w-3.5 h-3.5 opacity-60 hover:opacity-100" />
               )}
             </a>
           ))}
+        </nav>
+
+        {/* Botón de Contacto CTA */}
+        <div className="hidden md:flex items-center gap-3">
           <a
             href="/contacto"
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full text-center bg-primary text-black px-6 py-3 rounded-lg font-bold hover:bg-opacity-90 transition-all flex items-center justify-center gap-1.5"
-            onClick={() => setIsMenuOpen(false)}
+            className="relative inline-flex items-center justify-center px-6 py-2.5 rounded-full font-bold text-sm bg-brand-emerald text-white hover:bg-emerald-600 shadow-glow-emerald hover:shadow-lg transition-all duration-300 transform active:scale-95 group"
           >
             <span>Contactar</span>
-            <span className="material-icons text-xs">open_in_new</span>
+            <ArrowRight className="w-4 h-4 ml-1.5 transition-transform group-hover:translate-x-1" />
           </a>
         </div>
+
+        {/* Mobile Hamburger Button */}
+        <div className="md:hidden flex items-center">
+          <button
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none transition-colors"
+            aria-label="Abrir menú"
+          >
+            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Menú Móvil Desplegable */}
+      {isMenuOpen && (
+        <div className="md:hidden bg-white/98 backdrop-blur-xl border-b border-brand-border px-4 py-5 space-y-3 shadow-xl">
+          {navLinks.map((link) => (
+            <a
+              key={link.name}
+              href={link.href}
+              target={link.target}
+              rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold text-base transition-colors"
+            >
+              <span>{link.name}</span>
+              {link.target === '_blank' && (
+                <ExternalLink className="w-4 h-4 text-slate-400" />
+              )}
+            </a>
+          ))}
+          <div className="pt-2">
+            <a
+              href="/contacto"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm bg-brand-emerald text-white hover:bg-emerald-600 shadow-glow-emerald transition-all"
+            >
+              <span>Contactar Equipo</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
       )}
-    </nav>
+    </header>
   );
 };
 

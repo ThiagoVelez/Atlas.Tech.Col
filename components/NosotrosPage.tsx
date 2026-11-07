@@ -1,191 +1,509 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   ShieldCheck,
   Target,
   Compass,
-  Building2,
-  Users,
   CheckCircle2,
   MapPin,
+  Building2,
+  Calendar,
+  Layers,
+  Sparkles,
+  Zap,
   TrendingUp,
-  Award,
-  Sparkles
+  Award
 } from 'lucide-react';
-import CitiesCarousel from './CitiesCarousel';
+
+interface CityData {
+  id: string;
+  name: string;
+  tag: string;
+  role: string;
+  image: string;
+  title: string;
+  description: string;
+  detailedInfo: string;
+  points: string[];
+}
 
 export const NosotrosPage: React.FC = () => {
+  const [selectedCityId, setSelectedCityId] = useState<string>('cali');
+
+  const citiesData: CityData[] = [
+    {
+      id: 'cali',
+      name: 'Cali',
+      tag: 'Sede Principal',
+      role: 'Hub Central Valle del Cauca',
+      image: '/cali.png',
+      title: 'Cali & Sede Central Valle',
+      description: 'Capital del Valle del Cauca - Base de operaciones y núcleo estratégico de innovación tecnológica.',
+      detailedInfo: 'Cali representa el corazón de Atlas Tech Col. Desde aquí articulamos el desarrollo de software seguro, infraestructura cloud y automatizaciones con impacto directo en el tejido empresarial del suroccidente colombiano.',
+      points: ['Base de operaciones principal', 'Ecosistema empresarial dinámico', 'Hub de innovación del Valle']
+    },
+    {
+      id: 'medellin',
+      name: 'Medellín',
+      tag: 'Hub Antioquia',
+      role: 'Capital de Innovación',
+      image: '/medellin.png',
+      title: 'Medellín & Hub Antioquia',
+      description: 'Distrito de Ciencia, Tecnología e Innovación con ecosistema emprendedor líder en la región.',
+      detailedInfo: 'Medellín se consolida como referente de evolución tecnológica en América Latina. Integramos soluciones cloud y arquitecturas distribuidas con su robusta red de startups y corporaciones en crecimiento.',
+      points: ['Ecosistema de innovación líder', 'Comunidad tech de alto impacto', 'Alianzas tecnológicas activas']
+    },
+    {
+      id: 'bogota',
+      name: 'Bogotá',
+      tag: 'Capital',
+      role: 'Centro Económico Corporativo',
+      image: '/bogota.png',
+      title: 'Bogotá D.C. & Red Corporativa',
+      description: 'Como capital y centro económico de Colombia, concentra las principales empresas del país.',
+      detailedInfo: 'Como capital y centro económico de Colombia, Bogotá concentra las principales empresas del país y ofrece el mayor mercado para soluciones tecnológicas. Su diversidad empresarial y escala la hacen fundamental para nuestra estrategia de expansión nacional.',
+      points: ['Mayor mercado empresarial', 'Centro económico nacional', 'Diversidad de industrias']
+    },
+    {
+      id: 'pereira',
+      name: 'Pereira',
+      tag: 'Eje Cafetero',
+      role: 'Nodo Estratégico',
+      image: '/pereira.png',
+      title: 'Pereira & Eje Cafetero',
+      description: 'Corazón del Eje Cafetero - Hub tecnológico emergente con alta conectividad y demanda de soluciones cloud.',
+      detailedInfo: 'Pereira emerge como un polo digital estratégico que une tradición productiva agroindustrial con digitalización avanzada, facilitando la adopción de tecnologías de automatización y gestión en la nube.',
+      points: ['Ubicación geoestratégica', 'Demanda en modernización agroindustrial', 'Creciente talento técnico']
+    },
+    {
+      id: 'armenia',
+      name: 'Armenia',
+      tag: 'Quindío',
+      role: 'Cultura & Modernización',
+      image: '/armenia.png',
+      title: 'Armenia & Corredor Quindío',
+      description: 'Fusión entre vocación cafetera, logística y aceleración de capacidades tecnológicas locales.',
+      detailedInfo: 'Armenia impulsa la transformación digital en sectores de servicios, turismo y agricultura de valor agregado, donde nuestras plataformas modulares generan optimizaciones operacionales medibles.',
+      points: ['Apertura a la innovación digital', 'Sector de servicios en expansión', 'Eficiencia y automatización']
+    },
+    {
+      id: 'manizales',
+      name: 'Manizales',
+      tag: 'Caldas',
+      role: 'Polo Académico & I+D',
+      image: '/manizales.png',
+      title: 'Manizales & Distrito Universitario',
+      description: 'Epicentro universitario con alta generación de conocimiento técnico y talento especializado.',
+      detailedInfo: 'Manizales se destaca por su sólida tradición académica e investigativa. Fomentamos vínculos de transferencia técnica para el desarrollo de software seguro y arquitectura de datos con estándares internacionales.',
+      points: ['Tradición universitaria destacada', 'Semillero de talento en ingeniería', 'Investigación y desarrollo aplicada']
+    }
+  ];
+
+  const activeCity = citiesData.find((c) => c.id === selectedCityId) || citiesData[0];
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Header de Navegación de la Página Nosotros */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-sm">
+    <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans selection:bg-brand-emerald/20 selection:text-brand-dark">
+      {/* Header Sticky con Tema Blanco de Stitch */}
+      <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <a
               href="/"
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors shadow-sm"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={16} />
               <span>Volver al Inicio</span>
             </a>
-            <div className="h-6 w-px bg-gray-200 hidden sm:block"></div>
-            <div className="flex items-center gap-2">
-              <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="h-9 w-auto object-contain" />
-              <span className="font-black text-gray-900 text-lg hidden md:inline">Atlas Tech Col</span>
-            </div>
+            <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
+            <a href="/" className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-white border border-brand-border flex items-center justify-center p-1.5 shadow-sm">
+                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain" />
+              </div>
+              <span className="font-display font-extrabold text-xl text-slate-900 tracking-tight">
+                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-500 font-semibold text-xs ml-0.5">Col</span>
+              </span>
+            </a>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-emerald-800 border border-primary/20">
-              <ShieldCheck size={14} className="text-primary" />
-              Identidad & Propósito
-            </span>
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
+              <span className="w-2 h-2 rounded-full bg-brand-emerald"></span>
+              <span>IDENTIDAD CORPORATIVA</span>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Hero Section Nosotros */}
-      <section className="relative py-16 md:py-20 bg-white border-b border-gray-100 overflow-hidden">
+      {/* BEGIN: Nosotros Hero / Intro (Stitch Section) */}
+      <section className="py-16 lg:py-24 bg-slate-50 relative border-b border-brand-border light-tech-grid" id="nosotros">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mb-4 uppercase tracking-wider">
-              <Users size={14} /> Sobre Nuestra Organización
+          {/* Encabezado de Sección */}
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide shadow-sm font-display">
+              <ShieldCheck size={14} className="text-brand-emerald" />
+              ORGANIZACIÓN & PROPÓSITO
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 tracking-tight leading-tight mb-6">
-              Impulsando el ecosistema digital desde el corazón del Valle del Cauca.
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold font-display text-slate-900 tracking-tight">
+              Nosotros
             </h1>
-            <p className="text-lg sm:text-xl text-gray-600 leading-relaxed font-normal mb-8">
-              Atlas Tech Col nació con el compromiso de democratizar el acceso a ingeniería de software de alto nivel, soluciones cloud escalables y ciberseguridad para empresas en constante crecimiento en Colombia y la región.
+            <p className="text-base sm:text-lg text-slate-600 font-medium">
+              Startup Tecnológico enfocado en{' '}
+              <span className="text-brand-emeraldDark font-bold">Ciberseguridad</span>,{' '}
+              <span className="text-brand-emeraldDark font-bold">Análisis de Datos</span> y{' '}
+              <span className="text-brand-emeraldDark font-bold">Arquitectura Cloud</span>
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-8 border-t border-gray-100">
-            <div className="bg-slate-50 p-5 rounded-2xl border border-gray-100">
-              <span className="text-3xl sm:text-4xl font-black text-primary block mb-1">100%</span>
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Software Seguro</span>
+          {/* Contenido Principal con Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Texto Descriptivo con borde verde esmeralda */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="border-l-4 border-brand-emerald pl-6 space-y-4">
+                <h2 className="text-2xl sm:text-3xl font-bold font-display text-slate-900 leading-tight">
+                  Impulsando el ecosistema digital desde el corazón del Valle.
+                </h2>
+                <p className="text-slate-600 leading-relaxed text-sm sm:text-base font-normal">
+                  Atlas Tech Col nació con la misión de democratizar el acceso a tecnologías de vanguardia, automatización y soluciones de software seguras para empresas en crecimiento en el Valle del Cauca y Colombia.
+                </p>
+                <p className="text-slate-600 leading-relaxed text-sm sm:text-base font-normal">
+                  Nuestro equipo combina experiencia en ingeniería de software con una visión estratégica de negocio para asegurar que cada arquitectura aporte escalabilidad y valor real.
+                </p>
+              </div>
+
+              {/* Métricas en tarjetas limpias Stitch */}
+              <div className="grid grid-cols-2 gap-4 pt-4">
+                <div className="p-6 rounded-2xl bg-white border border-brand-border shadow-card-soft">
+                  <span className="text-3xl sm:text-4xl font-extrabold font-display text-brand-emerald block">2+</span>
+                  <p className="text-xs uppercase tracking-wider font-semibold text-slate-500 mt-1">Líneas Tecnológicas Principales</p>
+                </div>
+                <div className="p-6 rounded-2xl bg-white border border-brand-border shadow-card-soft">
+                  <span className="text-3xl sm:text-4xl font-extrabold font-display text-teal-600 block">100%</span>
+                  <p className="text-xs uppercase tracking-wider font-semibold text-slate-500 mt-1">Desarrollo Seguro y Escalable</p>
+                </div>
+              </div>
             </div>
-            <div className="bg-slate-50 p-5 rounded-2xl border border-gray-100">
-              <span className="text-3xl sm:text-4xl font-black text-gray-900 block mb-1">6+</span>
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Ciudades con Impacto</span>
-            </div>
-            <div className="bg-slate-50 p-5 rounded-2xl border border-gray-100">
-              <span className="text-3xl sm:text-4xl font-black text-emerald-600 block mb-1">OWASP</span>
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Estándares Aplicados</span>
-            </div>
-            <div className="bg-slate-50 p-5 rounded-2xl border border-gray-100">
-              <span className="text-3xl sm:text-4xl font-black text-primary block mb-1">24/7</span>
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Disponibilidad Cloud</span>
+
+            {/* Muestra Visual Stitch */}
+            <div className="lg:col-span-5">
+              <div className="rounded-3xl p-3.5 bg-white border border-brand-border relative overflow-hidden group shadow-card-soft hover:shadow-card-hover transition-all duration-300">
+                <div className="relative rounded-2xl overflow-hidden bg-slate-100 aspect-[4/3] flex items-center justify-center border border-slate-200">
+                  <img
+                    alt="Ecosistema digital y equipo de trabajo de Atlas Tech Col"
+                    className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                    src="/LogoAC.png?v=1"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent flex items-end p-6">
+                    <div className="text-white">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-emerald text-white mb-1.5">
+                        Sede Valle del Cauca
+                      </span>
+                      <h3 className="font-display font-bold text-lg text-white">Ingeniería & Soluciones Cloud</h3>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Misión y Visión */}
-      <section className="py-16 md:py-24 bg-slate-50 border-b border-gray-200">
+      {/* BEGIN: EsenciaSection (Misión y Visión con Estilo Stitch) */}
+      <section className="py-20 lg:py-28 bg-white relative" id="esencia">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight mb-4">
-              Misión, Visión y Principios
+          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
+            <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900">
+              Nuestra Esencia
             </h2>
-            <div className="w-16 h-1 bg-primary mx-auto rounded-full mb-4"></div>
-            <p className="text-gray-600 text-base">
-              Nuestros pilares fundamentales orientan cada desarrollo técnico y decisión arquitectónica.
+            <p className="text-slate-600 text-sm sm:text-base font-normal">
+              Los valores y objetivos que nos impulsan a transformar el{' '}
+              <span className="text-brand-emeraldDark font-semibold">ecosistema tecnológico</span> colombiano
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
-            {/* Tarjeta Misión */}
-            <div className="bg-white rounded-3xl p-8 sm:p-10 border border-gray-200 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-              <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 border border-emerald-100">
-                <Target size={28} />
+          {/* Tarjetas duales Misión y Visión */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+            {/* Tarjeta de Misión */}
+            <div className="p-8 sm:p-10 rounded-3xl bg-slate-50/80 border border-brand-border hover:border-brand-emerald/40 hover:bg-white transition-all duration-300 relative group flex flex-col justify-between shadow-card-soft hover:shadow-card-hover">
+              <div>
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                    <Target size={28} />
+                  </div>
+                  <h3 className="text-2xl font-bold font-display text-slate-900">Nuestra Misión</h3>
+                </div>
+                <p className="text-slate-600 leading-relaxed text-base font-normal">
+                  Impulsar la innovación tecnológica en Colombia mediante el desarrollo de{' '}
+                  <span className="text-emerald-700 font-semibold">software robusto, seguridad y análisis de datos</span>,
+                  conectando soluciones inteligentes con necesidades reales de la industria y el comercio.
+                </p>
               </div>
-              <h3 className="text-2xl font-black text-gray-900 mb-4">Nuestra Misión</h3>
-              <p className="text-gray-600 leading-relaxed text-base">
-                Impulsar la modernización y soberanía digital en Colombia mediante la construcción de software robusto, arquitecturas seguras y análisis avanzado de datos, conectando capacidades de ingeniería con necesidades de negocio reales.
-              </p>
+              <div className="pt-6 mt-6 border-t border-slate-200 flex items-center text-xs font-semibold text-slate-500">
+                <span>Enfoque: Crecimiento y Automatización Segura</span>
+              </div>
             </div>
 
-            {/* Tarjeta Visión */}
-            <div className="bg-white rounded-3xl p-8 sm:p-10 border border-gray-200 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-6 border border-blue-100">
-                <Compass size={28} />
-              </div>
-              <h3 className="text-2xl font-black text-gray-900 mb-4">Nuestra Visión</h3>
-              <p className="text-gray-600 leading-relaxed text-base">
-                Posicionarnos como el referente tecnológico líder en el suroccidente colombiano y Latinoamérica en desarrollo de software seguro, infraestructura cloud de alto rendimiento y soluciones de impacto sectorial tangible.
-              </p>
-            </div>
-          </div>
-
-          {/* Objetivos Estratégicos */}
-          <div className="bg-white rounded-3xl p-8 sm:p-12 border border-gray-200 shadow-sm">
-            <h3 className="text-2xl font-black text-gray-900 mb-8 text-center sm:text-left">
-              Objetivos Estratégicos de Desarrollo
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="border-l-2 border-emerald-500 pl-4 space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Corto Plazo</span>
-                <h4 className="font-bold text-gray-900 text-lg">Consolidación Regional</h4>
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  Despliegue de soluciones cloud en más de 20 empresas locales en Cali y el Valle del Cauca, priorizando agroindustria y comercio.
+            {/* Tarjeta de Visión */}
+            <div className="p-8 sm:p-10 rounded-3xl bg-slate-50/80 border border-brand-border hover:border-teal-300 hover:bg-white transition-all duration-300 relative group flex flex-col justify-between shadow-card-soft hover:shadow-card-hover">
+              <div>
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-600">
+                    <Compass size={28} />
+                  </div>
+                  <h3 className="text-2xl font-bold font-display text-slate-900">Nuestra Visión</h3>
+                </div>
+                <p className="text-slate-600 leading-relaxed text-base font-normal">
+                  Ser el referente líder en América Latina en{' '}
+                  <span className="text-teal-700 font-semibold">soluciones cloud de alto rendimiento y desarrollo de software seguro</span>,
+                  transformando ideas en productos de alto impacto sectorial y escala internacional.
                 </p>
               </div>
-
-              <div className="border-l-2 border-primary pl-4 space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Mediano Plazo</span>
-                <h4 className="font-bold text-gray-900 text-lg">Expansión Nacional</h4>
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  Establecer presencia activa y soporte tecnológico en Bogotá, Medellín y el Eje Cafetero mediante alianzas estratégicas.
-                </p>
-              </div>
-
-              <div className="border-l-2 border-blue-500 pl-4 space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-700">Largo Plazo</span>
-                <h4 className="font-bold text-gray-900 text-lg">Ecosistema SaaS</h4>
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  Lanzamiento de plataformas SaaS modulares orientadas a agricultura de precisión, gestión financiera e interoperabilidad de datos.
-                </p>
+              <div className="pt-6 mt-6 border-t border-slate-200 flex items-center text-xs font-semibold text-slate-500">
+                <span>Alcance: Valle del Cauca hacia toda LATAM</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Presencia Regional / Ciudades */}
-      <section className="py-16 md:py-24 bg-white border-b border-gray-200">
+      {/* BEGIN: RoadmapSection (Objetivos Estratégicos con Estilo Stitch) */}
+      <section className="py-20 lg:py-28 bg-slate-50 relative border-t border-brand-border" id="roadmap">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-800 text-xs font-bold mb-3 border border-blue-200">
-              <MapPin size={13} /> Cobertura Territorial
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight mb-4">
-              Presencia y Expansión en Colombia
+          {/* Encabezado */}
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+            <h2 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900">
+              Objetivos Estratégicos
             </h2>
-            <p className="text-gray-600 text-base">
-              Conectamos el talento y las necesidades de los principales centros económicos y de innovación del país.
+            <p className="text-slate-600 text-sm sm:text-base font-normal">
+              Nuestra hoja de ruta hacia la excelencia tecnológica y el impacto sostenible
             </p>
           </div>
 
-          <CitiesCarousel />
+          {/* Tarjetas de 3 Fases */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Fase 1: Corto Plazo */}
+            <div className="p-8 rounded-3xl bg-white border border-brand-border hover:border-amber-300 transition-all duration-300 flex flex-col justify-between shadow-card-soft hover:shadow-card-hover">
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                    <Zap size={24} />
+                  </div>
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                    Fase 1
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold font-display text-slate-900 mb-1">Corto Plazo</h3>
+                <p className="text-xs font-semibold text-emerald-600 mb-6">2026 · 1 año</p>
+                <ul className="space-y-4 text-sm text-slate-600">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Implementar <strong className="text-slate-900">5 proyectos piloto</strong> en empresas locales</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Establecer alianzas con <strong className="text-slate-900">3 universidades</strong> de la región</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Capacitar a <strong className="text-slate-900">100+ profesionales</strong> en tecnologías cloud</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Desarrollar <strong className="text-slate-900">3 soluciones propias</strong> de automatización</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Fase 2: Mediano Plazo */}
+            <div className="p-8 rounded-3xl bg-white border border-brand-border hover:border-teal-300 transition-all duration-300 flex flex-col justify-between shadow-card-soft hover:shadow-card-hover">
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-600">
+                    <TrendingUp size={24} />
+                  </div>
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                    Fase 2
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold font-display text-slate-900 mb-1">Mediano Plazo</h3>
+                <p className="text-xs font-semibold text-teal-600 mb-6">2027-2029 · 3 años</p>
+                <ul className="space-y-4 text-sm text-slate-600">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
+                    <span>Consolidar presencia en <strong className="text-slate-900">5 ciudades principales</strong> de Colombia</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
+                    <span>Alcanzar <strong className="text-slate-900">50+ clientes activos</strong> con soluciones implementadas</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
+                    <span>Crear un <strong className="text-slate-900">hub de innovación</strong> tecnológica en Cali</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
+                    <span>Desarrollar <strong className="text-slate-900">plataforma SaaS</strong> de alta disponibilidad</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Fase 3: Largo Plazo (Destacada en Stitch) */}
+            <div className="p-8 rounded-3xl bg-gradient-to-b from-emerald-50/50 to-white border-2 border-brand-emerald shadow-card-hover flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute top-0 right-0 bg-brand-emerald text-white text-[10px] font-extrabold uppercase px-3 py-1 rounded-bl-xl tracking-wider">
+                Visión Regional
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-700">
+                    <Award size={24} />
+                  </div>
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    Fase 3
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold font-display text-slate-900 mb-1">Largo Plazo</h3>
+                <p className="text-xs font-semibold text-emerald-700 mb-6">2030+ · 5 años</p>
+                <ul className="space-y-4 text-sm text-slate-700">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Ser el <strong className="text-slate-900">referente #1</strong> en ingeniería de software del suroccidente</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Expandir operaciones a <strong className="text-slate-900">mercados internacionales (LATAM)</strong></span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Impactar <strong className="text-slate-900">200+ empresas</strong> con transformación digital</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <span>Contribuir al <strong className="text-slate-900">ecosistema tech</strong> con investigación e innovación</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Footer de la Página Nosotros */}
-      <footer className="bg-white py-8 mt-auto border-t border-gray-200">
+      {/* BEGIN: ExpansionCiudadesSection (Stitch Layout Interactivo de Ciudades Meta) */}
+      <section className="py-20 lg:py-28 bg-white relative border-t border-brand-border" id="expansion">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Badge y Título Principal */}
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 tracking-wider">
+              EXPANSIÓN NACIONAL
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900">
+              Nuestras Ciudades <span className="text-brand-emerald">Meta</span>
+            </h2>
+            <p className="text-slate-600 text-sm sm:text-base font-normal">
+              Llevando la transformación digital a las principales ciudades de Colombia
+            </p>
+          </div>
+
+          {/* Selector de Ciudades en Grid con 6 Tabs Reactivos */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+            {citiesData.map((city) => {
+              const isSelected = city.id === selectedCityId;
+              return (
+                <button
+                  key={city.id}
+                  onClick={() => setSelectedCityId(city.id)}
+                  className={`p-3.5 rounded-2xl text-left transition-all group ${
+                    isSelected
+                      ? 'bg-white border-2 border-brand-emerald shadow-md'
+                      : 'bg-slate-50 border border-brand-border hover:border-emerald-300'
+                  }`}
+                >
+                  <div className={`text-xs font-medium ${isSelected ? 'text-emerald-700 font-bold' : 'text-slate-500'}`}>
+                    {city.tag}
+                  </div>
+                  <div className={`text-base font-bold ${isSelected ? 'text-slate-900' : 'text-slate-800 group-hover:text-emerald-600'} transition-colors`}>
+                    {city.name}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Ficha Visual Destacada (Imagen Panorámica Urbana y Tarjeta Informativa Stitch) */}
+          <div className="space-y-6">
+            {/* Imagen Panorámica con Gradiente */}
+            <div className="rounded-3xl overflow-hidden border border-brand-border bg-slate-900 shadow-card-soft relative max-h-[460px]">
+              <img
+                alt={`Paisaje Urbano y Conectividad en ${activeCity.name} - Ciudades Meta`}
+                className="w-full h-full object-cover object-center min-h-[320px] max-h-[460px]"
+                loading="lazy"
+                src={activeCity.image}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent"></div>
+              <div className="absolute bottom-6 left-6 right-6">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md border border-emerald-200 text-xs font-bold text-emerald-800 mb-2">
+                  <MapPin size={12} className="text-emerald-600" />
+                  {activeCity.role}
+                </span>
+                <h3 className="text-2xl sm:text-4xl font-extrabold font-display text-white">
+                  {activeCity.title}
+                </h3>
+                <p className="text-slate-200 text-sm sm:text-base max-w-2xl mt-1 leading-relaxed">
+                  {activeCity.description}
+                </p>
+              </div>
+            </div>
+
+            {/* Ficha de Información Detallada de Ciudad Seleccionada */}
+            <div className="p-8 rounded-3xl bg-slate-50 border border-brand-border shadow-card-soft">
+              <div className="flex items-start gap-4 mb-6">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-700 shrink-0">
+                  <Building2 size={24} />
+                </div>
+                <div>
+                  <h4 className="text-2xl font-bold font-display text-slate-900">
+                    {activeCity.title}
+                  </h4>
+                  <p className="text-slate-600 text-sm mt-1 max-w-3xl leading-relaxed">
+                    {activeCity.detailedInfo}
+                  </p>
+                </div>
+              </div>
+
+              {/* Puntos Clave de Mercado */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                {activeCity.points.map((point, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2.5 p-3.5 rounded-xl bg-white border border-brand-border text-xs font-semibold text-slate-700 shadow-sm"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-brand-emerald shrink-0"></span>
+                    <span>{point}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer de la Página Nosotros con estilo Stitch */}
+      <footer className="bg-white py-10 mt-auto border-t border-brand-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-gray-500">
+          <p className="text-xs text-slate-500">
             Atlas Tech Col © 2026. Todos los derechos reservados.
           </p>
-          <div className="flex items-center gap-4">
-            <a href="/" className="text-sm font-semibold text-gray-600 hover:text-primary transition-colors">
+          <div className="flex items-center gap-4 text-xs font-semibold text-slate-600">
+            <a href="/" className="hover:text-brand-emerald transition-colors">
               Página Principal
             </a>
-            <span className="text-gray-300">•</span>
-            <a href="/servicios" target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-gray-600 hover:text-primary transition-colors">
+            <span className="text-slate-300">•</span>
+            <a href="/servicios" target="_blank" rel="noopener noreferrer" className="hover:text-brand-emerald transition-colors">
               Servicios
             </a>
-            <span className="text-gray-300">•</span>
-            <a href="/contacto" target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-gray-600 hover:text-primary transition-colors">
+            <span className="text-slate-300">•</span>
+            <a href="/contacto" target="_blank" rel="noopener noreferrer" className="hover:text-brand-emerald transition-colors">
               Contacto
             </a>
           </div>

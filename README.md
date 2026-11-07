@@ -9,6 +9,7 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 ## Arquitectura del Proyecto
 
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + Lucide Icons + Three.js / React Three Fiber.
+- **Sistema de Diseño:** Tema Blanco & Animado (Stitch Design System), paleta esmeralda (`#00d26a`, `#059669`, `#ecfdf5`), tipografías `Space Grotesk` (encabezados) y `Plus Jakarta Sans` (cuerpo), cuadrícula animada interactiva (`light-tech-grid`, `light-dot-grid`) y sombras flotantes suaves.
 - **Backend:** Python 3.12 + FastAPI + Uvicorn + Pydantic v2.
 - **Seguridad:** Basada en estándares OWASP Top 10 e ISO/IEC 27001.
 
@@ -97,8 +98,7 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 
 ## Páginas y Rutas Modulares del Sistema
 
-- **Página Principal (Portal & Eventos):** `http://localhost:3000/`
-- **Centro de Servicios y Herramientas:** `http://localhost:3000/servicios` (se abre en nueva ventana)
-- **Nosotros, Misión, Visión & Expansión:** `http://localhost:3000/nosotros` (se abre en nueva ventana)
-- **Centro de Contacto & Solicitudes:** `http://localhost:3000/contacto` (se abre en nueva ventana)
-
+- **Página Principal (Portal & Eventos):** `http://localhost:3000/` (Diseño Stitch: Hero con video interactivo preservado, métricas cloud, tarjetas de acceso a portales, CTA con glow y eventos tech en Colombia).
+- **Centro de Servicios y Herramientas:** `http://localhost:3000/servicios` (Catálogo con 6 herramientas interactivas: Química 3D, AgroTech 360, CPU Scheduler, ETL de Datos, Admin Empresas y Calculadora Científica).
+- **Nosotros, Misión, Visión & Expansión:** `http://localhost:3000/nosotros` (Misión, Visión, Hoja de Ruta de 3 fases y selector interactivo de 6 ciudades meta con fichas técnicas).
+- **Centro de Contacto & Solicitudes:** `http://localhost:3000/contacto` (Formulario seguro con emisión de tickets, validación y canales oficiales).
