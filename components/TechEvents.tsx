@@ -141,7 +141,7 @@ const TechEvents: React.FC = () => {
       'Tecnología': 'bg-primary/10 text-primary border-primary/20',
       'Cloud & Data': 'bg-pink-500/10 text-pink-600 border-pink-500/20',
       'Desarrollo': 'bg-green-500/10 text-green-600 border-green-500/20',
-      'Ciberseguridad': 'bg-red-500/10 text-red-600 border-red-500/20',
+      'Desarrollo Móvil & Kotlin': 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
       'Telecomunicaciones': 'bg-orange-500/10 text-orange-600 border-orange-500/20',
       'Ciudades Inteligentes': 'bg-teal-500/10 text-teal-600 border-teal-500/20'
     };

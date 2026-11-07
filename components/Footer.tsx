@@ -120,9 +120,9 @@ export const Footer: React.FC = () => {
                   <ExternalLink className="w-3 h-3 opacity-60" />
                 </a>
               </li>
-              <li><span>Desarrollo Web & Cloud</span></li>
-              <li><span>Ciberseguridad OWASP</span></li>
-              <li><span>Consultoría IT</span></li>
+              <li><span>Páginas Web & Software Web</span></li>
+              <li><span>Desarrollo de Apps en Kotlin</span></li>
+              <li><span>Arquitectura Cloud & DevOps</span></li>
               <li><span>Análisis & ETL de Datos</span></li>
               <li><span>Soluciones AgroTech</span></li>
             </ul>
@@ -200,16 +200,16 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-4 text-slate-600 leading-relaxed text-sm">
               <p>
-                Somos una organización de tecnología con sede en <strong className="text-slate-900">La Unión, Valle del Cauca</strong>, enfocada en el desarrollo de{' '}
-                <strong className="text-slate-900">software de alto rendimiento, ciberseguridad y arquitectura cloud</strong>.
+                Somos una organización de tecnología con sede en <strong className="text-slate-900">La Unión, Valle del Cauca</strong>, enfocada en{' '}
+                <strong className="text-slate-900">páginas web de alto impacto, desarrollo de aplicaciones móviles en Kotlin y manejo de software web</strong>.
               </p>
               <p>
                 Nuestra misión es democratizar el acceso a ingeniería digital avanzada, impulsando a las empresas a escalar mediante:
               </p>
               <ul className="list-disc pl-5 space-y-2 text-xs">
-                <li>Automatización de procesos empresariales y flujos de trabajo.</li>
-                <li>Ingeniería de datos segura para toma de decisiones estratégicas.</li>
-                <li>Arquitectura cloud de alta disponibilidad y tolerancia a fallos.</li>
+                <li>Diseño y desarrollo de páginas web modernas y responsivas.</li>
+                <li>Desarrollo de aplicaciones móviles nativas y multiplataforma en Kotlin.</li>
+                <li>Manejo y despliegue de plataformas de software web e infraestructura cloud.</li>
               </ul>
               <div className="pt-4 border-t border-slate-100 flex justify-end">
                 <a

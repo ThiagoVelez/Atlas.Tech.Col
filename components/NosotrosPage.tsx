@@ -159,9 +159,9 @@ export const NosotrosPage: React.FC = () => {
             </h1>
             <p className="text-base sm:text-lg text-slate-600 font-medium">
               Startup Tecnológico con sede en <span className="text-slate-900 font-bold">La Unión, Valle del Cauca</span>, enfocado en{' '}
-              <span className="text-brand-emeraldDark font-bold">Ciberseguridad</span>,{' '}
-              <span className="text-brand-emeraldDark font-bold">Análisis de Datos</span> y{' '}
-              <span className="text-brand-emeraldDark font-bold">Arquitectura Cloud</span>
+              <span className="text-brand-emeraldDark font-bold">Páginas Web</span>,{' '}
+              <span className="text-brand-emeraldDark font-bold">Desarrollo de Apps en Kotlin</span> y{' '}
+              <span className="text-brand-emeraldDark font-bold">Manejo de Software Web</span>
             </p>
           </div>
 
@@ -245,8 +245,8 @@ export const NosotrosPage: React.FC = () => {
                 </div>
                 <p className="text-slate-600 leading-relaxed text-base font-normal">
                   Impulsar la innovación tecnológica en Colombia mediante el desarrollo de{' '}
-                  <span className="text-emerald-700 font-semibold">software robusto, seguridad y análisis de datos</span>,
-                  conectando soluciones inteligentes con necesidades reales de la industria y el comercio.
+                  <span className="text-emerald-700 font-semibold">páginas web modernas, aplicaciones móviles en Kotlin y plataformas de software web</span>,
+                  conectando soluciones digitales con necesidades reales de la industria y el comercio.
                 </p>
               </div>
               <div className="pt-6 mt-6 border-t border-slate-200 flex items-center text-xs font-semibold text-slate-500">
@@ -265,7 +265,7 @@ export const NosotrosPage: React.FC = () => {
                 </div>
                 <p className="text-slate-600 leading-relaxed text-base font-normal">
                   Ser el referente líder en América Latina en{' '}
-                  <span className="text-teal-700 font-semibold">soluciones cloud de alto rendimiento y desarrollo de software seguro</span>,
+                  <span className="text-teal-700 font-semibold">páginas web de alto impacto, desarrollo de apps en Kotlin y software web escalable</span>,
                   transformando ideas en productos de alto impacto sectorial y escala internacional.
                 </p>
               </div>

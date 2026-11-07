@@ -22,7 +22,7 @@ export const ContactoPage: React.FC = () => {
     name: '',
     email: '',
     phone: '',
-    subject: 'Desarrollo de Software a Medida',
+    subject: 'Desarrollo de Páginas Web & Software Web',
     message: ''
   });
 
@@ -448,9 +448,10 @@ export const ContactoPage: React.FC = () => {
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                         className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900"
                       >
-                        <option value="Desarrollo de Software a Medida">Desarrollo de Software a Medida</option>
+                        <option value="Desarrollo de Páginas Web & Software Web">Desarrollo de Páginas Web & Software Web</option>
+                        <option value="Desarrollo de Apps Móviles en Kotlin">Desarrollo de Apps Móviles en Kotlin</option>
+                        <option value="Manejo y Plataformas de Software Web">Manejo y Plataformas de Software Web</option>
                         <option value="Arquitectura Cloud & DevOps">Arquitectura Cloud & DevOps</option>
-                        <option value="Ciberseguridad & Auditoría">Ciberseguridad & Auditoría</option>
                         <option value="Soluciones Agropecuarias (AgroTech)">Soluciones Agropecuarias (AgroTech)</option>
                         <option value="Analítica & Pipelines de Datos (ETL)">Analítica & Pipelines de Datos (ETL)</option>
                         <option value="Otra Consulta Empresarial">Otra Consulta Empresarial</option>
