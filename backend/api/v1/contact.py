@@ -28,3 +28,11 @@ async def get_contact_messages():
         "mensajes": mensajes
     }
 
+
+@router.get("/smtp-status", tags=["Contacto"])
+async def check_smtp_status():
+    """
+    Verifica el estado del servicio de despacho SMTP y la configuración en el entorno.
+    """
+    return ContactService.test_smtp_connection()
+

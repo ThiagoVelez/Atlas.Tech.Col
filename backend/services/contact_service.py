@@ -133,11 +133,17 @@ class ContactService:
             msg.attach(MIMEText(text_content, "plain", "utf-8"))
             msg.attach(MIMEText(html_content, "html", "utf-8"))
 
-            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=12) as server:
-                if settings.SMTP_USE_TLS:
-                    server.starttls()
-                server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-                server.send_message(msg)
+            # Compatibilidad con puerto SSL 465 o STARTTLS 587
+            if settings.SMTP_PORT == 465:
+                with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=12) as server:
+                    server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                    server.send_message(msg)
+            else:
+                with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=12) as server:
+                    if settings.SMTP_USE_TLS:
+                        server.starttls()
+                    server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                    server.send_message(msg)
 
             ContactService._log_message_event(record, "EMAIL_DESPACHADO_EXITOSAMENTE")
             logger.info(f"[CONTACTO] Email enviado exitosamente para ticket {record['ticket_id']}.")
@@ -146,6 +152,49 @@ class ContactService:
             logger.error(f"[CONTACTO] Error al despachar email vía SMTP ({record['ticket_id']}): {e}")
             ContactService._log_message_event(record, f"ERROR_SMTP ({e})")
             return False
+
+    @staticmethod
+    def test_smtp_connection() -> dict:
+        """Verifica la conectividad y autenticación con el servidor SMTP."""
+        if not (settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD):
+            return {
+                "configurado": False,
+                "servidor": settings.SMTP_HOST or "No definido",
+                "puerto": settings.SMTP_PORT,
+                "usuario": settings.SMTP_USER or "No definido",
+                "destinatario": settings.CONTACT_RECEIVER_EMAIL,
+                "mensaje": "Las credenciales SMTP (SMTP_HOST, SMTP_USER, SMTP_PASSWORD) no están configuradas en .env.local."
+            }
+
+        try:
+            if settings.SMTP_PORT == 465:
+                with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
+                    server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+            else:
+                with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
+                    if settings.SMTP_USE_TLS:
+                        server.starttls()
+                    server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+            return {
+                "configurado": True,
+                "autenticado": True,
+                "servidor": settings.SMTP_HOST,
+                "puerto": settings.SMTP_PORT,
+                "usuario": settings.SMTP_USER,
+                "destinatario": settings.CONTACT_RECEIVER_EMAIL,
+                "mensaje": "Conexión y autenticación SMTP exitosa. El servidor está listo para despachar correos institucionales."
+            }
+        except Exception as e:
+            return {
+                "configurado": True,
+                "autenticado": False,
+                "servidor": settings.SMTP_HOST,
+                "puerto": settings.SMTP_PORT,
+                "usuario": settings.SMTP_USER,
+                "destinatario": settings.CONTACT_RECEIVER_EMAIL,
+                "error": str(e),
+                "mensaje": f"Error al autenticar o conectar con el servidor SMTP: {e}"
+            }
 
     @staticmethod
     def process_message(data: ContactCreate) -> ContactResponse:

@@ -57,6 +57,7 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 | `GET` | `/api/v1/auth/me` | Consulta de perfil del usuario en sesión | Requiere Bearer Token |
 | `POST` | `/api/v1/contact` | Envío, sanitización, persistencia en disco y despacho de mensajes de contacto | Público |
 | `GET` | `/api/v1/contact/messages` | Consulta de mensajes registrados para auditoría interna | Auditoría |
+| `GET` | `/api/v1/contact/smtp-status` | Verificación de conectividad y estado del despacho SMTP | Público / Auditoría |
 | `GET` | `/docs` | Documentación interactiva Swagger / OpenAPI | Desarrollador |
 
 ---

@@ -36,7 +36,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'La Unión',
       tag: 'Sede Principal',
       role: 'Sede Central Valle del Cauca',
-      image: '/cali.png',
+      image: '/la-union.jpg',
       title: 'La Unión & Sede Central Valle',
       description: 'La Unión, Valle del Cauca, Colombia - Base de operaciones principal y núcleo de desarrollo de software.',
       detailedInfo: 'La Unión representa la sede principal y el corazón de Atlas Tech Col. Desde aquí articulamos el desarrollo de software seguro a medida, arquitectura cloud, soluciones agroindustriales y automatización con impacto directo en el tejido empresarial del suroccidente colombiano y todo el país.',
@@ -447,7 +447,7 @@ export const NosotrosPage: React.FC = () => {
             <div className="rounded-3xl overflow-hidden border border-brand-border bg-slate-900 shadow-card-soft relative max-h-[460px]">
               <img
                 alt={`Conectividad en ${activeCity.name} - Atlas Tech Col`}
-                className="w-full h-full object-cover object-center min-h-[320px] max-h-[460px]"
+                className="w-full h-full object-cover object-[center_35%] min-h-[320px] max-h-[460px]"
                 loading="lazy"
                 src={activeCity.image}
               />

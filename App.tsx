@@ -115,7 +115,7 @@ const App: React.FC = () => {
                     <ArrowUpRight size={18} className="text-slate-400 group-hover:text-teal-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
-                    Misión, visión, principios arquitectónicos y expansión tecnológica en Cali, Bogotá, Medellín, Pereira, Armenia y Manizales.
+                    Sede principal en La Unión (Valle), principios arquitectónicos y expansión tecnológica en Cali, Bogotá, Medellín, Pereira, Armenia y Manizales.
                   </p>
                 </div>
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">

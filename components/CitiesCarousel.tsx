@@ -14,11 +14,18 @@ const CitiesCarousel: React.FC = () => {
 
   const cities: City[] = [
     {
+      name: 'La Unión',
+      image: '/la-union.jpg',
+      description: 'Sede Principal - La Unión, Valle del Cauca',
+      detailedInfo: 'La Unión representa la sede central de operaciones de Atlas Tech Col. Desde aquí articulamos el desarrollo de software a medida, soluciones de infraestructura cloud y tecnologías para el sector agroindustrial en toda Colombia.',
+      highlights: ['Sede principal de operaciones', 'Desarrollo de software seguro', 'Innovación para el agro y la industria']
+    },
+    {
       name: 'Cali',
       image: '/cali.png',
-      description: 'Capital del Valle del Cauca - Nuestra base de operaciones',
-      detailedInfo: 'Cali es nuestra ciudad sede, donde iniciamos operaciones y desde donde expandimos nuestra visión de transformación digital. Con un ecosistema empresarial vibrante y una ubicación estratégica en el Valle del Cauca, Cali representa el punto de partida de nuestra misión.',
-      highlights: ['Base de operaciones principal', 'Ecosistema empresarial dinámico', 'Hub de innovación del Valle']
+      description: 'Capital del Valle del Cauca - Nodo estratégico',
+      detailedInfo: 'Cali constituye nuestro principal nodo de relacionamiento corporativo en el Valle del Cauca, facilitando la integración de soluciones digitales avanzadas con el sector productivo e industrial de la región.',
+      highlights: ['Ecosistema empresarial dinámico', 'Alianzas tecnológicas activas', 'Conexión regional']
     },
     {
       name: 'Medellín',
