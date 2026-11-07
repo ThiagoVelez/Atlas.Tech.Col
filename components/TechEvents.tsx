@@ -61,7 +61,7 @@ const TechEvents: React.FC = () => {
       endDate: '2026-03-12',
       location: 'Centro de Convenciones',
       city: 'Cartagena',
-      description: 'Expo de telecomunicaciones, IoT, IA y ciudades inteligentes',
+      description: 'Expo de telecomunicaciones, IoT, cloud computing y ciudades inteligentes',
       category: 'Telecomunicaciones',
       website: 'https://andinalink.com'
     },
@@ -139,7 +139,7 @@ const TechEvents: React.FC = () => {
       'Transformación Digital': 'bg-blue-500/10 text-blue-600 border-blue-500/20',
       'Startups': 'bg-purple-500/10 text-purple-600 border-purple-500/20',
       'Tecnología': 'bg-primary/10 text-primary border-primary/20',
-      'IA & Data': 'bg-pink-500/10 text-pink-600 border-pink-500/20',
+      'Cloud & Data': 'bg-pink-500/10 text-pink-600 border-pink-500/20',
       'Desarrollo': 'bg-green-500/10 text-green-600 border-green-500/20',
       'Ciberseguridad': 'bg-red-500/10 text-red-600 border-red-500/20',
       'Telecomunicaciones': 'bg-orange-500/10 text-orange-600 border-orange-500/20',

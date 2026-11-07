@@ -7,7 +7,6 @@ import {
   Sparkles, Loader2, Stethoscope
 } from 'lucide-react';
 import GanadoContent from './GanadoContent';
-import { queryAI } from '../services/aiService';
 
 interface AgroTechProps {
   isOpen: boolean;
@@ -238,25 +237,85 @@ const AgricultureContent = () => {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiDiagnostic, setAiDiagnostic] = useState<string | null>(null);
 
-  const handleAIDiagnostic = async () => {
+  const handleAIDiagnostic = () => {
     if (!symptoms.trim()) return;
     setAiLoading(true);
     setAiDiagnostic(null);
 
-    const systemPrompt = `Eres un Ingeniero Agrónomo experto en fitopatología. Actúas como el pilar funcional de diagnóstico en una herramienta Agropecuaria (AgroTech 360).
-El usuario te describirá los síntomas de su cultivo. Debes dar un diagnóstico probable, medidas de control (orgánicas y químicas si aplica) y recomendaciones preventivas.
-Estructura tu respuesta con bullet points o negritas, sé directo y profesional. Usa un tono técnico pero accesible.`;
+    const query = symptoms.toLowerCase();
+    let diagnosticTitle = "Diagnóstico Agronómico General";
+    let causes: string[] = [];
+    let actions: string[] = [];
+    let prevention: string[] = [];
 
-    const userPrompt = `Mis cultivos presentan estos síntomas: ${symptoms}. ¿Cuál es el diagnóstico y plan de acción?`;
-
-    const res = await queryAI(systemPrompt, userPrompt);
-    
-    if (res.error) {
-      setAiDiagnostic("Error del sistema experto: " + res.error);
+    if (query.includes('amarill') || query.includes('clorosis')) {
+      diagnosticTitle = "Clorosis Foliar / Deficiencia Nutricional (N o Fe)";
+      causes = [
+        "Deficiencia de nitrógeno si el amarillamiento inicia en hojas maduras.",
+        "Deficiencia de hierro o magnesio si ocurre entre nervaduras de hojas jóvenes.",
+        "Asfixia radicular por exceso de riego o drenaje deficiente."
+      ];
+      actions = [
+        "Aplicar fertilización foliar correctiva con quelatos y nitrógeno balanceado.",
+        "Evaluar la humedad del perfil del suelo y espaciar los ciclos de riego.",
+        "Medir pH del sustrato (rango óptimo agronómico: 6.0 a 6.8)."
+      ];
+      prevention = ["Plan de nutrición fraccionado según etapa fenológica", "Monitoreo de conductividad eléctrica"];
+    } else if (query.includes('mancha') || query.includes('negra') || query.includes('tizón') || query.includes('humedad')) {
+      diagnosticTitle = "Afección Fúngica / Tizón / Antracnosis";
+      causes = [
+        "Presencia de inóculo fúngico activo favorecido por alta humedad relativa (>80%).",
+        "Salpicaduras de agua sobre hojas basales por riego o lluvia directa."
+      ];
+      actions = [
+        "Poda fitosanitaria de material vegetal afectado y desinfección de herramientas.",
+        "Aplicación preventiva/curativa de caldo bordelés o fungicida a base de cobre.",
+        "Mejorar ventilación del cultivo mediante deshoje de aireación."
+      ];
+      prevention = ["Densidad de siembra adecuada", "Tratamiento biológico preventivo con Trichoderma harzianum"];
+    } else if (query.includes('blanca') || query.includes('polvo') || query.includes('ceniza') || query.includes('oídio')) {
+      diagnosticTitle = "Oídio / Mildiú Ectoparásito";
+      causes = [
+        "Desarrollo fúngico superficial estimulado por sombreamiento y estrés térmico."
+      ];
+      actions = [
+        "Fumigación con azufre micronizado o bicarbonato de potasio al 0.5%.",
+        "Aumentar penetración de radiación solar en el dosel vegetal."
+      ];
+      prevention = ["Rotación de cultivos", "Eliminación de malezas hospederas"];
+    } else if (query.includes('plaga') || query.includes('insecto') || query.includes('mosca') || query.includes('ácaro') || query.includes('gusano')) {
+      diagnosticTitle = "Monitoreo y Control de Plagas Artrópodas";
+      causes = [
+        "Población de insectos plaga sobrepasando el umbral económico de tolerancia."
+      ];
+      actions = [
+        "Instalación de trampas cromáticas para captura masiva y monitoreo.",
+        "Aplicación de extracto botánico (Neem) o jabón potásico al 2% al atardecer.",
+        "Introducción de parasitoides o depredadores benéficos."
+      ];
+      prevention = ["Corredores biológicos", "Muestreo semanal sistemático"];
     } else {
-      setAiDiagnostic(res.content);
+      diagnosticTitle = "Evaluación Fisiológica y Fitopatológica";
+      causes = [
+        "Estrés abiótico (hídrico, térmico) o interacción patogénica temprana."
+      ];
+      actions = [
+        "Revisar el sistema radicular descartando pudrición o nematodos.",
+        "Monitorear temperatura del microclima y régimen de riego.",
+        "Aplicar bioestimulante con aminoácidos libres para recuperar vigor."
+      ];
+      prevention = ["Mantenimiento de materia orgánica del suelo", "Análisis foliar periódico"];
     }
-    setAiLoading(false);
+
+    const report = `**${diagnosticTitle}**\n\n` +
+      `**Causas identificadas:**\n` + causes.map(c => `- ${c}`).join('\n') + `\n\n` +
+      `**Plan de acción técnico:**\n` + actions.map(a => `- ${a}`).join('\n') + `\n\n` +
+      `**Medidas preventivas:**\n` + prevention.map(p => `- ${p}`).join('\n');
+
+    setTimeout(() => {
+      setAiDiagnostic(report);
+      setAiLoading(false);
+    }, 250);
   };
 
   const importSoil = () => {
@@ -385,13 +444,13 @@ Estructura tu respuesta con bullet points o negritas, sé directo y profesional.
         )}
       </div>
 
-      {/* Diagnóstico Agronómico por IA */}
+      {/* Sistema Experto de Diagnóstico Agronómico */}
       <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border border-emerald-200 shadow-sm">
         <h3 className="font-bold text-lg mb-1 text-emerald-900 flex items-center gap-2">
-          <Stethoscope className="text-emerald-600" size={20} /> Diagnóstico Fitopatológico (IA)
+          <Stethoscope className="text-emerald-600" size={20} /> Sistema Experto de Diagnóstico Fitopatológico
         </h3>
         <p className="text-sm text-emerald-700 mb-4">
-          Describe los síntomas de tu cultivo (hojas amarillas, manchas, plagas visibles) y recibe un plan de acción de nuestro agrónomo virtual.
+          Describe los síntomas observados en tu cultivo (hojas amarillas, manchas, plagas, marchitez) y obtén un protocolo técnico de manejo fitosanitario.
         </p>
         
         <textarea 

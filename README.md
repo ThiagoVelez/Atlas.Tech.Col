@@ -2,19 +2,93 @@
 <img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
 </div>
 
-# Run and deploy your AI Studio app
+# Atlas Tech Col - Plataforma Web y Backend Seguro en Python
 
-This contains everything you need to run your app locally.
+Plataforma empresarial de ingeniería de software, arquitectura cloud y soluciones digitales seguras desarrollada para Atlas Tech Col (Valle del Cauca, Colombia).
 
-View your app in AI Studio: https://ai.studio/apps/drive/121bc_cd69z_Yy0Iwd-46Ykh02xcZr8Ja
+## Arquitectura del Proyecto
 
-## Run Locally
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + Lucide Icons + Three.js / React Three Fiber.
+- **Backend:** Python 3.12 + FastAPI + Uvicorn + Pydantic v2.
+- **Seguridad:** Basada en estándares OWASP Top 10 e ISO/IEC 27001.
 
-**Prerequisites:**  Node.js
+---
 
+## Sistema de Seguridad Implementado
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. **Encabezados HTTP de Seguridad (OWASP):**
+   - `Content-Security-Policy (CSP)` estricto.
+   - `X-Content-Type-Options: nosniff` (mitigación de MIME-sniffing).
+   - `X-Frame-Options: DENY` (prevención de Clickjacking).
+   - `X-XSS-Protection: 1; mode=block`.
+   - `Strict-Transport-Security (HSTS)` (conexión segura obligatoria).
+   - `Referrer-Policy: strict-origin-when-cross-origin`.
+   - `Permissions-Policy` (deshabilita acceso indebido a cámara, micrófono y geolocalización).
+
+2. **Control de Tasa (Rate Limiting):**
+   - Algoritmo de ventana deslizante por dirección IP para prevenir ataques de Denegación de Servicio (DoS) y fuerza bruta.
+   - Límite global: 120 peticiones/minuto por IP.
+   - Límite sensible (autenticación): 10 peticiones/minuto por IP.
+   - Retorna código HTTP `429 Too Many Requests` con encabezados `Retry-After`.
+
+3. **Autenticación y Autorización (RBAC):**
+   - Hashing de contraseñas con `PBKDF2-HMAC-SHA256` (600,000 iteraciones y sal criptográfica de 32 bytes).
+   - Tokens de sesión `JWT (JSON Web Tokens)` firmados con algoritmo HS256 y expiración temporal.
+   - Comparación criptográfica en tiempo constante (`hmac.compare_digest`) para prevenir ataques de temporización.
+
+4. **Sanitización y Validación de Entrada:**
+   - Modelos Pydantic con validación de expresiones regulares para correos y contraseñas seguras.
+   - Sanitización y escape de código HTML en formularios para evitar inyecciones XSS.
+
+5. **Aislamiento de Errores y Registro de Auditoría:**
+   - Manejadores de error genéricos sin fuga de trazas internas ni stack traces.
+   - Registro estructurado de auditoría para cada petición HTTP.
+
+---
+
+## Endpoints de la API
+
+| Método | Endpoint | Descripción | Acceso |
+|---|---|---|---|
+| `GET` | `/api/health` | Estado del servicio y parámetros de seguridad activos | Público |
+| `POST` | `/api/v1/auth/register` | Registro de usuario con validación estricta de contraseña | Público |
+| `POST` | `/api/v1/auth/login` | Inicio de sesión seguro y generación de token JWT | Público (Rate limited) |
+| `GET` | `/api/v1/auth/me` | Consulta de perfil del usuario en sesión | Requiere Bearer Token |
+| `POST` | `/api/v1/contact` | Envío y sanitización de mensajes de contacto | Público |
+| `GET` | `/docs` | Documentación interactiva Swagger / OpenAPI | Desarrollador |
+
+---
+
+## Requisitos Previos
+
+- **Node.js:** Versión 18 o superior.
+- **Python:** Versión 3.10 o superior (con `pip`).
+
+---
+
+## Ejecución Local
+
+1. Instalar dependencias de Node.js:
+   ```bash
+   npm install
+   ```
+
+2. Instalar dependencias de Python (si no están instaladas):
+   ```bash
+   pip install -r backend/requirements.txt
+   ```
+
+3. Configurar variables de entorno:
+   Copiar `.env.example` a `.env.local` y definir claves seguras:
+   ```bash
+   cp .env.example .env.local
+   ```
+
+4. Iniciar Frontend y Backend simultáneamente:
+   ```bash
+   npm run dev
+   ```
+
+- **Frontend:** http://localhost:3000
+- **Backend API:** http://127.0.0.1:3001
+- **Documentación Swagger:** http://127.0.0.1:3001/docs

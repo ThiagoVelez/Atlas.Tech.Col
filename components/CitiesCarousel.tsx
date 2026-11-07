@@ -45,7 +45,7 @@ const CitiesCarousel: React.FC = () => {
       name: 'Armenia',
       image: '/armenia.png',
       description: 'Puerta del Quindío - Cultura cafetera y desarrollo',
-      detailedInfo: 'Armenia, capital del Quindío, representa la perfecta fusión entre tradición cafetera y modernización. Su sector empresarial en crecimiento y apertura a la innovación la posicionan como un mercado prometedor para soluciones de IA y automatización.',
+      detailedInfo: 'Armenia, capital del Quindío, representa la perfecta fusión entre tradición cafetera y modernización. Su sector empresarial en crecimiento y apertura a la innovación la posicionan como un mercado prometedor para soluciones de software y modernización digital.',
       highlights: ['Tradición cafetera', 'Sector empresarial en crecimiento', 'Apertura a la innovación']
     },
     {

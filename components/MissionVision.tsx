@@ -28,7 +28,7 @@ const MissionVision: React.FC = () => {
                 <h3 className="text-2xl font-black text-gray-900">Nuestra Misión</h3>
               </div>
               <p className="text-gray-700 leading-relaxed text-lg">
-                Impulsar la innovación tecnológica en Colombia mediante el desarrollo de <span className="font-bold text-primary">IA y análisis de datos</span>, conectando soluciones inteligentes con necesidades reales.
+                Impulsar la innovación tecnológica en Colombia mediante el desarrollo de <span className="font-bold text-primary">software robusto, seguridad y análisis de datos</span>, conectando soluciones inteligentes con necesidades reales.
               </p>
             </div>
           </div>
@@ -44,7 +44,7 @@ const MissionVision: React.FC = () => {
                 <h3 className="text-2xl font-black text-gray-900">Nuestra Visión</h3>
               </div>
               <p className="text-gray-700 leading-relaxed text-lg">
-                Ser el referente líder en América Latina en <span className="font-bold text-primary">soluciones de IA y desarrollo de software</span>, transformando ideas en productos disruptivos.
+                Ser el referente líder en América Latina en <span className="font-bold text-primary">soluciones cloud de alto rendimiento y desarrollo de software seguro</span>, transformando ideas en productos de alto impacto.
               </p>
             </div>
           </div>
@@ -78,7 +78,7 @@ const MissionVision: React.FC = () => {
                 <ul className="space-y-3 text-gray-700">
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1 flex-shrink-0">✓</span>
-                    <span className="text-base">Implementar <span className="font-semibold">5 proyectos piloto</span> de IA en empresas locales</span>
+                    <span className="text-base">Implementar <span className="font-semibold">5 proyectos piloto</span> en empresas locales</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1 flex-shrink-0">✓</span>
@@ -86,7 +86,7 @@ const MissionVision: React.FC = () => {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1 flex-shrink-0">✓</span>
-                    <span className="text-base">Capacitar a <span className="font-semibold">100+ profesionales</span> en tecnologías de IA</span>
+                    <span className="text-base">Capacitar a <span className="font-semibold">100+ profesionales</span> en tecnologías cloud</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1 flex-shrink-0">✓</span>
@@ -124,7 +124,7 @@ const MissionVision: React.FC = () => {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1 flex-shrink-0">✓</span>
-                    <span className="text-base">Desarrollar <span className="font-semibold">plataforma SaaS</span> de IA escalable</span>
+                    <span className="text-base">Desarrollar <span className="font-semibold">plataforma SaaS</span> de alta disponibilidad</span>
                   </li>
                 </ul>
               </div>
@@ -146,7 +146,7 @@ const MissionVision: React.FC = () => {
                 <ul className="space-y-3 text-gray-700">
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1 flex-shrink-0">✓</span>
-                    <span className="text-base">Ser el <span className="font-semibold">referente #1</span> en IA del suroccidente colombiano</span>
+                    <span className="text-base">Ser el <span className="font-semibold">referente #1</span> en ingeniería de software del suroccidente colombiano</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1 flex-shrink-0">✓</span>

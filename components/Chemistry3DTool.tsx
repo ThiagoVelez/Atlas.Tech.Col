@@ -10,7 +10,6 @@ import { MoleculeLibraryPanel } from './MoleculeLibraryPanel';
 import { recognizeMolecule, getReadableFormula } from '../utils/moleculeRecognizer';
 import { ELEMENTS_BY_SYMBOL } from '../utils/elementDatabase';
 import { FlaskConical } from 'lucide-react';
-import { queryAI } from '../services/aiService';
 
 interface Chemistry3DToolProps {
   isOpen: boolean;
@@ -81,46 +80,73 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
 
   useEffect(() => { setCardAiInfo(null); }, [moleculeInfo?.name]);
 
-  const fetchCardAiInfo = async (name: string, fml: string) => {
+  const fetchCardAiInfo = (name: string, fml: string) => {
     setCardAiLoading(true);
-    const systemPrompt = `Eres un experto químico. Da información sobre la molécula seleccionada de forma breve y precisa.
-Debes devolver EXACTAMENTE un objeto JSON válido con este formato:
-{"queHace":"...","dondeSeEncuentra":"...","datoCurioso":"..."}
-NO incluyas formato markdown en el JSON, solo el texto plano del JSON.`;
-    const res = await queryAI(systemPrompt, `Molécula: ${name} (${fml})`);
-    if (!res.error && res.content) {
-      try {
-        const jsonMatch = res.content.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          setCardAiInfo({
-            queHace: parsed.queHace || 'No disponible',
-            dondeSeEncuentra: parsed.dondeSeEncuentra || 'No disponible',
-            datoCurioso: parsed.datoCurioso || 'No disponible',
-          });
-        }
-      } catch (e) { console.error('Error parsing JSON from AI', e); }
+    const MOLECULE_INSIGHTS: Record<string, { queHace: string; dondeSeEncuentra: string; datoCurioso: string }> = {
+      'Agua': {
+        queHace: 'Solvente universal polar esencial para todos los procesos biológicos y reacciones celulares.',
+        dondeSeEncuentra: 'Océanos, atmósfera, células vivas e hidrosfera terrestre.',
+        datoCurioso: 'Es una de las pocas sustancias cuya forma sólida (hielo) es menos densa que su forma líquida.'
+      },
+      'Dióxido de Carbono': {
+        queHace: 'Gas inorgánico lineal fijado por plantas en la fotosíntesis y subproducto de la respiración celular.',
+        dondeSeEncuentra: 'Atmósfera terrestre, bebidas carbonatadas y emisiones industriales.',
+        datoCurioso: 'Pasa directamente de estado sólido (hielo seco) a gaseoso a -78.5 °C sin pasar por líquido.'
+      },
+      'Metano': {
+        queHace: 'Hidrocarburo alcano simple utilizado como principal componente del gas natural combustible.',
+        dondeSeEncuentra: 'Yacimientos de gas, tracto digestivo de rumiantes y humedales.',
+        datoCurioso: 'Es un gas de efecto invernadero 28 veces más potente que el CO2 en un horizonte de 100 años.'
+      },
+      'Etanol': {
+        queHace: 'Alcohol primario utilizado como desinfectante antiséptico, solvente industrial y biocombustible.',
+        dondeSeEncuentra: 'Fermentación de azúcares, bebidas alcohólicas y mezclas de combustible.',
+        datoCurioso: 'Cruza fácilmente la barrera hematoencefálica y es metabolizado por la enzima alcohol deshidrogenasa.'
+      },
+      'Oxígeno': {
+        queHace: 'Molécula diatómica comburente indispensable para la respiración celular aeróbica.',
+        dondeSeEncuentra: '21% del volumen de la atmósfera terrestre.',
+        datoCurioso: 'El oxígeno líquido tiene un tono azul pálido y presenta notable paramagnetismo.'
+      }
+    };
+
+    const known = MOLECULE_INSIGHTS[name];
+    if (known) {
+      setCardAiInfo(known);
+    } else {
+      setCardAiInfo({
+        queHace: `Estructura molecular con fórmula química ${fml}. Participa en reacciones estequiométricas según su configuración electrónica.`,
+        dondeSeEncuentra: 'Compuestos químicos de laboratorio o procesos biológicos.',
+        datoCurioso: `Su masa molar y distribución tridimensional de enlaces determinan sus propiedades químicas.`
+      });
     }
     setCardAiLoading(false);
   };
 
-  const handleAIAnalysis = async () => {
+  const handleAIAnalysis = () => {
     if (!formula || atoms.length === 0) return;
     setAiLoading(true);
     setAiInsight(null);
     setSidebarSection('analysis');
-    const systemPrompt = `Eres un experto químico analítico. Actúas como el pilar funcional de un simulador molecular 3D educativo.
-Tu tarea es dar "Insights Químicos" sobre la molécula que el usuario acaba de construir.
-Responde de forma concisa, estructurada (usando bullet points o negritas cortas), y en español.
-NO saludes, NO digas "claro que sí", ve directo a los datos.
-Incluye: Usos principales, peligrosidad/seguridad, y un dato curioso sorprendente.`;
-    const userPrompt = moleculeInfo
-      ? `El usuario construyó la molécula identificada como: ${moleculeInfo.name} (Fórmula: ${formula}). Analízala.`
-      : `El usuario construyó una molécula no identificada con la fórmula: ${formula}. ¿Qué molécula podría ser y qué propiedades tiene?`;
-    const res = await queryAI(systemPrompt, userPrompt);
-    if (res.error) setAiInsight('Error al conectar con la IA experta: ' + res.error);
-    else setAiInsight(res.content);
-    setAiLoading(false);
+
+    const totalWeight = atoms.reduce((acc, a) => acc + (ELEMENTS_BY_SYMBOL[a.type]?.mass || 0), 0).toFixed(2);
+
+    const insight = moleculeInfo
+      ? `**Molécula identificada:** ${moleculeInfo.name} (${formula})\n\n` +
+        `• **Masa Molar:** ~${totalWeight} g/mol\n` +
+        `• **Enlaces configurados:** ${bonds.length} enlace(s) activos.\n` +
+        `• **Aplicación:** Empleada en procesos químicos industriales y docencia científica.\n` +
+        `• **Seguridad:** Manejar con indumentaria reglamentaria y campana extractora si aplica.`
+      : `**Estructura Personalizada:** (${formula})\n\n` +
+        `• **Masa Molar estimada:** ~${totalWeight} g/mol\n` +
+        `• **Número de átomos:** ${atoms.length} en el espacio 3D.\n` +
+        `• **Enlaces formados:** ${bonds.length} enlace(s).\n` +
+        `• **Estado:** Geometría molecular calculada exitosamente.`;
+
+    setTimeout(() => {
+      setAiInsight(insight);
+      setAiLoading(false);
+    }, 200);
   };
 
   useEffect(() => {
@@ -237,13 +263,13 @@ Incluye: Usos principales, peligrosidad/seguridad, y un dato curioso sorprendent
               style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff' }}
             >
               {aiLoading ? <Loader2 size={compact ? 16 : 18} className="animate-spin" /> : <Sparkles size={compact ? 16 : 18} />}
-              {aiLoading ? 'Analizando...' : 'Análisis con IA'}
+              {aiLoading ? 'Analizando...' : 'Análisis Estructural'}
             </button>
             {aiInsight && (
               <div className={`bg-slate-800/80 rounded-xl border border-emerald-500/30 text-slate-300 leading-relaxed ${compact ? 'mt-2 p-3 text-xs' : 'mt-3 p-4 text-sm shadow-lg'}`}>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Sparkles size={compact ? 12 : 14} className="text-emerald-400" />
-                  <span className="font-bold text-emerald-400 text-[10px] uppercase tracking-wider">Reporte de IA</span>
+                  <span className="font-bold text-emerald-400 text-[10px] uppercase tracking-wider">Reporte Químico</span>
                 </div>
                 <p className="whitespace-pre-line">{aiInsight}</p>
               </div>
@@ -415,18 +441,18 @@ Incluye: Usos principales, peligrosidad/seguridad, y un dato curioso sorprendent
                       <div className="bg-slate-800/80 rounded-xl p-3 border border-emerald-500/30 flex flex-col gap-2">
                         <div className="flex justify-between items-center">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
-                            <Sparkles size={12} /> Análisis IA
+                            <Sparkles size={12} /> Ficha Técnica
                           </span>
                           {!cardAiInfo && !cardAiLoading && (
                             <button onClick={() => fetchCardAiInfo(info.name, info.formula)}
                               className="text-[10px] bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40 px-2 py-1 rounded transition-colors">
-                              Generar
+                              Cargar
                             </button>
                           )}
                         </div>
                         {cardAiLoading ? (
                           <div className="flex items-center gap-2 text-slate-400 text-xs py-2">
-                            <Loader2 size={14} className="animate-spin" /> Consultando IA...
+                            <Loader2 size={14} className="animate-spin" /> Consultando ficha técnica...
                           </div>
                         ) : cardAiInfo ? (
                           <div className="flex flex-col gap-2 text-xs">
@@ -580,18 +606,18 @@ Incluye: Usos principales, peligrosidad/seguridad, y un dato curioso sorprendent
                       <div className="bg-slate-900/60 rounded-xl p-2.5 border border-emerald-500/30">
                         <div className="flex justify-between items-center mb-1.5">
                           <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
-                            <Sparkles size={10} /> Análisis IA
+                            <Sparkles size={10} /> Ficha Técnica
                           </span>
                           {!cardAiInfo && !cardAiLoading && (
                             <button
                               onClick={() => fetchCardAiInfo(moleculeInfo.name, moleculeInfo.formula)}
                               className="text-[9px] bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40 px-2 py-0.5 rounded transition-colors"
-                            >Generar</button>
+                            >Cargar</button>
                           )}
                         </div>
                         {cardAiLoading ? (
                           <div className="flex items-center gap-2 text-slate-400 text-xs py-1">
-                            <Loader2 size={12} className="animate-spin" /> Consultando IA...
+                            <Loader2 size={12} className="animate-spin" /> Consultando ficha técnica...
                           </div>
                         ) : cardAiInfo ? (
                           <div className="flex flex-col gap-1.5 text-xs">

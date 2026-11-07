@@ -1,0 +1,17 @@
+"""
+Endpoints de atención a clientes y mensajes de contacto (API v1).
+"""
+
+from fastapi import APIRouter, status
+from backend.schemas.contact import ContactCreate, ContactResponse
+from backend.services.contact_service import ContactService
+
+router = APIRouter(prefix="/contact", tags=["Contacto"])
+
+
+@router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
+async def submit_contact(data: ContactCreate):
+    """
+    Recibe, sanitiza y registra solicitudes de contacto institucional y comercial.
+    """
+    return ContactService.process_message(data)

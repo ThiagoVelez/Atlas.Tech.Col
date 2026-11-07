@@ -18,7 +18,6 @@ import {
   exportToExcel,
   exportToJSON
 } from '../utils/etlHelpers';
-import { queryAI } from '../services/aiService';
 
 interface ETLToolProps {
   isOpen: boolean;
@@ -61,30 +60,52 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
   const [aiLoading, setAiLoading] = useState(false);
   const [aiRecommendation, setAiRecommendation] = useState<string | null>(null);
 
-  const handleAIRecommendation = async () => {
+  const handleAIRecommendation = () => {
     if (transformedData.length === 0) return;
     setAiLoading(true);
     setAiRecommendation(null);
 
-    const systemPrompt = `Eres un ingeniero de datos experto. Actúas como el pilar funcional de una herramienta ETL.
-Tu tarea es analizar un resumen estadístico de las columnas de un dataset y sugerir transformaciones útiles y específicas que el usuario debería aplicar usando la herramienta ETL.
-Responde de forma concisa, estructurada con bullet points, en español. Da consejos directos como: "En la columna X, hay 10% de nulos, te sugiero rellenarlos con la media." o "La columna Y parece tener duplicados."`;
-
-    // Only send the stats (not the full data) to save tokens and maintain privacy
-    const dataSummary = stats.map(s => 
-      `Columna: ${s.column} | Tipo: ${s.type} | Nulos: ${s.nullCount} (${s.nullPercentage.toFixed(1)}%) | Únicos: ${s.uniqueCount}`
-    ).join('\n');
-
-    const userPrompt = `Analiza este dataset de ${transformedData.length} filas.\nEstadísticas por columna:\n${dataSummary}\n\n¿Qué transformaciones sugieres hacer antes de exportar o visualizar?`;
-
-    const res = await queryAI(systemPrompt, userPrompt);
+    const tips: string[] = [];
     
-    if (res.error) {
-      setAiRecommendation("Error al contactar con la IA: " + res.error);
+    // Inspección de valores nulos
+    const colsWithNulls = stats.filter(s => s.nullCount > 0);
+    if (colsWithNulls.length > 0) {
+      colsWithNulls.forEach(c => {
+        tips.push(`La columna "${c.column}" tiene ${c.nullCount} valores nulos (${c.nullPercentage.toFixed(1)}%). Se sugiere rellenar con la media o eliminar registros.`);
+      });
     } else {
-      setAiRecommendation(res.content);
+      tips.push('Integridad de datos óptima: No se detectaron valores nulos en el dataset.');
     }
-    setAiLoading(false);
+
+    // Inspección de unicidad y llaves candidatas
+    const potentialKeys = stats.filter(s => s.uniqueCount === transformedData.length);
+    if (potentialKeys.length > 0) {
+      tips.push(`La columna "${potentialKeys[0].column}" posee 100% de valores únicos y califica como llave primaria / identificador único.`);
+    }
+
+    // Sugerencias de tipado
+    stats.forEach(s => {
+      if (s.type === 'string') {
+        const sampleValues = transformedData.slice(0, 10).map(r => String(r[s.column] || ''));
+        const allNumbers = sampleValues.length > 0 && sampleValues.every(v => v !== '' && !isNaN(Number(v)));
+        if (allNumbers) {
+          tips.push(`La columna de texto "${s.column}" contiene valores numéricos detectados. Se recomienda convertirla a tipo numérico.`);
+        }
+      }
+    });
+
+    // Sugerencia de análisis numérico
+    const numericCols = stats.filter(s => s.type === 'number');
+    if (numericCols.length >= 2) {
+      tips.push(`Análisis multivariable disponible: Puedes graficar dispersión o correlación entre "${numericCols[0].column}" y "${numericCols[1].column}".`);
+    }
+
+    const report = `**Diagnóstico de Calidad de Datos:**\n\n` + tips.map(t => `- ${t}`).join('\n');
+
+    setTimeout(() => {
+      setAiRecommendation(report);
+      setAiLoading(false);
+    }, 200);
   };
 
   // Block body scroll when modal is open
@@ -579,10 +600,10 @@ Responde de forma concisa, estructurada con bullet points, en español. Da conse
                     <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-6 rounded-xl border border-emerald-200 col-span-1 md:col-span-2">
                       <h3 className="text-lg font-bold text-emerald-900 mb-2 flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-emerald-600" />
-                        Asistente Experto (IA)
+                        Auditoría Automática de Calidad
                       </h3>
                       <p className="text-sm text-emerald-700 mb-4">
-                        ¿No estás seguro de qué transformaciones aplicar? Deja que nuestra IA analice tus datos y te sugiera los mejores pasos.
+                        Evalúa automáticamente la integridad del dataset: detección de nulos, consistencia de tipos y sugerencias de transformación.
                       </p>
                       <button
                         onClick={handleAIRecommendation}
@@ -590,7 +611,7 @@ Responde de forma concisa, estructurada con bullet points, en español. Da conse
                         className="w-full bg-emerald-600 text-white px-4 py-3 rounded-lg font-bold hover:bg-emerald-700 transition-colors shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
                       >
                         {aiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
-                        {aiLoading ? 'Analizando dataset...' : 'Sugerir Transformaciones'}
+                        {aiLoading ? 'Auditando dataset...' : 'Ejecutar Diagnóstico de Datos'}
                       </button>
                       
                       {aiRecommendation && (

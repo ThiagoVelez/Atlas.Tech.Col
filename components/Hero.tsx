@@ -55,12 +55,12 @@ const Hero: React.FC = () => {
             <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl xl:text-8xl font-black tracking-tighter leading-[0.95] mb-6 text-gray-900">
               SOLUCIONES EN<br />
               <span className="text-primary relative inline-block">
-                INTELIGENCIA
+                SOFTWARE & TECH
               </span>
             </h1>
             
             <p className="text-base sm:text-lg md:text-xl text-gray-600 mb-8 max-w-lg mx-auto lg:mx-0 leading-relaxed font-medium">
-              Impulsamos la innovación digital en el Valle del Cauca mediante IA, desarrollo a medida y estrategia de datos.
+              Impulsamos la innovación digital en el Valle del Cauca mediante ingeniería de software, arquitectura cloud y desarrollo seguro a medida.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">

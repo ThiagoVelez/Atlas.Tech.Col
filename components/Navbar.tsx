@@ -7,7 +7,6 @@ const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) 
   const navLinks = [
     { name: "Inicio", href: "#home", id: "home" },
     { name: "Servicios", href: "#servicios", id: "servicios" },
-    { name: "Proyectos", href: "#proyectos", id: "proyectos" },
     { name: "Nosotros", href: "#nosotros", id: "nosotros" },
   ];
 

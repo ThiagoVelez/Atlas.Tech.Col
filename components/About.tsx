@@ -11,7 +11,7 @@ const About: React.FC = () => {
             Nosotros
           </h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Startup Tecnológico enfocado en <span className="text-primary font-bold">Inteligencia Artificial</span>, <span className="text-primary font-bold">Análisis de Datos</span> y <span className="text-primary font-bold">Desarrollo</span>
+            Startup Tecnológico enfocado en <span className="text-primary font-bold">Ciberseguridad</span>, <span className="text-primary font-bold">Análisis de Datos</span> y <span className="text-primary font-bold">Arquitectura Cloud</span>
           </p>
         </div>
 
@@ -24,7 +24,7 @@ const About: React.FC = () => {
                 Impulsando el ecosistema digital desde el corazón del Valle.
               </h3>
               <p className="text-lg text-gray-600 mb-6 leading-relaxed">
-                Atlas Tech Col nació con la misión de democratizar el acceso a tecnologías de vanguardia como la IA y la automatización y mejoramiento implementando la Inteligencia Artificial (IA) para empresas en crecimiento en el Valle del Cauca.
+                Atlas Tech Col nació con la misión de democratizar el acceso a tecnologías de vanguardia, automatización y soluciones de software seguras para empresas en crecimiento en el Valle del Cauca.
               </p>
               <p className="text-lg text-gray-600 mb-8 leading-relaxed">
                 Nuestro equipo combina experiencia en ingeniería de software con una visión estratégica de negocio para asegurar que cada línea de código aporte valor real.

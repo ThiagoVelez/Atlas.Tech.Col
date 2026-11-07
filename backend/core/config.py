@@ -1,0 +1,48 @@
+"""
+Configuración centralizada y tipada del backend.
+Carga variables de entorno de forma segura con valores predeterminados defensivos.
+"""
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Cargar variables de entorno desde .env.local o .env si existen
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+env_local_path = BASE_DIR / ".env.local"
+env_path = BASE_DIR / ".env"
+
+if env_local_path.exists():
+    load_dotenv(dotenv_path=env_local_path)
+elif env_path.exists():
+    load_dotenv(dotenv_path=env_path)
+
+
+class Settings:
+    PROJECT_NAME: str = "Atlas Tech Col - API Segura"
+    VERSION: str = "1.0.0"
+    API_V1_STR: str = "/api/v1"
+    
+    # Clave secreta para JWT. En producción DEBE ser provista por variable de entorno.
+    SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "atlas_tech_col_super_secure_jwt_secret_key_2026_x99a8b")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+    
+    # Orígenes permitidos para CORS (estrictamente delimitados)
+    ALLOWED_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+    
+    # Límites de tasa (Rate Limiting)
+    RATE_LIMIT_GLOBAL_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_GLOBAL_PER_MINUTE", "120"))
+    RATE_LIMIT_AUTH_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_AUTH_PER_MINUTE", "10"))
+    
+    # Puerto del servidor
+    PORT: int = int(os.getenv("PORT", "3001"))
+    HOST: str = os.getenv("HOST", "127.0.0.1")
+
+
+settings = Settings()

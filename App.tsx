@@ -4,7 +4,6 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import TechEvents from './components/TechEvents';
 import Solutions from './components/Solutions';
-import Projects from './components/Projects';
 import CitiesCarousel from './components/CitiesCarousel';
 import MissionVision from './components/MissionVision';
 import About from './components/About';
@@ -56,10 +55,6 @@ const App = () => {
 
         <section id="servicios">
           <Solutions onModalStateChange={setHasActiveModal} />
-        </section>
-
-        <section id="proyectos">
-          <Projects />
         </section>
 
         <section id="ciudades">
