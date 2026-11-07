@@ -92,3 +92,13 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 - **Frontend:** http://localhost:3000
 - **Backend API:** http://127.0.0.1:3001
 - **Documentación Swagger:** http://127.0.0.1:3001/docs
+
+---
+
+## Páginas y Rutas Modulares del Sistema
+
+- **Página Principal (Portal & Eventos):** `http://localhost:3000/`
+- **Centro de Servicios y Herramientas:** `http://localhost:3000/servicios` (se abre en nueva ventana)
+- **Nosotros, Misión, Visión & Expansión:** `http://localhost:3000/nosotros` (se abre en nueva ventana)
+- **Centro de Contacto & Solicitudes:** `http://localhost:3000/contacto` (se abre en nueva ventana)
+

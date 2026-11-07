@@ -64,15 +64,29 @@ const Hero: React.FC = () => {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <button 
-                onClick={() => setShowSocialModal(true)}
+              <a 
+                href="/servicios"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="bg-primary text-black px-6 sm:px-8 py-3 sm:py-4 rounded font-bold text-base sm:text-lg hover:bg-opacity-90 transition-all neon-glow flex items-center justify-center group relative overflow-hidden min-h-[48px]"
               >
                 <span className="relative z-10 flex items-center">
-                  Contactar Ahora
+                  Explorar Servicios
+                  <span className="material-icons ml-2 group-hover:translate-x-1 transition-transform">open_in_new</span>
+                </span>
+              </a>
+
+              <a 
+                href="/contacto"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-gray-100 hover:bg-gray-200 text-gray-900 border border-gray-300 px-6 sm:px-8 py-3 sm:py-4 rounded font-bold text-base sm:text-lg transition-all flex items-center justify-center group min-h-[48px]"
+              >
+                <span className="flex items-center">
+                  Contactar Equipo
                   <span className="material-icons ml-2 group-hover:translate-x-1 transition-transform">arrow_forward</span>
                 </span>
-              </button>
+              </a>
             </div>
 
             <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-gray-100 flex justify-center lg:justify-start gap-6 sm:gap-8 md:gap-12 opacity-80">
