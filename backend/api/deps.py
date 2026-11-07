@@ -55,3 +55,4 @@ async def require_admin(current_user: UserOut = Depends(get_current_user)) -> Us
             detail="Acceso denegado: se requieren privilegios de administrador."
         )
     return current_user
+

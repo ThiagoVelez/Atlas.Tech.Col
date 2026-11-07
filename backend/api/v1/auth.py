@@ -53,3 +53,4 @@ async def get_profile(current_user: UserOut = Depends(get_current_user)):
     Retorna el perfil del usuario autenticado actual mediante su token JWT.
     """
     return current_user
+

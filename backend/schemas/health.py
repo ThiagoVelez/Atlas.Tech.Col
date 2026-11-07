@@ -17,3 +17,4 @@ class HealthResponse(BaseModel):
     version: str
     timestamp: str
     security: SecurityStatus
+

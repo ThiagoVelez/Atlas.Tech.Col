@@ -1,19 +1,38 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import TechEvents from './components/TechEvents';
-import Solutions from './components/Solutions';
 import CitiesCarousel from './components/CitiesCarousel';
 import MissionVision from './components/MissionVision';
 import About from './components/About';
 import CTA from './components/CTA';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
-
+import ServiciosPage from './components/ServiciosPage';
 
 const App = () => {
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
   const [hasActiveModal, setHasActiveModal] = useState(false);
+
+  useEffect(() => {
+    const handleLocationChange = () => {
+      setCurrentPath(window.location.pathname);
+    };
+
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
+  }, []);
+
+  // Determinar si la vista actual corresponde a la página unificada de servicios
+  const isServiciosRoute = currentPath === '/servicios' || window.location.hash.startsWith('#/servicios');
+
+  if (isServiciosRoute) {
+    return <ServiciosPage />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white relative overflow-x-hidden">
@@ -50,11 +69,6 @@ const App = () => {
         
         <section id="eventos">
           <TechEvents />
-        </section>
-
-
-        <section id="servicios">
-          <Solutions onModalStateChange={setHasActiveModal} />
         </section>
 
         <section id="ciudades">

@@ -46,3 +46,4 @@ class Settings:
 
 
 settings = Settings()
+

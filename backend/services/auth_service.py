@@ -102,3 +102,4 @@ class AuthService:
             role=user["role"],
             is_active=user["is_active"]
         )
+

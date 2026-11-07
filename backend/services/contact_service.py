@@ -32,3 +32,4 @@ class ContactService:
             mensaje="Su solicitud ha sido recibida y protegida con éxito. Nuestro equipo se comunicará en breve.",
             ticket_id=ticket_id
         )
+

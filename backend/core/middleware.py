@@ -134,3 +134,4 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
             f"Status: {response.status_code} ({duration_ms:.2f}ms)"
         )
         return response
+

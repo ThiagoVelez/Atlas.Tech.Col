@@ -5,9 +5,9 @@ const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) 
   const [activeSection, setActiveSection] = useState("home");
 
   const navLinks = [
-    { name: "Inicio", href: "#home", id: "home" },
-    { name: "Servicios", href: "#servicios", id: "servicios" },
-    { name: "Nosotros", href: "#nosotros", id: "nosotros" },
+    { name: "Inicio", href: "#home", id: "home", target: "_self" },
+    { name: "Servicios", href: "/servicios", id: "servicios", target: "_blank" },
+    { name: "Nosotros", href: "#nosotros", id: "nosotros", target: "_self" },
   ];
 
   useEffect(() => {
@@ -57,13 +57,20 @@ const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) 
               <a
                 key={link.name}
                 href={link.href}
+                target={link.target}
+                rel={link.target === "_blank" ? "noopener noreferrer" : undefined}
                 className={`relative px-4 py-2 rounded-xl transition-all duration-300 font-medium text-sm lg:text-base group overflow-hidden ${
                   activeSection === link.id
                     ? "text-primary bg-primary/10"
                     : "text-gray-600 hover:text-primary hover:bg-gray-50"
                 }`}
               >
-                <span className="relative z-10">{link.name}</span>
+                <span className="relative z-10 flex items-center gap-1.5">
+                  {link.name}
+                  {link.target === "_blank" && (
+                    <span className="material-icons text-xs opacity-60 group-hover:opacity-100">open_in_new</span>
+                  )}
+                </span>
                 <span className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 rounded-full bg-primary transition-all duration-300 ${
                   activeSection === link.id ? "w-1/2" : "w-0 group-hover:w-1/2"
                 }`}></span>
@@ -106,11 +113,17 @@ const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) 
             <a
               key={link.name}
               href={link.href}
-              className={`block py-2 transition-colors font-medium ${activeSection === link.id ? "text-primary" : "text-gray-600"
-                }`}
+              target={link.target}
+              rel={link.target === "_blank" ? "noopener noreferrer" : undefined}
+              className={`block py-2 transition-colors font-medium flex items-center justify-between ${
+                activeSection === link.id ? "text-primary" : "text-gray-600"
+              }`}
               onClick={() => setIsMenuOpen(false)}
             >
-              {link.name}
+              <span>{link.name}</span>
+              {link.target === "_blank" && (
+                <span className="material-icons text-xs opacity-60">open_in_new</span>
+              )}
             </a>
           ))}
           <a

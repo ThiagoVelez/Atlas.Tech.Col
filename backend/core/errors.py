@@ -53,3 +53,4 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
             "codigo": "INTERNAL_SERVER_ERROR"
         }
     )
+

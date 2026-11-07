@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",
-    "server": "python -m uvicorn backend.main:app --host 127.0.0.1 --port 3001 --reload",
+    "server": "python -m uvicorn backend.main:app --host 127.0.0.1 --port 3001",
     "build": "vite build",
     "preview": "vite preview"
   },

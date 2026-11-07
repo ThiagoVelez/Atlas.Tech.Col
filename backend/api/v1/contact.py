@@ -15,3 +15,4 @@ async def submit_contact(data: ContactCreate):
     Recibe, sanitiza y registra solicitudes de contacto institucional y comercial.
     """
     return ContactService.process_message(data)
+

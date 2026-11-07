@@ -26,3 +26,4 @@ async def health_check():
             auth_algorithm=settings.ALGORITHM
         )
     )
+
