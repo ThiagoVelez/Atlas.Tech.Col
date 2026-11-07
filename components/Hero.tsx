@@ -68,9 +68,9 @@ const Hero: React.FC = () => {
                 </h1>
               </div>
 
-              {/* Subtítulo descriptivo */}
+              {/* Subtítulo descriptivo con sede en La Unión, Valle */}
               <p className="text-base sm:text-lg text-slate-600 max-w-xl font-normal leading-relaxed">
-                Impulsamos la innovación digital en el Valle del Cauca y Colombia mediante ingeniería de software, arquitectura cloud y desarrollo seguro a medida.
+                Impulsamos la innovación digital desde La Unión, Valle del Cauca y Colombia mediante ingeniería de software, arquitectura cloud y desarrollo seguro a medida.
               </p>
 
               {/* Botones de acción principales */}
@@ -97,7 +97,7 @@ const Hero: React.FC = () => {
                 <button
                   onClick={() => setShowSocialModal(true)}
                   className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-3.5 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all duration-300 shadow-sm"
-                  title="Ver redes sociales"
+                  title="Ver red social oficial"
                 >
                   <Share2 className="w-4 h-4 mr-2 text-slate-600" />
                   <span>Redes</span>
@@ -163,7 +163,7 @@ const Hero: React.FC = () => {
                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                   </button>
 
-                  {/* Badge Flotante en video: Ingeniería Segura */}
+                  {/* Badge Flotante en video: Sede La Unión, Valle */}
                   <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl p-3 flex items-center justify-between shadow-md z-20">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
@@ -171,7 +171,7 @@ const Hero: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="text-xs font-bold text-slate-900">Ingeniería Segura</h4>
-                        <p className="text-[11px] text-slate-500">Valle del Cauca, Colombia</p>
+                        <p className="text-[11px] text-slate-500 font-medium">La Unión, Valle del Cauca, Colombia</p>
                       </div>
                     </div>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
@@ -185,7 +185,7 @@ const Hero: React.FC = () => {
         </div>
       </section>
 
-      {/* Modal de Redes Sociales (Sin Emojis, con Lucide Icons) */}
+      {/* Modal de Redes Sociales: Únicamente Instagram */}
       {showSocialModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div
@@ -207,7 +207,7 @@ const Hero: React.FC = () => {
               </div>
               <h3 className="text-2xl font-bold font-display text-slate-900 mb-1">Conéctate con Nosotros</h3>
               <p className="text-xs font-bold text-brand-emeraldDark uppercase tracking-wider">
-                Canales Oficiales Atlas Tech Col
+                Canal Oficial Atlas Tech Col
               </p>
             </div>
 
@@ -221,47 +221,11 @@ const Hero: React.FC = () => {
                 <img
                   src="/instagram-icon.png"
                   alt="Instagram"
-                  className="w-9 h-9 object-contain group-hover:scale-105 transition-transform"
+                  className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
                 />
                 <div className="flex-1">
                   <p className="font-bold text-slate-900 text-sm">Instagram</p>
                   <p className="text-xs text-slate-500">@atlas.tech.col</p>
-                </div>
-                <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-brand-emerald transition-colors" />
-              </a>
-
-              <a
-                href="https://www.threads.net/@atlas.tech.col"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-4 p-4 rounded-2xl border border-brand-border hover:border-brand-emerald hover:bg-emerald-50/30 transition-all group shadow-sm"
-              >
-                <img
-                  src="/threads-icon.png"
-                  alt="Threads"
-                  className="w-9 h-9 object-contain group-hover:scale-105 transition-transform"
-                />
-                <div className="flex-1">
-                  <p className="font-bold text-slate-900 text-sm">Threads</p>
-                  <p className="text-xs text-slate-500">@atlas.tech.col</p>
-                </div>
-                <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-brand-emerald transition-colors" />
-              </a>
-
-              <a
-                href="https://www.pexels.com/es-es/@atlas-tech-col-2158642499/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-4 p-4 rounded-2xl border border-brand-border hover:border-brand-emerald hover:bg-emerald-50/30 transition-all group shadow-sm"
-              >
-                <img
-                  src="/pexels-icon.png"
-                  alt="Pexels"
-                  className="w-9 h-9 object-contain group-hover:scale-105 transition-transform"
-                />
-                <div className="flex-1">
-                  <p className="font-bold text-slate-900 text-sm">Pexels</p>
-                  <p className="text-xs text-slate-500">Atlas Tech Col</p>
                 </div>
                 <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-brand-emerald transition-colors" />
               </a>

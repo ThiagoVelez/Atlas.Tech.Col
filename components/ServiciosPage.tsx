@@ -182,12 +182,12 @@ export const ServiciosPage: React.FC = () => {
               <span>Volver al Inicio</span>
             </a>
             <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
-            <a href="/" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-brand-border flex items-center justify-center p-1.5 shadow-sm">
-                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain" />
+            <a href="/" className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
+                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain scale-110" />
               </div>
-              <span className="font-display font-extrabold text-xl text-slate-900 tracking-tight">
-                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-500 font-semibold text-xs ml-0.5">Col</span>
+              <span className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
+                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
               </span>
             </a>
           </div>

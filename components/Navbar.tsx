@@ -13,23 +13,22 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
   return (
     <header className={`sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        {/* Logo y Badge de estado según Stitch */}
+        {/* Logo Agrandado y Texto Homogéneo AtlasTechCol */}
         <div className="flex items-center gap-4">
           <a
             aria-label="Atlas Tech Col Inicio"
-            className="flex items-center gap-3 group focus:outline-none"
+            className="flex items-center gap-3.5 group focus:outline-none"
             href="#inicio"
           >
-            <div className="w-10 h-10 rounded-xl bg-white border border-brand-border flex items-center justify-center p-1.5 shadow-sm group-hover:border-brand-emerald transition-all duration-300">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
               <img
                 src="/LogoAC.png?v=1"
                 alt="Atlas Tech Col Logo"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain scale-110"
               />
             </div>
-            <span className="font-display font-extrabold text-2xl text-slate-900 tracking-tight">
-              Atlas<span className="text-brand-emerald">Tech</span>
-              <span className="text-slate-500 font-semibold text-sm ml-0.5">Col</span>
+            <span className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
+              Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
             </span>
           </a>
 

@@ -4,7 +4,7 @@
 
 # Atlas Tech Col - Plataforma Web y Backend Seguro en Python
 
-Plataforma empresarial de ingeniería de software, arquitectura cloud y soluciones digitales seguras desarrollada para Atlas Tech Col (Valle del Cauca, Colombia).
+Plataforma empresarial de ingeniería de software, arquitectura cloud y soluciones digitales seguras desarrollada para Atlas Tech Col (La Unión, Valle del Cauca, Colombia). Contacto oficial: `atlastechcol@gmail.com`.
 
 ## Arquitectura del Proyecto
 

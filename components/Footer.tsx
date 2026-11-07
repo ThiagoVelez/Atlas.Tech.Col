@@ -18,67 +18,37 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-brand-border">
           {/* Columna Marca y Bio */}
           <div className="lg:col-span-2 space-y-5">
-            <a className="flex items-center gap-3" href="#inicio">
-              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-brand-border flex items-center justify-center p-1.5 shadow-sm">
+            <a className="flex items-center gap-3.5" href="#inicio">
+              <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
                 <img
                   src="/LogoAC.png?v=1"
                   alt="Atlas Tech Col Logo"
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-contain scale-110"
                 />
               </div>
-              <span className="font-display font-bold text-xl text-slate-900">
-                Atlas<span className="text-brand-emerald">Tech</span>Col
+              <span className="font-display font-extrabold text-2xl text-slate-900 tracking-tight">
+                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
               </span>
             </a>
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed max-w-sm">
-              Innovación y desarrollo de software desde el Valle del Cauca, Colombia para el mundo. Liderando la ingeniería cloud y el desarrollo seguro a medida.
+              Innovación y desarrollo de software desde La Unión, Valle del Cauca, Colombia para el mundo. Liderando la ingeniería cloud y el desarrollo seguro a medida.
             </p>
 
-            {/* Redes Sociales Oficiales */}
+            {/* Red Social Oficial: Únicamente Instagram */}
             <div className="flex items-center gap-3 pt-1">
-              {/* Instagram */}
               <a
                 aria-label="Instagram Atlas Tech Col"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-9 h-9 rounded-xl bg-slate-50 border border-brand-border hover:border-brand-emerald hover:text-brand-emerald flex items-center justify-center transition-colors text-slate-600 shadow-sm"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-brand-border hover:border-brand-emerald hover:text-brand-emerald text-xs font-bold text-slate-700 transition-colors shadow-sm"
                 href="https://www.instagram.com/atlas.tech.col/"
               >
                 <img
                   src="/instagram-icon.png"
                   alt="Instagram"
-                  className="w-4 h-4 object-contain filter grayscale hover:grayscale-0 transition-all"
+                  className="w-4 h-4 object-contain"
                 />
-              </a>
-
-              {/* Threads */}
-              <a
-                aria-label="Threads Atlas Tech Col"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 rounded-xl bg-slate-50 border border-brand-border hover:border-brand-emerald hover:text-brand-emerald flex items-center justify-center transition-colors text-slate-600 shadow-sm"
-                href="https://www.threads.net/@atlas.tech.col"
-              >
-                <img
-                  src="/threads-icon.png"
-                  alt="Threads"
-                  className="w-4 h-4 object-contain filter grayscale hover:grayscale-0 transition-all"
-                />
-              </a>
-
-              {/* Pexels */}
-              <a
-                aria-label="Pexels Atlas Tech Col"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 rounded-xl bg-slate-50 border border-brand-border hover:border-brand-emerald hover:text-brand-emerald flex items-center justify-center transition-colors text-slate-600 shadow-sm"
-                href="https://www.pexels.com/es-es/@atlas-tech-col-2158642499/"
-              >
-                <img
-                  src="/pexels-icon.png"
-                  alt="Pexels"
-                  className="w-4 h-4 object-contain filter grayscale hover:grayscale-0 transition-all"
-                />
+                <span>@atlas.tech.col</span>
               </a>
             </div>
           </div>
@@ -126,7 +96,7 @@ export const Footer: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <span>Expansión Nacional</span>
+                  <span>Sede & Expansión</span>
                   <ExternalLink className="w-3 h-3 opacity-60" />
                 </a>
               </li>
@@ -161,7 +131,7 @@ export const Footer: React.FC = () => {
           {/* Columna: Legal */}
           <div>
             <h5 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-4 font-display">
-              Legal
+              Legal & Contacto
             </h5>
             <ul className="space-y-2.5 text-xs text-slate-600">
               <li>
@@ -182,13 +152,10 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a
-                  href="/contacto"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-brand-emeraldDark transition-colors inline-flex items-center gap-1"
+                  href="mailto:atlastechcol@gmail.com"
+                  className="hover:text-brand-emeraldDark transition-colors inline-flex items-center gap-1 font-semibold text-slate-800"
                 >
-                  <span>Seguridad de Datos</span>
-                  <ExternalLink className="w-3 h-3 opacity-60" />
+                  <span>atlastechcol@gmail.com</span>
                 </a>
               </li>
             </ul>
@@ -197,7 +164,7 @@ export const Footer: React.FC = () => {
 
         {/* Barra Inferior de Copyright y Estatus Activo */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© 2026 Atlas Tech Col. Todos los derechos reservados.</p>
+          <p>© 2026 Atlas Tech Col · La Unión, Valle del Cauca, Colombia. Todos los derechos reservados.</p>
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-brand-border">
             <span className="w-2 h-2 rounded-full bg-brand-emerald animate-pulse"></span>
             <span className="text-slate-600 font-medium">Sistemas Operativos Activos</span>
@@ -233,7 +200,7 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-4 text-slate-600 leading-relaxed text-sm">
               <p>
-                Somos una organización de tecnología del Valle del Cauca enfocada en el desarrollo de{' '}
+                Somos una organización de tecnología con sede en <strong className="text-slate-900">La Unión, Valle del Cauca</strong>, enfocada en el desarrollo de{' '}
                 <strong className="text-slate-900">software de alto rendimiento, ciberseguridad y arquitectura cloud</strong>.
               </p>
               <p>
@@ -288,7 +255,7 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-4 text-slate-600 leading-relaxed text-sm">
               <p>
-                En <strong>Atlas Tech Col</strong> valoramos la privacidad y aplicamos las directivas de seguridad ISO/IEC 27001 para la protección de información sensible.
+                En <strong>Atlas Tech Col</strong> valoramos la privacidad y aplicamos directivas de seguridad para la protección de información sensible.
               </p>
               <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">1. Recolección de Información</h4>
               <p className="text-xs">
@@ -296,7 +263,7 @@ export const Footer: React.FC = () => {
               </p>
               <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">2. Confidencialidad</h4>
               <p className="text-xs">
-                Los datos suministrados nunca serán comercializados, transferidos ni expuestos a terceros sin autorización previa y explícita.
+                Los datos suministrados nunca serán comercializados ni expuestos a terceros sin autorización previa y explícita. Para consultas escríbenos a <a href="mailto:atlastechcol@gmail.com" className="text-brand-emerald font-semibold">atlastechcol@gmail.com</a>.
               </p>
             </div>
           </div>

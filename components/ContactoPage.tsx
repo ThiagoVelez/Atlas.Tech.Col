@@ -66,7 +66,7 @@ export const ContactoPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans selection:bg-brand-emerald/20 selection:text-brand-dark">
-      {/* Header Sticky con Tema Blanco de Stitch */}
+      {/* Header Sticky con Tema Blanco de Stitch, Logo Agrandado y Col del mismo tamaño */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -78,12 +78,12 @@ export const ContactoPage: React.FC = () => {
               <span>Volver al Inicio</span>
             </a>
             <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
-            <a href="/" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-brand-border flex items-center justify-center p-1.5 shadow-sm">
-                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain" />
+            <a href="/" className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
+                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain scale-110" />
               </div>
-              <span className="font-display font-extrabold text-xl text-slate-900 tracking-tight">
-                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-500 font-semibold text-xs ml-0.5">Col</span>
+              <span className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
+                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
               </span>
             </a>
           </div>
@@ -126,7 +126,7 @@ export const ContactoPage: React.FC = () => {
                 Información de Contacto
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed font-normal">
-                Estamos ubicados en el Valle del Cauca, atendiendo requerimientos de ingeniería en toda Colombia y la región andina.
+                Estamos ubicados en La Unión, Valle del Cauca, atendiendo requerimientos de ingeniería en toda Colombia y la región andina.
               </p>
 
               <div className="space-y-4 pt-2">
@@ -136,7 +136,7 @@ export const ContactoPage: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Sede Principal</p>
-                    <p className="text-sm font-semibold text-slate-900">Cali, Valle del Cauca, Colombia</p>
+                    <p className="text-sm font-semibold text-slate-900">La Unión, Valle del Cauca, Colombia</p>
                   </div>
                 </div>
 
@@ -146,7 +146,12 @@ export const ContactoPage: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Correo Electrónico</p>
-                    <p className="text-sm font-semibold text-slate-900">contacto@atlastechcol.com</p>
+                    <a
+                      href="mailto:atlastechcol@gmail.com"
+                      className="text-sm font-semibold text-slate-900 hover:text-brand-emerald transition-colors"
+                    >
+                      atlastechcol@gmail.com
+                    </a>
                   </div>
                 </div>
 
@@ -171,15 +176,6 @@ export const ContactoPage: React.FC = () => {
                     className="inline-flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors border border-brand-border"
                   >
                     <span>@atlas.tech.col en Instagram</span>
-                    <ExternalLink size={14} className="text-slate-400" />
-                  </a>
-                  <a
-                    href="https://www.threads.net/@atlas.tech.col"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors border border-brand-border"
-                  >
-                    <span>@atlas.tech.col en Threads</span>
                     <ExternalLink size={14} className="text-slate-400" />
                   </a>
                 </div>

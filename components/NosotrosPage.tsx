@@ -28,19 +28,30 @@ interface CityData {
 }
 
 export const NosotrosPage: React.FC = () => {
-  const [selectedCityId, setSelectedCityId] = useState<string>('cali');
+  const [selectedCityId, setSelectedCityId] = useState<string>('la-union');
 
   const citiesData: CityData[] = [
     {
+      id: 'la-union',
+      name: 'La Unión',
+      tag: 'Sede Principal',
+      role: 'Sede Central Valle del Cauca',
+      image: '/cali.png',
+      title: 'La Unión & Sede Central Valle',
+      description: 'La Unión, Valle del Cauca, Colombia - Base de operaciones principal y núcleo de desarrollo de software.',
+      detailedInfo: 'La Unión representa la sede principal y el corazón de Atlas Tech Col. Desde aquí articulamos el desarrollo de software seguro a medida, arquitectura cloud, soluciones agroindustriales y automatización con impacto directo en el tejido empresarial del suroccidente colombiano y todo el país.',
+      points: ['Sede principal de operaciones', 'Ingeniería y arquitectura cloud', 'Desarrollo seguro a medida']
+    },
+    {
       id: 'cali',
       name: 'Cali',
-      tag: 'Sede Principal',
-      role: 'Hub Central Valle del Cauca',
+      tag: 'Distrito Valle',
+      role: 'Ecosistema Empresarial',
       image: '/cali.png',
-      title: 'Cali & Sede Central Valle',
-      description: 'Capital del Valle del Cauca - Base de operaciones y núcleo estratégico de innovación tecnológica.',
-      detailedInfo: 'Cali representa el corazón de Atlas Tech Col. Desde aquí articulamos el desarrollo de software seguro, infraestructura cloud y automatizaciones con impacto directo en el tejido empresarial del suroccidente colombiano.',
-      points: ['Base de operaciones principal', 'Ecosistema empresarial dinámico', 'Hub de innovación del Valle']
+      title: 'Cali & Hub Regional Valle',
+      description: 'Capital del Valle del Cauca - Conexión estratégica empresarial y expansión comercial en el suroccidente.',
+      detailedInfo: 'Cali constituye nuestro principal nodo de relacionamiento corporativo en el Valle del Cauca, facilitando la integración de soluciones digitales avanzadas con el sector productivo e industrial de la región.',
+      points: ['Conexión corporativa regional', 'Ecosistema empresarial dinámico', 'Alianzas tecnológicas activas']
     },
     {
       id: 'medellin',
@@ -103,7 +114,7 @@ export const NosotrosPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans selection:bg-brand-emerald/20 selection:text-brand-dark">
-      {/* Header Sticky con Tema Blanco de Stitch */}
+      {/* Header Sticky con Tema Blanco de Stitch, Logo Agrandado y Col del mismo tamaño */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -115,12 +126,12 @@ export const NosotrosPage: React.FC = () => {
               <span>Volver al Inicio</span>
             </a>
             <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
-            <a href="/" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-brand-border flex items-center justify-center p-1.5 shadow-sm">
-                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain" />
+            <a href="/" className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
+                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain scale-110" />
               </div>
-              <span className="font-display font-extrabold text-xl text-slate-900 tracking-tight">
-                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-500 font-semibold text-xs ml-0.5">Col</span>
+              <span className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
+                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
               </span>
             </a>
           </div>
@@ -134,7 +145,7 @@ export const NosotrosPage: React.FC = () => {
         </div>
       </header>
 
-      {/* BEGIN: Nosotros Hero / Intro (Stitch Section) */}
+      {/* BEGIN: Nosotros Hero / Intro (Stitch Section con Sede en La Unión, Valle) */}
       <section className="py-16 lg:py-24 bg-slate-50 relative border-b border-brand-border light-tech-grid" id="nosotros">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Encabezado de Sección */}
@@ -147,7 +158,7 @@ export const NosotrosPage: React.FC = () => {
               Nosotros
             </h1>
             <p className="text-base sm:text-lg text-slate-600 font-medium">
-              Startup Tecnológico enfocado en{' '}
+              Startup Tecnológico con sede en <span className="text-slate-900 font-bold">La Unión, Valle del Cauca</span>, enfocado en{' '}
               <span className="text-brand-emeraldDark font-bold">Ciberseguridad</span>,{' '}
               <span className="text-brand-emeraldDark font-bold">Análisis de Datos</span> y{' '}
               <span className="text-brand-emeraldDark font-bold">Arquitectura Cloud</span>
@@ -160,10 +171,10 @@ export const NosotrosPage: React.FC = () => {
             <div className="lg:col-span-7 space-y-6">
               <div className="border-l-4 border-brand-emerald pl-6 space-y-4">
                 <h2 className="text-2xl sm:text-3xl font-bold font-display text-slate-900 leading-tight">
-                  Impulsando el ecosistema digital desde el corazón del Valle.
+                  Impulsando el ecosistema digital desde La Unión, Valle del Cauca.
                 </h2>
                 <p className="text-slate-600 leading-relaxed text-sm sm:text-base font-normal">
-                  Atlas Tech Col nació con la misión de democratizar el acceso a tecnologías de vanguardia, automatización y soluciones de software seguras para empresas en crecimiento en el Valle del Cauca y Colombia.
+                  Atlas Tech Col nació en el municipio de La Unión, Valle del Cauca, con la misión de democratizar el acceso a tecnologías de vanguardia, automatización y soluciones de software seguras para empresas en crecimiento en el Valle del Cauca y Colombia.
                 </p>
                 <p className="text-slate-600 leading-relaxed text-sm sm:text-base font-normal">
                   Nuestro equipo combina experiencia en ingeniería de software con una visión estratégica de negocio para asegurar que cada arquitectura aporte escalabilidad y valor real.
@@ -196,7 +207,7 @@ export const NosotrosPage: React.FC = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent flex items-end p-6">
                     <div className="text-white">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-emerald text-white mb-1.5">
-                        Sede Valle del Cauca
+                        Sede Principal: La Unión, Valle
                       </span>
                       <h3 className="font-display font-bold text-lg text-white">Ingeniería & Soluciones Cloud</h3>
                     </div>
@@ -339,7 +350,7 @@ export const NosotrosPage: React.FC = () => {
                   </li>
                   <li className="flex items-start gap-3">
                     <CheckCircle2 className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
-                    <span>Crear un <strong className="text-slate-900">hub de innovación</strong> tecnológica en Cali</span>
+                    <span>Crear un <strong className="text-slate-900">hub de innovación</strong> tecnológica regional</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <CheckCircle2 className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
@@ -389,24 +400,24 @@ export const NosotrosPage: React.FC = () => {
         </div>
       </section>
 
-      {/* BEGIN: ExpansionCiudadesSection (Stitch Layout Interactivo de Ciudades Meta) */}
+      {/* BEGIN: ExpansionCiudadesSection (Sede Principal La Unión y Ciudades Meta) */}
       <section className="py-20 lg:py-28 bg-white relative border-t border-brand-border" id="expansion">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Badge y Título Principal */}
           <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 tracking-wider">
-              EXPANSIÓN NACIONAL
+              SEDE PRINCIPAL & EXPANSIÓN
             </div>
             <h2 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900">
-              Nuestras Ciudades <span className="text-brand-emerald">Meta</span>
+              Sede Principal & Ciudades <span className="text-brand-emerald">Meta</span>
             </h2>
             <p className="text-slate-600 text-sm sm:text-base font-normal">
-              Llevando la transformación digital a las principales ciudades de Colombia
+              Con base operativa en La Unión, Valle del Cauca, llevando la transformación digital a toda Colombia
             </p>
           </div>
 
-          {/* Selector de Ciudades en Grid con 6 Tabs Reactivos */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+          {/* Selector de Ciudades en Grid con Tabs Reactivos */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mb-8">
             {citiesData.map((city) => {
               const isSelected = city.id === selectedCityId;
               return (
@@ -430,12 +441,12 @@ export const NosotrosPage: React.FC = () => {
             })}
           </div>
 
-          {/* Ficha Visual Destacada (Imagen Panorámica Urbana y Tarjeta Informativa Stitch) */}
+          {/* Ficha Visual Destacada (Imagen y Tarjeta Informativa) */}
           <div className="space-y-6">
             {/* Imagen Panorámica con Gradiente */}
             <div className="rounded-3xl overflow-hidden border border-brand-border bg-slate-900 shadow-card-soft relative max-h-[460px]">
               <img
-                alt={`Paisaje Urbano y Conectividad en ${activeCity.name} - Ciudades Meta`}
+                alt={`Conectividad en ${activeCity.name} - Atlas Tech Col`}
                 className="w-full h-full object-cover object-center min-h-[320px] max-h-[460px]"
                 loading="lazy"
                 src={activeCity.image}
