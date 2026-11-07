@@ -64,25 +64,34 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """
-    Limitador de tasa por IP utilizando ventana deslizante en memoria.
-    Mitiga ataques de denegación de servicio (DoS) y fuerza bruta en autenticación.
+    Limitador de tasa por IP utilizando ventana deslizante en memoria con purga activa.
+    Mitiga ataques de denegación de servicio (DoS) y fuerza bruta en autenticación y contacto.
     """
     def __init__(self, app):
         super().__init__(app)
         # Diccionario con marcas de tiempo de solicitudes por IP: { ip: [timestamp1, timestamp2, ...] }
         self.requests_history: dict[str, list[float]] = defaultdict(list)
         self.window_seconds: int = 60
+        self._last_cleanup: float = time.time()
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         client_ip = request.client.host if request.client else "127.0.0.1"
         now = time.time()
+        cutoff = now - self.window_seconds
+
+        # Purga periódica para prevenir fugas de memoria (CWE-400)
+        if now - self._last_cleanup > 60:
+            self._last_cleanup = now
+            ips_inactivas = [ip for ip, ts in self.requests_history.items() if not ts or ts[-1] <= cutoff]
+            for ip in ips_inactivas:
+                self.requests_history.pop(ip, None)
         
-        # Determinar límite según la ruta (autenticación más estricta)
+        # Determinar límite según la ruta (autenticación y envíos de contacto más estrictos)
         is_auth_route = "/auth/login" in request.url.path or "/auth/register" in request.url.path
-        max_requests = settings.RATE_LIMIT_AUTH_PER_MINUTE if is_auth_route else settings.RATE_LIMIT_GLOBAL_PER_MINUTE
+        is_contact_post = "/contact" in request.url.path and request.method == "POST"
+        max_requests = settings.RATE_LIMIT_AUTH_PER_MINUTE if (is_auth_route or is_contact_post) else settings.RATE_LIMIT_GLOBAL_PER_MINUTE
         
         # Limpiar marcas de tiempo fuera de la ventana
-        cutoff = now - self.window_seconds
         timestamps = [t for t in self.requests_history[client_ip] if t > cutoff]
         
         if len(timestamps) >= max_requests:

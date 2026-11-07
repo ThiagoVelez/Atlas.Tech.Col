@@ -30,7 +30,10 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# 1. Middleware de CORS defensivo
+# Middlewares ordenados defensivamente (Starlette ejecuta el último añadido primero)
+# Flujo de petición: AuditLog -> CORS -> SecurityHeaders -> RateLimit -> Router
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
@@ -39,10 +42,6 @@ app.add_middleware(
     allow_headers=["*"],
     max_age=600
 )
-
-# 2. Middlewares de seguridad personalizados (en orden inverso de ejecución)
-app.add_middleware(SecurityHeadersMiddleware)
-app.add_middleware(RateLimitMiddleware)
 app.add_middleware(AuditLogMiddleware)
 
 # 3. Manejadores de excepciones seguros

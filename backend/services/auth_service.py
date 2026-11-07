@@ -5,6 +5,7 @@ Separa la lógica de negocio de la capa de presentación (Controladores/Rutas).
 
 import uuid
 from typing import Optional
+from backend.core.config import settings
 from backend.core.security import hash_password, verify_password
 from backend.schemas.auth import UserRegister, UserOut
 
@@ -12,16 +13,20 @@ from backend.schemas.auth import UserRegister, UserOut
 # Formato: { email: { "id", "email", "username", "hashed_password", "role", "is_active" } }
 _USERS_DB: dict[str, dict] = {}
 
-# Inicializar un usuario administrador predeterminado seguro
-_ADMIN_SALT_PASSWORD = hash_password("AtlasTech2026!Admin")
-_USERS_DB["admin@atlastechcol.com"] = {
-    "id": str(uuid.uuid4()),
-    "email": "admin@atlastechcol.com",
-    "username": "admin_atlas",
-    "hashed_password": _ADMIN_SALT_PASSWORD,
-    "role": "admin",
-    "is_active": True
-}
+# Hash simulado para mitigación de ataques por canal lateral de temporización (CWE-208)
+_DUMMY_SALT_PASSWORD = hash_password("atlas_timing_defense_dummy_hash_2026")
+
+# Inicializar administrador únicamente si se suministra contraseña por variable de entorno
+if settings.ADMIN_EMAIL and settings.ADMIN_PASSWORD:
+    _ADMIN_SALT_PASSWORD = hash_password(settings.ADMIN_PASSWORD)
+    _USERS_DB[settings.ADMIN_EMAIL.lower()] = {
+        "id": str(uuid.uuid4()),
+        "email": settings.ADMIN_EMAIL.lower(),
+        "username": "admin_atlas",
+        "hashed_password": _ADMIN_SALT_PASSWORD,
+        "role": "admin",
+        "is_active": True
+    }
 
 
 class AuthService:
@@ -55,13 +60,19 @@ class AuthService:
 
     @staticmethod
     def authenticate(email: str, plain_password: str) -> Optional[UserOut]:
-        """Autentica las credenciales comparando hashes de contraseña en tiempo constante."""
+        """
+        Autentica las credenciales comparando hashes de contraseña en tiempo constante.
+        Ejecuta verificación ficticia si el usuario no existe para prevenir enumeración por temporización (CWE-208).
+        """
         email_key = email.lower()
         user = _USERS_DB.get(email_key)
         if not user:
+            # Ejecución defensiva constante para igualar tiempos de cómputo PBKDF2
+            verify_password(plain_password, _DUMMY_SALT_PASSWORD)
             return None
         
         if not user["is_active"]:
+            verify_password(plain_password, _DUMMY_SALT_PASSWORD)
             return None
         
         if not verify_password(plain_password, user["hashed_password"]):

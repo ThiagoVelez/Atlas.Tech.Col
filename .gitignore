@@ -17,6 +17,7 @@ node_modules/
 # Local databases and message storage (ISO/IEC 27001 Data Privacy)
 backend/data/*.json
 backend/data/*.log
+backend/data/*.tmp*
 !backend/data/.gitkeep
 
 # Production builds

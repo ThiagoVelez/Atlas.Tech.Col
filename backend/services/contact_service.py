@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import smtplib
+import threading
 import uuid
 from datetime import datetime, timezone
 from email.mime.multipart import MIMEMultipart
@@ -25,6 +26,9 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 MESSAGES_FILE = DATA_DIR / "contact_messages.json"
 LOG_FILE = DATA_DIR / "contact_messages.log"
 
+# Bloqueo para sincronización de acceso concurrente a archivos (CWE-362)
+_storage_lock = threading.Lock()
+
 
 class ContactService:
     @staticmethod
@@ -32,26 +36,58 @@ class ContactService:
         """Garantiza la existencia del directorio de datos y el archivo JSON."""
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         if not MESSAGES_FILE.exists():
+            with _storage_lock:
+                if not MESSAGES_FILE.exists():
+                    temp_file = MESSAGES_FILE.with_suffix(f".tmp.{uuid.uuid4().hex[:6]}")
+                    with open(temp_file, "w", encoding="utf-8") as f:
+                        json.dump([], f, ensure_ascii=False, indent=2)
+                    os.replace(temp_file, MESSAGES_FILE)
+
+    @staticmethod
+    def _atomic_write_messages(messages: list) -> None:
+        """Escribe mensajes en disco mediante un archivo temporal y reemplazo atómico con reintento Windows."""
+        temp_file = MESSAGES_FILE.with_suffix(f".tmp.{uuid.uuid4().hex[:6]}")
+        with open(temp_file, "w", encoding="utf-8") as f:
+            json.dump(messages, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+
+        # Reemplazo seguro tolerante a bloqueos transitorios de Windows (WinError 5)
+        for attempt in range(5):
+            try:
+                os.replace(temp_file, MESSAGES_FILE)
+                return
+            except PermissionError:
+                import time as _t
+                _t.sleep(0.02)
+
+        # Respaldo directo en caso de retención del handle por el indexador del SO
+        try:
             with open(MESSAGES_FILE, "w", encoding="utf-8") as f:
-                json.dump([], f, ensure_ascii=False, indent=2)
+                json.dump(messages, f, ensure_ascii=False, indent=2)
+        finally:
+            if temp_file.exists():
+                try:
+                    temp_file.unlink()
+                except Exception:
+                    pass
 
     @staticmethod
     def _save_message_to_disk(record: dict) -> None:
-        """Almacena el mensaje en el archivo JSON local de forma segura."""
+        """Almacena el mensaje en el archivo JSON local de forma atómica y segura."""
         ContactService._ensure_storage()
-        try:
-            with open(MESSAGES_FILE, "r", encoding="utf-8") as f:
-                messages = json.load(f)
-                if not isinstance(messages, list):
-                    messages = []
-        except Exception:
-            messages = []
+        with _storage_lock:
+            try:
+                with open(MESSAGES_FILE, "r", encoding="utf-8") as f:
+                    messages = json.load(f)
+                    if not isinstance(messages, list):
+                        messages = []
+            except Exception as e:
+                logger.warning(f"Error al leer JSON de mensajes (se iniciará lista limpia si no existe): {e}")
+                messages = []
 
-        messages.append(record)
-
-        # Escritura atómica / segura en disco
-        with open(MESSAGES_FILE, "w", encoding="utf-8") as f:
-            json.dump(messages, f, ensure_ascii=False, indent=2)
+            messages.append(record)
+            ContactService._atomic_write_messages(messages)
 
     @staticmethod
     def _log_message_event(record: dict, notice: str) -> None:
@@ -185,6 +221,7 @@ class ContactService:
                 "mensaje": "Conexión y autenticación SMTP exitosa. El servidor está listo para despachar correos institucionales."
             }
         except Exception as e:
+            logger.error(f"[SMTP] Error en verificacion de conectividad: {e}")
             return {
                 "configurado": True,
                 "autenticado": False,
@@ -192,8 +229,8 @@ class ContactService:
                 "puerto": settings.SMTP_PORT,
                 "usuario": settings.SMTP_USER,
                 "destinatario": settings.CONTACT_RECEIVER_EMAIL,
-                "error": str(e),
-                "mensaje": f"Error al autenticar o conectar con el servidor SMTP: {e}"
+                "error": "Error de conexion o autenticacion con el servidor SMTP.",
+                "mensaje": "No se pudo establecer conexion con el servidor SMTP. Verifique las credenciales y configuracion de red."
             }
 
     @staticmethod
@@ -215,26 +252,26 @@ class ContactService:
             "email_notificado": False
         }
 
-        # 1. Guardar en disco permanentemente
+        # 1. Guardar en disco permanentemente de forma atomica
         ContactService._save_message_to_disk(record)
 
         # 2. Despachar notificación por correo si hay configuración
         email_enviado = ContactService._dispatch_email(record)
 
-        # 3. Si se envió por email, actualizar la bandera en disco
+        # 3. Si se envió por email, actualizar la bandera en disco bajo el bloqueo
         if email_enviado:
             record["email_notificado"] = True
-            try:
-                with open(MESSAGES_FILE, "r", encoding="utf-8") as f:
-                    messages = json.load(f)
-                for m in messages:
-                    if m.get("ticket_id") == ticket_id:
-                        m["email_notificado"] = True
-                        break
-                with open(MESSAGES_FILE, "w", encoding="utf-8") as f:
-                    json.dump(messages, f, ensure_ascii=False, indent=2)
-            except Exception as e:
-                logger.warning(f"No se pudo actualizar estado de email en JSON: {e}")
+            with _storage_lock:
+                try:
+                    with open(MESSAGES_FILE, "r", encoding="utf-8") as f:
+                        messages = json.load(f)
+                    for m in messages:
+                        if m.get("ticket_id") == ticket_id:
+                            m["email_notificado"] = True
+                            break
+                    ContactService._atomic_write_messages(messages)
+                except Exception as e:
+                    logger.warning(f"No se pudo actualizar estado de email en JSON: {e}")
 
         return ContactResponse(
             success=True,
@@ -249,11 +286,13 @@ class ContactService:
     def list_messages() -> list[dict]:
         """Obtiene la lista de mensajes registrados para consulta administrativa interna."""
         ContactService._ensure_storage()
-        try:
-            with open(MESSAGES_FILE, "r", encoding="utf-8") as f:
-                messages = json.load(f)
-                if isinstance(messages, list):
-                    return sorted(messages, key=lambda x: x.get("created_at", ""), reverse=True)
+        with _storage_lock:
+            try:
+                with open(MESSAGES_FILE, "r", encoding="utf-8") as f:
+                    messages = json.load(f)
+                    if isinstance(messages, list):
+                        return sorted(messages, key=lambda x: x.get("created_at", ""), reverse=True)
+                    return []
+            except Exception:
                 return []
-        except Exception:
             return []

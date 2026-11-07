@@ -55,9 +55,9 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 | `POST` | `/api/v1/auth/register` | Registro de usuario con validación estricta de contraseña | Público |
 | `POST` | `/api/v1/auth/login` | Inicio de sesión seguro y generación de token JWT | Público (Rate limited) |
 | `GET` | `/api/v1/auth/me` | Consulta de perfil del usuario en sesión | Requiere Bearer Token |
-| `POST` | `/api/v1/contact` | Envío, sanitización, persistencia en disco y despacho de mensajes de contacto | Público |
-| `GET` | `/api/v1/contact/messages` | Consulta de mensajes registrados para auditoría interna | Auditoría |
-| `GET` | `/api/v1/contact/smtp-status` | Verificación de conectividad y estado del despacho SMTP | Público / Auditoría |
+| `POST` | `/api/v1/contact` | Envío, sanitización, persistencia atómica en disco y despacho de mensajes | Público (Rate limited) |
+| `GET` | `/api/v1/contact/messages` | Consulta de mensajes registrados para auditoría interna | Requiere Rol Administrador (RBAC) |
+| `GET` | `/api/v1/contact/smtp-status` | Verificación higienizada de conectividad y estado del despacho SMTP | Público / Auditoría |
 | `GET` | `/docs` | Documentación interactiva Swagger / OpenAPI | Desarrollador |
 
 ---
@@ -98,7 +98,26 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 
 ---
 
-## Páginas y Rutas Modulares del Sistema
+## Pruebas Adversariales y Auditoría de Seguridad
+
+El proyecto incluye una suite automatizada de pruebas dinámicas adversariales, fuzzing y verificación de invariantes según ISO/IEC 29119 y OWASP Top 10 (`tests/test_adversarial.py`):
+
+```bash
+python tests/test_adversarial.py
+```
+
+Cobertura de la suite adversarial:
+- Protección contra inyección CRLF / SMTP Splitting en encabezados.
+- Fuzzing de XSS almacenado y reflejado en entradas.
+- Validación de límites de búfer y payloads gigantes (>50 KB).
+- Manipulación de tokens JWT (algoritmo 'none', expiración, firmas falsas).
+- Erradicación de credenciales hardcodeadas en código fuente.
+- Mitigación de canales laterales de temporización (timing attack defense).
+- Persistencia atómica y prevención de condiciones de carrera (TOCTOU).
+- Efectividad del limitador de tasa (Rate Limiting) y cabeceras HTTP 429.
+- Control de acceso RBAC en endpoints sensibles de mensajes de clientes.
+
+---
 
 - **Página Principal (Portal & Eventos):** `http://localhost:3000/` (Diseño Stitch: Hero con video interactivo preservado, métricas cloud, tarjetas de acceso a portales, CTA con glow y eventos tech en Colombia).
 - **Centro de Servicios y Herramientas:** `http://localhost:3000/servicios` (Catálogo con 6 herramientas interactivas: Química 3D, AgroTech 360, CPU Scheduler, ETL de Datos, Admin Empresas y Calculadora Científica).

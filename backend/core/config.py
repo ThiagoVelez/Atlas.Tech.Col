@@ -44,6 +44,10 @@ class Settings:
     PORT: int = int(os.getenv("PORT", "3001"))
     HOST: str = os.getenv("HOST", "127.0.0.1")
 
+    # Credenciales de Administrador (Opcionales, gestionadas exclusivamente por variables de entorno)
+    ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@atlastechcol.com")
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")
+
     # Despacho y recepción de correos de contacto institucional
     CONTACT_RECEIVER_EMAIL: str = os.getenv("CONTACT_RECEIVER_EMAIL", "atlastechcol@gmail.com")
     SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")

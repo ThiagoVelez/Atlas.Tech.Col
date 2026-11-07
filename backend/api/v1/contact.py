@@ -2,9 +2,11 @@
 Endpoints de atención a clientes y mensajes de contacto (API v1).
 """
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, status, Depends
 from backend.schemas.contact import ContactCreate, ContactResponse
+from backend.schemas.auth import UserOut
 from backend.services.contact_service import ContactService
+from backend.api.deps import require_admin
 
 router = APIRouter(prefix="/contact", tags=["Contacto"])
 
@@ -18,9 +20,10 @@ async def submit_contact(data: ContactCreate):
 
 
 @router.get("/messages", tags=["Contacto"])
-async def get_contact_messages():
+async def get_contact_messages(current_admin: UserOut = Depends(require_admin)):
     """
     Lista los mensajes recibidos para auditoría interna y verificación de despacho.
+    Requiere autenticación con rol de administrador (RBAC).
     """
     mensajes = ContactService.list_messages()
     return {
