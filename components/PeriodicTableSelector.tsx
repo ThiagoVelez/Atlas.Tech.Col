@@ -38,10 +38,10 @@ export const PeriodicTableSelector: React.FC<PeriodicTableSelectorProps> = ({ on
       <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden border border-gray-200">
         
         {/* Header */}
-        <div className="flex items-center gap-4 p-5 border-b border-gray-100 bg-gradient-to-r from-slate-800 to-slate-700">
+        <div className="flex items-center gap-4 p-5 border-b border-gray-100 bg-white">
           <div>
-            <h2 className="text-white font-black text-xl">Tabla Periódica</h2>
-            <p className="text-slate-400 text-sm">118 elementos · Haz clic para seleccionar</p>
+            <h2 className="text-slate-900 font-black text-xl">Tabla Periódica</h2>
+            <p className="text-slate-500 text-sm">118 elementos · Haz clic para seleccionar</p>
           </div>
           <div className="ml-auto flex items-center gap-3">
             <div className="relative">
@@ -51,11 +51,11 @@ export const PeriodicTableSelector: React.FC<PeriodicTableSelectorProps> = ({ on
                 placeholder="Buscar elemento..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="pl-9 pr-4 py-2 bg-slate-600 text-white placeholder-slate-400 rounded-xl border border-slate-500 focus:outline-none focus:border-primary text-sm w-48"
+                className="pl-9 pr-4 py-2 bg-slate-50 text-slate-900 placeholder-slate-400 rounded-xl border border-slate-200 focus:outline-none focus:border-primary text-sm w-48"
                 autoFocus
               />
             </div>
-            <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-600 hover:bg-slate-500 flex items-center justify-center text-white transition-all">
+            <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-all">
               <X size={18} />
             </button>
           </div>
@@ -187,12 +187,11 @@ const ElementCell: React.FC<ElementCellProps> = ({ el, current, onSelect, onHove
         onMouseLeave={() => onHover(null)}
         className={`aspect-square rounded text-center transition-all hover:scale-110 hover:z-10 relative flex flex-col items-center justify-center
           ${isActive ? 'ring-2 ring-primary ring-offset-1 scale-110 z-10' : ''}`}
-        style={{ backgroundColor: isActive ? bgColor : cats.bg, border: `1px solid ${cats.border}` }}
+        style={{ backgroundColor: cats.bg, border: `1px solid ${cats.border}` }}
         title={`${el.name} (${el.symbol}) Z=${el.Z}`}
       >
         <span className="text-[8px] leading-none font-bold" style={{ color: cats.text }}>{el.Z}</span>
-        <span className="text-[10px] leading-none font-black" style={{ color: isActive ? '#fff' : cats.text,
-          textShadow: isActive ? '0 1px 2px rgba(0,0,0,0.5)' : 'none' }}>{el.symbol}</span>
+        <span className="text-[10px] leading-none font-black" style={{ color: cats.text }}>{el.symbol}</span>
       </button>
     );
   }
@@ -205,10 +204,10 @@ const ElementCell: React.FC<ElementCellProps> = ({ el, current, onSelect, onHove
         onMouseLeave={() => onHover(null)}
         className={`p-3 rounded-xl text-left transition-all hover:scale-105 border-2
           ${isActive ? 'border-primary shadow-lg' : 'border-transparent hover:border-gray-200'}`}
-        style={{ backgroundColor: isActive ? bgColor : cats.bg }}
+        style={{ backgroundColor: cats.bg }}
       >
         <div className="text-xs text-gray-400 font-mono">{el.Z}</div>
-        <div className="font-black text-lg leading-tight" style={{ color: isActive ? '#fff' : cats.text }}>{el.symbol}</div>
+        <div className="font-black text-lg leading-tight" style={{ color: cats.text }}>{el.symbol}</div>
         <div className="text-xs font-medium truncate" style={{ color: cats.text }}>{el.name}</div>
       </button>
     );
@@ -221,7 +220,7 @@ const ElementCell: React.FC<ElementCellProps> = ({ el, current, onSelect, onHove
       onMouseLeave={() => onHover(null)}
       className={`px-3 py-2 rounded-xl text-left transition-all border-2 flex items-center gap-2
         ${isActive ? 'border-primary shadow-md scale-105' : 'border-transparent hover:border-gray-200 hover:shadow-sm'}`}
-      style={{ backgroundColor: isActive ? bgColor : cats.bg }}
+      style={{ backgroundColor: cats.bg }}
       title={el.description}
     >
       <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm shrink-0"

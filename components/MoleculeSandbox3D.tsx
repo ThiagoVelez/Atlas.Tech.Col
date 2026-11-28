@@ -13,7 +13,7 @@ const DAMPING = 0.85;
 
 // ── Materiales para cada tipo de enlace ─────────────────────────────────────
 const BOND_COLORS: Record<BondType, string> = {
-  single:     '#94a3b8',
+  single:     '#64748b',
   double:     '#60a5fa',
   triple:     '#a78bfa',
   aromatic:   '#f59e0b',
@@ -114,7 +114,7 @@ const AtomNode: React.FC<{ atom: AtomData; onInteract: () => void }> = ({ atom, 
   return (
     <Sphere args={[displayRadius, 32, 32]} position={atom.position} onClick={handleClick}>
       <meshPhysicalMaterial
-        color={color === '#FFFFFF' ? '#e2e8f0' : color}
+        color={color === '#FFFFFF' ? '#cbd5e1' : color}
         roughness={modelType === 'wireframe' ? 1 : 0.15}
         metalness={0.1}
         clearcoat={modelType === 'wireframe' ? 0 : 1}
@@ -212,7 +212,7 @@ export const MoleculeSandbox3D: React.FC<{ canAddAtoms?: boolean }> = ({ canAddA
   };
 
   return (
-    <div className="w-full h-full rounded-xl overflow-hidden relative" style={{ background: '#0f172a' }}>
+    <div className="w-full h-full rounded-xl overflow-hidden relative" style={{ background: '#ffffff' }}>
       <Canvas 
         camera={{ position: [0, 0, 14], fov: 45 }} 
         onPointerMissed={handleCanvasMissed} 
@@ -220,8 +220,8 @@ export const MoleculeSandbox3D: React.FC<{ canAddAtoms?: boolean }> = ({ canAddA
         performance={{ min: 0.5 }}
         gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={['#0f172a']} />
-        <React.Suspense fallback={<Html center><div className="text-slate-400 font-bold whitespace-nowrap bg-slate-900/80 px-4 py-2 rounded-xl backdrop-blur-md">Cargando entorno 3D...</div></Html>}>
+        <color attach="background" args={['#ffffff']} />
+        <React.Suspense fallback={<Html center><div className="text-slate-500 font-bold whitespace-nowrap bg-white/90 border border-slate-200 px-4 py-2 rounded-xl backdrop-blur-md">Cargando entorno 3D...</div></Html>}>
           <Environment preset="city" />
           <ambientLight intensity={0.5} />
           <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow />
