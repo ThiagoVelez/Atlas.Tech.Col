@@ -200,16 +200,55 @@ const GastosModule: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-r from-indigo-700 to-purple-800 px-6 py-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-indigo-700 to-purple-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
           <h3 className="text-white font-bold text-sm">💰 Gastos Registrados ({visibleRows.length})</h3>
           <button
             onClick={addRow}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors shrink-0"
           >
             <Plus size={14} /> Agregar
           </button>
         </div>
-        <div className="overflow-x-auto">
+        {/* Vista móvil: una tarjeta por gasto */}
+        <div className="md:hidden divide-y divide-gray-100">
+          {visibleRows.map((row, idx) => (
+            <div key={row.id} className="p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Gasto #{idx + 1}</span>
+                <button onClick={() => removeRow(row.id)} aria-label={`Eliminar gasto ${idx + 1}`} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="col-span-2 space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Descripción</span>
+                  <input value={row.descripcion} onChange={e => update(row.id, 'descripcion', e.target.value)} placeholder="Descripción del gasto" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Fecha</span>
+                  <input type="date" value={row.fecha} onChange={e => update(row.id, 'fecha', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Monto ($)</span>
+                  <input type="number" inputMode="decimal" min="0" value={row.monto} onChange={e => update(row.id, 'monto', e.target.value)} placeholder="0.00" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm font-bold focus:border-indigo-500" /></label>
+                <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Categoría</span>
+                  <select value={row.categoria} onChange={e => update(row.id, 'categoria', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500">
+                    {CATEGORIAS_GASTO.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select></label>
+                <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Método de pago</span>
+                  <select value={row.metodoPago} onChange={e => update(row.id, 'metodoPago', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500">
+                    {METODOS_PAGO.map(m => <option key={m} value={m}>{m}</option>)}
+                  </select></label>
+                <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Responsable</span>
+                  <input value={row.responsable} onChange={e => update(row.id, 'responsable', e.target.value)} placeholder="Nombre" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">N° factura</span>
+                  <input value={row.factura} onChange={e => update(row.id, 'factura', e.target.value)} placeholder="N°..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                <label className="col-span-2 space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Observación</span>
+                  <input value={row.observacion} onChange={e => update(row.id, 'observacion', e.target.value)} placeholder="Notas..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+              </div>
+            </div>
+          ))}
+          <div className="p-4 bg-gradient-to-r from-indigo-50 to-purple-50 flex items-center justify-between font-black text-indigo-800">
+            <span className="text-sm">TOTAL</span>
+            <span className="text-sm text-red-600">${totalGastos.toLocaleString('es-CO', { minimumFractionDigits: 2 })}</span>
+          </div>
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
@@ -280,7 +319,7 @@ const GastosModule: React.FC = () => {
             </tfoot>
           </table>
         </div>
-        <div className="px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
+        <div className="px-4 sm:px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center gap-3 flex-wrap">
           <button onClick={addRow} className="flex items-center gap-2 text-indigo-600 hover:text-indigo-800 text-sm font-medium">
             <Plus size={16} /> Agregar fila
           </button>
@@ -297,15 +336,15 @@ const GastosModule: React.FC = () => {
           <div className="space-y-2">
             {totalPorCategoria.slice(0, 8).map(([cat, val]) => (
               <div key={cat} className="flex items-center gap-3">
-                <span className="text-xs font-medium text-gray-600 w-36 truncate">{cat}</span>
+                <span className="text-xs font-medium text-gray-600 w-20 sm:w-36 truncate shrink-0">{cat}</span>
                 <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500"
                     style={{ width: totalGastos > 0 ? `${(val / totalGastos) * 100}%` : '0%' }}
                   />
                 </div>
-                <span className="text-xs font-bold text-gray-700 w-20 text-right">${val.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
-                <span className="text-xs text-gray-400 w-12 text-right">{totalGastos > 0 ? ((val / totalGastos) * 100).toFixed(1) : 0}%</span>
+                <span className="text-xs font-bold text-gray-700 w-16 sm:w-20 text-right shrink-0">${val.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
+                <span className="text-xs text-gray-400 w-10 sm:w-12 text-right shrink-0">{totalGastos > 0 ? ((val / totalGastos) * 100).toFixed(1) : 0}%</span>
               </div>
             ))}
           </div>
@@ -432,13 +471,65 @@ const ComprasModule: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-r from-emerald-700 to-teal-800 px-6 py-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-emerald-700 to-teal-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
           <h3 className="text-white font-bold text-sm">🛒 Compras Registradas ({rows.length})</h3>
-          <button onClick={addRow} className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors">
+          <button onClick={addRow} className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors shrink-0">
             <Plus size={14} /> Agregar
           </button>
         </div>
-        <div className="overflow-x-auto">
+        {/* Vista móvil: una tarjeta por compra */}
+        <div className="md:hidden divide-y divide-gray-100">
+          {rows.map((row, idx) => {
+            const c = calcTotal(row);
+            return (
+              <div key={row.id} className="p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Compra #{idx + 1}</span>
+                  <div className="flex items-center gap-1">
+                    <select value={row.estado} onChange={e => update(row.id, 'estado', e.target.value)}
+                      aria-label="Estado de la compra"
+                      className={`pl-2 pr-7 py-1 rounded-lg text-xs font-bold border outline-none ${estadoColor[row.estado]}`}>
+                      {ESTADOS_COMPRA.map(st => <option key={st} value={st}>{st}</option>)}
+                    </select>
+                    <button onClick={() => removeRow(row.id)} aria-label={`Eliminar compra ${idx + 1}`} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="col-span-2 space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Producto o servicio</span>
+                    <input value={row.producto} onChange={e => update(row.id, 'producto', e.target.value)} placeholder="Producto o servicio" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                  <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Proveedor</span>
+                    <input value={row.proveedor} onChange={e => update(row.id, 'proveedor', e.target.value)} placeholder="Proveedor" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                  <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Fecha</span>
+                    <input type="date" value={row.fecha} onChange={e => update(row.id, 'fecha', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                  <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Cantidad</span>
+                    <input type="number" inputMode="decimal" min="0" value={row.cantidad} onChange={e => update(row.id, 'cantidad', e.target.value)} placeholder="0" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                  <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Precio unit. ($)</span>
+                    <input type="number" inputMode="decimal" min="0" value={row.precioUnitario} onChange={e => update(row.id, 'precioUnitario', e.target.value)} placeholder="0.00" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                  <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">IVA (%)</span>
+                    <input type="number" inputMode="decimal" min="0" max="100" value={row.iva} onChange={e => update(row.id, 'iva', e.target.value)} placeholder="19" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                  <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">N° factura</span>
+                    <input value={row.factura} onChange={e => update(row.id, 'factura', e.target.value)} placeholder="N°..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                  <label className="col-span-2 space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Observación</span>
+                    <input value={row.observacion} onChange={e => update(row.id, 'observacion', e.target.value)} placeholder="Notas..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-emerald-500" /></label>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg bg-gray-50 px-2 py-2"><p className="text-[10px] font-semibold text-gray-500">Subtotal</p><p className="text-xs font-bold text-gray-700 break-words">{c.subtotal > 0 ? `$${c.subtotal.toLocaleString('es-CO')}` : '—'}</p></div>
+                  <div className="rounded-lg bg-amber-50 px-2 py-2"><p className="text-[10px] font-semibold text-amber-700">IVA</p><p className="text-xs font-bold text-amber-700 break-words">{c.iva > 0 ? `$${c.iva.toLocaleString('es-CO')}` : '—'}</p></div>
+                  <div className="rounded-lg bg-emerald-50 px-2 py-2"><p className="text-[10px] font-semibold text-emerald-700">Total</p><p className="text-xs font-black text-emerald-700 break-words">{c.total > 0 ? `$${c.total.toLocaleString('es-CO')}` : '—'}</p></div>
+                </div>
+              </div>
+            );
+          })}
+          <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 grid grid-cols-3 gap-2 text-xs font-bold text-emerald-800">
+            <p className="col-span-3 text-sm font-black">TOTALES</p>
+            <p>Sin IVA<br /><span className="text-gray-700">${totalSinIVA.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</span></p>
+            <p>IVA<br /><span className="text-amber-600">${totalIVA.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</span></p>
+            <p>Total<br /><span className="text-emerald-700">${totalCompras.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</span></p>
+          </div>
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
@@ -517,7 +608,7 @@ const ComprasModule: React.FC = () => {
             </tfoot>
           </table>
         </div>
-        <div className="px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
+        <div className="px-4 sm:px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center gap-3 flex-wrap">
           <button onClick={addRow} className="flex items-center gap-2 text-emerald-600 hover:text-emerald-800 text-sm font-medium">
             <Plus size={16} /> Agregar fila
           </button>
@@ -531,7 +622,7 @@ const ComprasModule: React.FC = () => {
 /* ─────────── DASHBOARD ─────────── */
 const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange }) => (
   <div className="animate-in fade-in duration-500 space-y-6">
-    <div className="bg-gradient-to-br from-indigo-800 via-purple-800 to-blue-900 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
+    <div className="bg-gradient-to-br from-indigo-800 via-purple-800 to-blue-900 rounded-3xl p-5 sm:p-8 text-white shadow-xl relative overflow-hidden">
       <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20" />
       <div className="absolute bottom-0 left-0 w-48 h-48 bg-indigo-400/20 rounded-full blur-2xl -ml-10 -mb-10" />
       <div className="relative z-10">
@@ -540,7 +631,7 @@ const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange
             <BarChart4 size={26} className="text-white" />
           </div>
           <div>
-            <h2 className="text-3xl font-black">Administración de Empresas</h2>
+            <h2 className="text-2xl sm:text-3xl font-black break-words">Administración de Empresas</h2>
             <p className="text-indigo-200 text-sm">Gestión financiera y contable — Atlas Tech Col</p>
           </div>
         </div>
@@ -625,8 +716,8 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-2 sm:p-6 pt-24 sm:pt-24 overflow-y-auto">
-      <div className="bg-gray-50 flex flex-col sm:flex-row w-full max-w-7xl max-h-[95vh] sm:h-[88vh] sm:rounded-3xl shadow-2xl relative my-auto overflow-hidden">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-0 sm:p-6 sm:pt-24 overflow-y-auto">
+      <div className="bg-gray-50 flex flex-col sm:flex-row w-full max-w-7xl h-[100dvh] sm:max-h-[95vh] sm:h-[88vh] sm:rounded-3xl shadow-2xl relative sm:my-auto overflow-hidden">
 
         {/* Mobile header */}
         <div className="sm:hidden flex items-center justify-between bg-white px-5 py-4 border-b border-gray-100">
@@ -680,7 +771,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto bg-gray-50/50 p-6 sm:p-8 relative">
+        <div className="flex-1 overflow-y-auto bg-gray-50/50 p-4 sm:p-8 relative">
           <div className="hidden sm:flex absolute top-6 right-6 gap-2 z-10">
             <button
               onClick={() => setShowInstructions(true)}

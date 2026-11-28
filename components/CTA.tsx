@@ -32,8 +32,6 @@ export const CTA: React.FC = () => {
         <div className="pt-4 flex justify-center">
           <a
             href="/contacto"
-            target="_blank"
-            rel="noopener noreferrer"
             className="inline-flex items-center justify-center px-10 py-4 rounded-2xl font-extrabold text-base bg-brand-emerald text-white hover:bg-emerald-600 shadow-glow-emerald hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 group"
           >
             <span>Empezar Ahora</span>

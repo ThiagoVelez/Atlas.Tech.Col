@@ -545,7 +545,7 @@ const LivestockContent = () => {
             </div>
           ))}
         </div>
-        <div className="flex gap-4 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-sm">
           <div className="bg-rose-50 px-4 py-2 rounded-lg text-rose-800 font-medium">Mortalidad: 2.1%</div>
           <div className="bg-green-50 px-4 py-2 rounded-lg text-green-800 font-medium">Conversión: 1.5</div>
           <div className="bg-blue-50 px-4 py-2 rounded-lg text-blue-800 font-medium">Uniformidad: 82%</div>
@@ -1185,8 +1185,8 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
   );
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-2 sm:p-6 pt-24 sm:pt-24 overflow-y-auto">
-      <div className="bg-gray-50 flex flex-col sm:flex-row w-full max-w-7xl max-h-[95vh] sm:h-[85vh] sm:rounded-3xl shadow-2xl relative my-auto overflow-hidden">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-0 sm:p-6 sm:pt-24 overflow-y-auto">
+      <div className="bg-gray-50 flex flex-col sm:flex-row w-full max-w-7xl h-[100dvh] sm:max-h-[95vh] sm:h-[85vh] sm:rounded-3xl shadow-2xl relative sm:my-auto overflow-hidden">
 
         {/* Mobile Header */}
         <div className="sm:hidden flex items-center justify-between bg-white px-5 py-4 border-b border-gray-100">
@@ -1228,7 +1228,7 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto bg-gray-50/50 p-6 sm:p-8 relative">
+        <div className="flex-1 overflow-y-auto bg-gray-50/50 p-4 sm:p-8 relative">
           <div className="hidden sm:flex absolute top-6 right-6 gap-2 z-10">
             <button
               onClick={() => setShowInstructions(true)}

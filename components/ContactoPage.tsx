@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeft,
   Mail,
   MapPin,
   Send,
@@ -16,6 +15,7 @@ import {
   MessageSquare,
   RefreshCw
 } from 'lucide-react';
+import Navbar from './Navbar';
 
 export const ContactoPage: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -112,36 +112,7 @@ export const ContactoPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans selection:bg-brand-emerald/20 selection:text-brand-dark">
-      {/* Header Sticky con Tema Blanco de Stitch, Logo Agrandado y Col del mismo tamaño */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <a
-              href="/"
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors shadow-sm"
-            >
-              <ArrowLeft size={16} />
-              <span>Volver al Inicio</span>
-            </a>
-            <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
-            <a href="/" className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
-                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain scale-110" />
-              </div>
-              <span className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
-                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
-              </span>
-            </a>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
-              <span className="w-2 h-2 rounded-full bg-brand-emerald"></span>
-              <span>ATENCIÓN SEGURA & ENCRIPTADA</span>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Hero Contacto con Fondo Digital Claro Stitch */}
       <section className="relative py-14 lg:py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50/50 light-tech-grid border-b border-brand-border overflow-hidden">
@@ -508,11 +479,11 @@ export const ContactoPage: React.FC = () => {
               Página Principal
             </a>
             <span className="text-slate-300">•</span>
-            <a href="/servicios" target="_blank" rel="noopener noreferrer" className="hover:text-brand-emerald transition-colors">
+            <a href="/servicios" className="hover:text-brand-emerald transition-colors">
               Servicios
             </a>
             <span className="text-slate-300">•</span>
-            <a href="/nosotros" target="_blank" rel="noopener noreferrer" className="hover:text-brand-emerald transition-colors">
+            <a href="/nosotros" className="hover:text-brand-emerald transition-colors">
               Nosotros
             </a>
           </div>

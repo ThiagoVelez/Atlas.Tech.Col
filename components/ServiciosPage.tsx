@@ -1,6 +1,5 @@
-import React, { useState, Suspense, lazy, useMemo } from 'react';
+import React, { useState, useEffect, Suspense, lazy, useMemo } from 'react';
 import {
-  ArrowLeft,
   Search,
   Cpu,
   Database,
@@ -14,6 +13,7 @@ import {
   CheckCircle2,
   Loader2
 } from 'lucide-react';
+import Navbar from './Navbar';
 
 // Lazy loading de las herramientas interactivas
 const CPUSchedulerCalculator = lazy(() => import('./CPUSchedulerCalculator'));
@@ -22,6 +22,14 @@ const AgroTech360Tool = lazy(() => import('./AgroTech360Tool'));
 const AdminEmpresasTool = lazy(() => import('./AdminEmpresasTool'));
 const ScientificCalculatorTool = lazy(() => import('./ScientificCalculatorTool'));
 const Chemistry3DTool = lazy(() => import('./Chemistry3DTool').then(module => ({ default: module.Chemistry3DTool })));
+
+const TOOL_ACTIONS = ['agrotech', 'calculator', 'etl', 'admin', 'scientific', 'chemistry'] as const;
+type ToolAction = typeof TOOL_ACTIONS[number];
+
+const readToolFromUrl = (): ToolAction | null => {
+  const app = new URLSearchParams(window.location.search).get('app');
+  return (TOOL_ACTIONS as readonly string[]).includes(app ?? '') ? (app as ToolAction) : null;
+};
 
 interface ServiceItem {
   id: string;
@@ -33,7 +41,7 @@ interface ServiceItem {
   features: string[];
   icon: React.ComponentType<{ className?: string; size?: number }>;
   color: string;
-  action: 'agrotech' | 'calculator' | 'etl' | 'admin' | 'scientific' | 'chemistry';
+  action: ToolAction;
 }
 
 const SERVICES_DATA: ServiceItem[] = [
@@ -115,34 +123,28 @@ export const ServiciosPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
   
-  // Estados para abrir modales interactivos
-  const [showAgroTech, setShowAgroTech] = useState(false);
-  const [showCalculator, setShowCalculator] = useState(false);
-  const [showETL, setShowETL] = useState(false);
-  const [showAdmin, setShowAdmin] = useState(false);
-  const [showScientificCalc, setShowScientificCalc] = useState(false);
-  const [showChemistry, setShowChemistry] = useState(false);
+  // Herramienta abierta, sincronizada con la URL (?app=...) para que el botón
+  // Atrás del navegador/celular cierre la herramienta en lugar de salir de la página.
+  const [activeTool, setActiveTool] = useState<ToolAction | null>(readToolFromUrl);
 
-  const handleOpenTool = (action: ServiceItem['action']) => {
-    switch (action) {
-      case 'agrotech':
-        setShowAgroTech(true);
-        break;
-      case 'calculator':
-        setShowCalculator(true);
-        break;
-      case 'etl':
-        setShowETL(true);
-        break;
-      case 'admin':
-        setShowAdmin(true);
-        break;
-      case 'scientific':
-        setShowScientificCalc(true);
-        break;
-      case 'chemistry':
-        setShowChemistry(true);
-        break;
+  useEffect(() => {
+    const onPopState = () => setActiveTool(readToolFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleOpenTool = (action: ToolAction) => {
+    window.history.pushState({ atlasTool: action }, '', `/servicios?app=${action}`);
+    setActiveTool(action);
+  };
+
+  const handleCloseTool = () => {
+    if (window.history.state?.atlasTool) {
+      window.history.back();
+    } else {
+      // Se entró directamente con ?app=...: limpiar la URL sin salir de la página.
+      window.history.replaceState({}, '', '/servicios');
+      setActiveTool(null);
     }
   };
 
@@ -170,36 +172,7 @@ export const ServiciosPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans selection:bg-brand-emerald/20 selection:text-brand-dark">
-      {/* Header Sticky con Tema Blanco de Stitch */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <a
-              href="/"
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors shadow-sm"
-            >
-              <ArrowLeft size={16} />
-              <span>Volver al Inicio</span>
-            </a>
-            <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
-            <a href="/" className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
-                <img src="/LogoAC.png?v=1" alt="Atlas Tech Col Logo" className="w-full h-full object-contain scale-110" />
-              </div>
-              <span className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
-                Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
-              </span>
-            </a>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
-              <span className="w-2 h-2 rounded-full bg-brand-emerald"></span>
-              <span>CATÁLOGO DE SERVICIOS</span>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Hero de Servicios con Fondo Digital Claro Stitch */}
       <section className="relative py-14 lg:py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50/50 light-tech-grid border-b border-brand-border overflow-hidden">
@@ -354,11 +327,11 @@ export const ServiciosPage: React.FC = () => {
               Página Principal
             </a>
             <span className="text-slate-300">•</span>
-            <a href="/nosotros" target="_blank" rel="noopener noreferrer" className="hover:text-brand-emerald transition-colors">
+            <a href="/nosotros" className="hover:text-brand-emerald transition-colors">
               Nosotros
             </a>
             <span className="text-slate-300">•</span>
-            <a href="/contacto" target="_blank" rel="noopener noreferrer" className="hover:text-brand-emerald transition-colors">
+            <a href="/contacto" className="hover:text-brand-emerald transition-colors">
               Contacto y Soporte
             </a>
           </div>
@@ -374,12 +347,12 @@ export const ServiciosPage: React.FC = () => {
           </div>
         </div>
       }>
-        {showAgroTech && <AgroTech360Tool isOpen={showAgroTech} onClose={() => setShowAgroTech(false)} />}
-        {showCalculator && <CPUSchedulerCalculator onClose={() => setShowCalculator(false)} />}
-        {showETL && <ETLTool isOpen={showETL} onClose={() => setShowETL(false)} />}
-        {showAdmin && <AdminEmpresasTool isOpen={showAdmin} onClose={() => setShowAdmin(false)} />}
-        {showScientificCalc && <ScientificCalculatorTool isOpen={showScientificCalc} onClose={() => setShowScientificCalc(false)} />}
-        {showChemistry && <Chemistry3DTool isOpen={showChemistry} onClose={() => setShowChemistry(false)} />}
+        {activeTool === 'agrotech' && <AgroTech360Tool isOpen onClose={handleCloseTool} />}
+        {activeTool === 'calculator' && <CPUSchedulerCalculator onClose={handleCloseTool} />}
+        {activeTool === 'etl' && <ETLTool isOpen onClose={handleCloseTool} />}
+        {activeTool === 'admin' && <AdminEmpresasTool isOpen onClose={handleCloseTool} />}
+        {activeTool === 'scientific' && <ScientificCalculatorTool isOpen onClose={handleCloseTool} />}
+        {activeTool === 'chemistry' && <Chemistry3DTool isOpen onClose={handleCloseTool} />}
       </Suspense>
     </div>
   );

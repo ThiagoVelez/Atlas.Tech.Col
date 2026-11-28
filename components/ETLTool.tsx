@@ -249,10 +249,10 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-2 sm:p-6 pt-4 sm:pt-6 overflow-y-auto">
-      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-7xl w-full max-h-[95vh] sm:h-[75vh] flex flex-col my-auto">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-0 sm:p-6 overflow-y-auto">
+      <div className="bg-white sm:rounded-3xl shadow-2xl max-w-7xl w-full h-[100dvh] sm:h-[75vh] sm:max-h-[95vh] flex flex-col sm:my-auto">
         {/* Header - Fixed */}
-        <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-8 py-4 sm:py-6 flex justify-between items-center rounded-t-2xl sm:rounded-t-3xl">
+        <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-8 py-4 sm:py-6 flex justify-between items-center sm:rounded-t-3xl">
           <div>
             <h2 className="text-xl sm:text-3xl font-black text-gray-900">Herramienta ETL de Datos</h2>
             <p className="text-xs sm:text-sm text-gray-600 mt-1">Carga, transforma y visualiza tus datos</p>
@@ -314,7 +314,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
           ) : (
             <>
               {/* Tabs */}
-              <div className="flex gap-2 mb-6 border-b border-gray-200">
+              <div className="grid grid-cols-4 sm:flex gap-1 sm:gap-2 mb-6 border-b border-gray-200" role="tablist">
                 {[
                   { id: 'data', label: 'Datos', icon: BarChart3 },
                   { id: 'transform', label: 'Transformar', icon: Filter },
@@ -324,13 +324,13 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as any)}
-                    className={`flex items-center gap-2 px-6 py-3 font-semibold transition-all ${
+                    className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-6 py-2.5 sm:py-3 text-[11px] sm:text-base font-semibold whitespace-nowrap transition-all ${
                       activeTab === tab.id
                         ? 'text-primary border-b-2 border-primary'
                         : 'text-gray-600 hover:text-gray-900'
                     }`}
                   >
-                    <tab.icon className="w-5 h-5" />
+                    <tab.icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     {tab.label}
                   </button>
                 ))}
@@ -349,7 +349,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
               {activeTab === 'data' && (
                 <div className="space-y-6">
                   {/* Stats */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                     <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-xl">
                       <p className="text-sm text-blue-600 font-semibold">Filas</p>
                       <p className="text-3xl font-bold text-blue-900">{transformedData.length}</p>
@@ -363,7 +363,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                       <p className="text-lg font-bold text-purple-900 truncate">{fileName}</p>
                     </div>
                     <div className="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-xl">
-                      <p className="text-sm text-orange-600 font-semibold">Transformaciones</p>
+                      <p className="text-sm text-orange-600 font-semibold truncate">Transformaciones</p>
                       <p className="text-3xl font-bold text-orange-900">{history.length}</p>
                     </div>
                   </div>

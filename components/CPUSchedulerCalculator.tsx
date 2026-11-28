@@ -553,10 +553,10 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
   const avgResponse = results.length > 0 ? Math.round(results.reduce((sum, r) => sum + r.responseTime, 0) / results.length) : 0;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-2 sm:p-6 pt-4 sm:pt-6 overflow-y-auto">
-      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-7xl w-full max-h-[95vh] sm:h-[75vh] flex flex-col my-auto">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center p-0 sm:p-6 overflow-y-auto">
+      <div className="bg-white sm:rounded-3xl shadow-2xl max-w-7xl w-full h-[100dvh] sm:h-[75vh] sm:max-h-[95vh] flex flex-col sm:my-auto">
         {/* Header - Fixed */}
-        <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-8 py-4 sm:py-6 flex justify-between items-center rounded-t-2xl sm:rounded-t-3xl">
+        <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-8 py-4 sm:py-6 flex justify-between items-center sm:rounded-t-3xl">
           <div>
             <h2 className="text-xl sm:text-3xl font-black text-gray-900">Calculadora de Planificación CPU</h2>
             <p className="text-xs sm:text-sm text-gray-600 mt-1">Algoritmos de planificación de procesos del procesador</p>
@@ -720,7 +720,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
 
             <div className="overflow-x-auto -mx-4 sm:mx-0">
               <div className="inline-block min-w-full align-middle px-4 sm:px-0">
-                <table className="w-full min-w-[600px]">
+                <table className="w-full sm:min-w-[600px]">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200">
                     <th className="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-bold text-gray-700">ID</th>
@@ -737,7 +737,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                           type="text"
                           value={process.id}
                           onChange={(e) => updateProcess(idx, 'id', e.target.value)}
-                          className="w-12 sm:w-20 px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                          className="w-full max-w-[4.5rem] sm:w-20 sm:max-w-none px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                       </td>
                       <td className="px-2 sm:px-4 py-2 sm:py-3">
@@ -748,7 +748,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                           onFocus={(e) => e.target.select()}
                           placeholder="0"
                           min="0"
-                          className="w-16 sm:w-24 px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                          className="w-full max-w-[4.5rem] sm:w-24 sm:max-w-none px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                       </td>
                       <td className="px-2 sm:px-4 py-2 sm:py-3">
@@ -759,7 +759,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                           onFocus={(e) => e.target.select()}
                           placeholder="0"
                           min="1"
-                          className="w-16 sm:w-24 px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                          className="w-full max-w-[4.5rem] sm:w-24 sm:max-w-none px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                       </td>
                       <td className="px-2 sm:px-4 py-2 sm:py-3">
@@ -770,7 +770,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                           onFocus={(e) => e.target.select()}
                           placeholder="0"
                           min="1"
-                          className="w-16 sm:w-24 px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                          className="w-full max-w-[4.5rem] sm:w-24 sm:max-w-none px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                       </td>
 
@@ -835,18 +835,18 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
               </div>
 
               {/* Metrics */}
-              <div className="grid grid-cols-3 gap-4 mb-8">
-                <div className="bg-blue-50 p-6 rounded-2xl border border-blue-200">
-                  <p className="text-sm font-bold text-blue-600 mb-2">Tiempo Retorno Promedio</p>
-                  <p className="text-3xl font-black text-blue-900">{avgTurnaround} <span className="text-lg">ms</span></p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
+                <div className="bg-blue-50 p-4 sm:p-6 rounded-2xl border border-blue-200 flex sm:block items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-blue-600 sm:mb-2">Tiempo Retorno Promedio</p>
+                  <p className="text-2xl sm:text-3xl font-black text-blue-900 whitespace-nowrap">{avgTurnaround} <span className="text-lg">ms</span></p>
                 </div>
-                <div className="bg-green-50 p-6 rounded-2xl border border-green-200">
-                  <p className="text-sm font-bold text-green-600 mb-2">Tiempo Espera Promedio</p>
-                  <p className="text-3xl font-black text-green-900">{avgWaiting} <span className="text-lg">ms</span></p>
+                <div className="bg-green-50 p-4 sm:p-6 rounded-2xl border border-green-200 flex sm:block items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-green-600 sm:mb-2">Tiempo Espera Promedio</p>
+                  <p className="text-2xl sm:text-3xl font-black text-green-900 whitespace-nowrap">{avgWaiting} <span className="text-lg">ms</span></p>
                 </div>
-                <div className="bg-purple-50 p-6 rounded-2xl border border-purple-200">
-                  <p className="text-sm font-bold text-purple-600 mb-2">Tiempo Respuesta Promedio</p>
-                  <p className="text-3xl font-black text-purple-900">{avgResponse} <span className="text-lg">ms</span></p>
+                <div className="bg-purple-50 p-4 sm:p-6 rounded-2xl border border-purple-200 flex sm:block items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-purple-600 sm:mb-2">Tiempo Respuesta Promedio</p>
+                  <p className="text-2xl sm:text-3xl font-black text-purple-900 whitespace-nowrap">{avgResponse} <span className="text-lg">ms</span></p>
                 </div>
               </div>
 
@@ -854,28 +854,28 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
               <div>
                 <h3 className="text-xl font-black text-gray-900 mb-4">Tabla de Resultados</h3>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[600px]">
+                  <table className="w-full min-w-[560px] text-xs sm:text-sm">
                     <thead>
                       <tr className="bg-gray-900 text-white">
-                        <th className="px-4 py-3 text-left text-sm font-bold">Proceso</th>
-                        <th className="px-4 py-3 text-left text-sm font-bold">T. Llegada</th>
-                        <th className="px-4 py-3 text-left text-sm font-bold">T. Ráfaga</th>
-                        <th className="px-4 py-3 text-left text-sm font-bold">T. Completado</th>
-                        <th className="px-4 py-3 text-left text-sm font-bold">T. Retorno</th>
-                        <th className="px-4 py-3 text-left text-sm font-bold">T. Espera</th>
-                        <th className="px-4 py-3 text-left text-sm font-bold">T. Respuesta</th>
+                        <th className="px-2 sm:px-4 py-2 sm:py-3 text-left font-bold whitespace-nowrap">Proceso</th>
+                        <th className="px-2 sm:px-4 py-2 sm:py-3 text-left font-bold whitespace-nowrap">T. Llegada</th>
+                        <th className="px-2 sm:px-4 py-2 sm:py-3 text-left font-bold whitespace-nowrap">T. Ráfaga</th>
+                        <th className="px-2 sm:px-4 py-2 sm:py-3 text-left font-bold whitespace-nowrap">T. Completado</th>
+                        <th className="px-2 sm:px-4 py-2 sm:py-3 text-left font-bold whitespace-nowrap">T. Retorno</th>
+                        <th className="px-2 sm:px-4 py-2 sm:py-3 text-left font-bold whitespace-nowrap">T. Espera</th>
+                        <th className="px-2 sm:px-4 py-2 sm:py-3 text-left font-bold whitespace-nowrap">T. Respuesta</th>
                       </tr>
                     </thead>
                     <tbody>
                       {results.map((result, idx) => (
                         <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50">
-                          <td className="px-4 py-3 font-bold">{result.processId}</td>
-                          <td className="px-4 py-3">{result.arrivalTime}</td>
-                          <td className="px-4 py-3">{result.burstTime}</td>
-                          <td className="px-4 py-3">{result.completionTime}</td>
-                          <td className="px-4 py-3 text-blue-600 font-bold">{result.turnaroundTime}</td>
-                          <td className="px-4 py-3 text-green-600 font-bold">{result.waitingTime}</td>
-                          <td className="px-4 py-3 text-purple-600 font-bold">{result.responseTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3 font-bold">{result.processId}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3">{result.arrivalTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3">{result.burstTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3">{result.completionTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3 text-blue-600 font-bold">{result.turnaroundTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3 text-green-600 font-bold">{result.waitingTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3 text-purple-600 font-bold">{result.responseTime}</td>
                         </tr>
                       ))}
                     </tbody>

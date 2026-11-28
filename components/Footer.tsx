@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-brand-border">
           {/* Columna Marca y Bio */}
           <div className="lg:col-span-2 space-y-5">
-            <a className="flex items-center gap-3.5" href="#inicio">
+            <a className="flex items-center gap-3.5" href="/">
               <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
                 <img
                   src="/LogoAC.png?v=1"
@@ -63,11 +63,8 @@ export const Footer: React.FC = () => {
                 <a
                   className="hover:text-brand-emeraldDark transition-colors inline-flex items-center gap-1"
                   href="/nosotros"
-                  target="_blank"
-                  rel="noopener noreferrer"
                 >
                   <span>Sobre Nosotros</span>
-                  <ExternalLink className="w-3 h-3 opacity-60" />
                 </a>
               </li>
               <li>
@@ -82,22 +79,16 @@ export const Footer: React.FC = () => {
                 <a
                   className="hover:text-brand-emeraldDark transition-colors inline-flex items-center gap-1"
                   href="/nosotros"
-                  target="_blank"
-                  rel="noopener noreferrer"
                 >
                   <span>Objetivos Estratégicos</span>
-                  <ExternalLink className="w-3 h-3 opacity-60" />
                 </a>
               </li>
               <li>
                 <a
                   className="hover:text-brand-emeraldDark transition-colors inline-flex items-center gap-1"
                   href="/nosotros"
-                  target="_blank"
-                  rel="noopener noreferrer"
                 >
                   <span>Sede & Expansión</span>
-                  <ExternalLink className="w-3 h-3 opacity-60" />
                 </a>
               </li>
             </ul>
@@ -113,11 +104,8 @@ export const Footer: React.FC = () => {
                 <a
                   className="hover:text-brand-emeraldDark transition-colors inline-flex items-center gap-1"
                   href="/servicios"
-                  target="_blank"
-                  rel="noopener noreferrer"
                 >
                   <span>Catálogo de Servicios</span>
-                  <ExternalLink className="w-3 h-3 opacity-60" />
                 </a>
               </li>
               <li><span>Páginas Web & Software Web</span></li>
@@ -214,8 +202,6 @@ export const Footer: React.FC = () => {
               <div className="pt-4 border-t border-slate-100 flex justify-end">
                 <a
                   href="/nosotros"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-emerald text-white rounded-xl font-bold text-xs hover:bg-emerald-600 transition-colors"
                 >
                   <span>Ver Página Completa de Nosotros</span>

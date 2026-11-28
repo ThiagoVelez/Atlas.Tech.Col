@@ -77,8 +77,6 @@ const Hero: React.FC = () => {
               <div className="flex flex-wrap items-center gap-4 pt-2 w-full sm:w-auto">
                 <a
                   href="/contacto"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 rounded-xl font-bold text-sm bg-brand-emerald text-white hover:bg-emerald-600 shadow-glow-emerald hover:shadow-lg transition-all duration-300 group"
                 >
                   <span>Contactar Ahora</span>
@@ -87,8 +85,6 @@ const Hero: React.FC = () => {
 
                 <a
                   href="/nosotros"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-semibold text-sm bg-white border border-brand-border hover:border-brand-emerald hover:bg-emerald-50/40 text-slate-800 transition-all duration-300 shadow-sm"
                 >
                   <span>Conocer Empresa</span>

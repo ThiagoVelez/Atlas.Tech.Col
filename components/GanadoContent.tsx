@@ -274,17 +274,111 @@ const GanadoContent: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-r from-emerald-700 to-teal-800 px-6 py-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-emerald-700 to-teal-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
           <h3 className="text-white font-bold text-base">📋 Registro de Ganado</h3>
           <button
             onClick={addRow}
-            className="flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
           >
             <Plus size={15} /> Agregar fila
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Vista móvil: una tarjeta por lote en lugar de la tabla ancha */}
+        <div className="md:hidden divide-y divide-gray-100">
+          {filteredRows.map((row, idx) => {
+            const c = calcRow(row);
+            const hasData = safeNum(row.cantidad) > 0;
+            const fieldCls = 'w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-200 text-sm';
+            return (
+              <div key={row.id} className="p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Lote #{idx + 1}</span>
+                  <button
+                    onClick={() => removeRow(row.id)}
+                    aria-label={`Eliminar lote ${idx + 1}`}
+                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="space-y-1">
+                    <span className="block text-[11px] font-semibold text-gray-500">Sector</span>
+                    <select value={row.sector} onChange={e => updateRow(row.id, 'sector', e.target.value as Sector)} className={fieldCls}>
+                      {SECTORES.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="block text-[11px] font-semibold text-gray-500">Tipo ganado</span>
+                    <select value={row.tipoGanado} onChange={e => updateRow(row.id, 'tipoGanado', e.target.value)} className={fieldCls}>
+                      {TIPOS_GANADO[row.sector].map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </label>
+                  <label className="col-span-2 space-y-1">
+                    <span className="block text-[11px] font-semibold text-gray-500">Raza</span>
+                    <input value={row.raza} onChange={e => updateRow(row.id, 'raza', e.target.value)} placeholder="Opcional" className={fieldCls} />
+                  </label>
+                  {([
+                    { field: 'cantidad' as const, label: 'Cantidad', placeholder: '0' },
+                    { field: 'pesoProm' as const, label: 'Peso prom. (kg)', placeholder: 'kg' },
+                    { field: 'edadMeses' as const, label: 'Edad (meses)', placeholder: 'meses' },
+                    { field: 'consumoAlimento' as const, label: 'Alimento (kg/día/animal)', placeholder: 'auto' },
+                    { field: 'costoAlimentoDia' as const, label: 'Costo alim. ($/día)', placeholder: '$' },
+                    { field: 'costoOtros' as const, label: 'Otros costos ($/día)', placeholder: '$' },
+                  ]).map(({ field, label, placeholder }) => (
+                    <label key={field} className="space-y-1">
+                      <span className="block text-[11px] font-semibold text-gray-500 leading-tight">{label}</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        value={(row as GanadoRow)[field]}
+                        onChange={e => updateRow(row.id, field, e.target.value)}
+                        placeholder={placeholder}
+                        className={fieldCls}
+                      />
+                    </label>
+                  ))}
+                  <label className="col-span-2 space-y-1">
+                    <span className="block text-[11px] font-semibold text-gray-500">Observaciones</span>
+                    <input value={row.observaciones} onChange={e => updateRow(row.id, 'observaciones', e.target.value)} placeholder="Notas..." className={fieldCls} />
+                  </label>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  {[
+                    { label: 'Consumo', value: c.consumoTotal > 0 ? `${c.consumoTotal} kg` : '—', tone: 'bg-emerald-50 text-emerald-700' },
+                    { label: 'Costo/día', value: c.costoTotal > 0 ? `$${c.costoTotal.toLocaleString('es-CO')}` : '—', tone: 'bg-emerald-50 text-emerald-700' },
+                    { label: 'Costo/mes', value: c.costoMensual > 0 ? `$${c.costoMensual.toLocaleString('es-CO')}` : '—', tone: 'bg-emerald-50 text-emerald-700' },
+                    { label: 'Gan. diaria', value: hasData ? `+${c.gananciaDiaria} kg` : '—', tone: 'bg-blue-50 text-blue-700' },
+                    { label: 'ICA', value: hasData ? String(c.icaReal) : '—', tone: 'bg-blue-50 text-blue-700' },
+                  ].map(m => (
+                    <div key={m.label} className={`rounded-lg px-2 py-2 ${m.tone}`}>
+                      <p className="text-[10px] font-semibold opacity-80">{m.label}</p>
+                      <p className="text-xs font-bold break-words">{m.value}</p>
+                    </div>
+                  ))}
+                  <div className="rounded-lg px-2 py-2 bg-blue-50 flex flex-col items-center justify-center">
+                    <p className="text-[10px] font-semibold text-blue-700 opacity-80">Eficiencia</p>
+                    {hasData ? (
+                      <span className={`mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${eficienciaColor[c.eficiencia]}`}>{c.eficiencia}</span>
+                    ) : <span className="text-xs text-gray-300">—</span>}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-800 grid grid-cols-2 gap-2 text-xs">
+            <p className="col-span-2 text-sm font-black">TOTALES</p>
+            <p>Consumo: <strong>{totalConsumo.toFixed(1)} kg</strong></p>
+            <p>Animales: <strong>{totalAnimales} cab.</strong></p>
+            <p>Costo diario: <strong>${totalCostoDiario.toLocaleString('es-CO', { minimumFractionDigits: 2 })}</strong></p>
+            <p>Costo mensual: <strong>${totalCostoMensual.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</strong></p>
+            <p className="col-span-2 text-emerald-600">Biomasa: <strong>+{totalBiomasaSemanal.toFixed(1)} kg/sem</strong></p>
+          </div>
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
