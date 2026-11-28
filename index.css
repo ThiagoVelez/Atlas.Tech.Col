@@ -64,6 +64,16 @@
   to { transform: translateY(-8px); }
 }
 
+.edu-cube {
+  animation: eduCubeSpin 10s linear infinite;
+}
+
+@keyframes eduCubeSpin {
+  from { transform: rotateX(-22deg) rotateY(0deg); }
+  to { transform: rotateX(-22deg) rotateY(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pixel-caret, .mascot-bob, .pixel-float { animation: none; }
+  .edu-cube { animation: none; transform: rotateX(-22deg) rotateY(35deg); }
 }

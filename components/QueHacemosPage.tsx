@@ -24,6 +24,7 @@ import {
 import Navbar from './Navbar';
 import Footer from './Footer';
 import BackToTop from './BackToTop';
+import ProjectsCorridor from './ProjectsCorridor';
 
 type IconType = React.ComponentType<{ className?: string; size?: number }>;
 
@@ -130,7 +131,7 @@ const PROCESS: { icon: IconType; title: string; description: string }[] = [
 
 export const QueHacemosPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans overflow-x-hidden selection:bg-brand-emerald/20 selection:text-brand-dark">
+    <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans overflow-x-clip selection:bg-brand-emerald/20 selection:text-brand-dark">
       <Navbar />
 
       <main className="flex-grow">
@@ -153,10 +154,10 @@ export const QueHacemosPage: React.FC = () => {
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
                 <a
-                  href="#proyectos"
+                  href="#proyectos-destacados"
                   onClick={(e) => {
                     e.preventDefault();
-                    document.getElementById('proyectos')?.scrollIntoView({ behavior: 'smooth' });
+                    document.getElementById('proyectos-destacados')?.scrollIntoView({ behavior: 'smooth' });
                   }}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm bg-brand-emerald text-white hover:bg-emerald-600 shadow-glow-emerald transition-all"
                 >
@@ -237,14 +238,17 @@ export const QueHacemosPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Proyectos */}
+        {/* Pasillo de proyectos destacados */}
+        <ProjectsCorridor />
+
+        {/* Demos en vivo */}
         <section id="proyectos" className="py-14 sm:py-20 bg-slate-50/70 border-y border-brand-border light-dot-grid scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12">
               <div className="max-w-2xl space-y-3">
-                <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">Proyectos</h2>
+                <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">Demos en vivo</h2>
                 <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                  Aplicaciones construidas por mí que funcionan dentro de este sitio. Ábrelas y pruébalas.
+                  Herramientas hechas por mí que funcionan dentro de este sitio. Ábrelas y pruébalas.
                 </p>
               </div>
               <a href="/servicios" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-emeraldDark hover:underline self-start sm:self-auto">
