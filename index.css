@@ -77,3 +77,32 @@
   .pixel-caret, .mascot-bob, .pixel-float { animation: none; }
   .edu-cube { animation: none; transform: rotateX(-22deg) rotateY(35deg); }
 }
+
+/* Generador de cotizaciones: la copia para imprimir solo existe en papel / PDF */
+.quote-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: letter;
+    margin: 16mm;
+  }
+  body.printing-quote > *:not(.quote-print-root) {
+    display: none !important;
+  }
+  body.printing-quote .quote-print-root {
+    display: block;
+  }
+  body.printing-quote {
+    overflow: visible !important;
+    background: #fff;
+  }
+  .quote-doc {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .quote-doc tr {
+    break-inside: avoid;
+  }
+}

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
+import { INTERNAL_ROUTES } from './routes';
+
 /** Rutas internas que la SPA renderiza sin recargar la página. */
-export const INTERNAL_ROUTES = ['/', '/servicios', '/que-hacemos', '/nosotros', '/contacto'] as const;
+export { INTERNAL_ROUTES };
 
 const NAV_EVENT = 'atlas:navigate';
 

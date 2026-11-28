@@ -55,10 +55,10 @@ const Hero: React.FC = () => {
                 </a>
 
                 <a
-                  href="/nosotros"
+                  href="/que-hacemos"
                   className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-semibold text-sm bg-white border border-brand-border hover:border-brand-emerald hover:bg-emerald-50/40 text-slate-800 transition-all duration-300 shadow-sm"
                 >
-                  <span>Conocer Empresa</span>
+                  <span>Ver proyectos</span>
                 </a>
 
                 <button
@@ -71,21 +71,25 @@ const Hero: React.FC = () => {
                 </button>
               </div>
 
-              {/* Métricas de confianza en grid */}
-              <div className="grid grid-cols-3 gap-6 pt-6 border-t border-slate-200/90 w-full max-w-md">
+              {/* Datos verificables: cada uno se puede comprobar en Qué hacemos o en GitHub */}
+              <a
+                href="/que-hacemos"
+                className="group grid grid-cols-3 gap-6 pt-6 border-t border-slate-200/90 w-full max-w-md"
+                aria-label="Ver proyectos: 6 proyectos con código en GitHub, 11 herramientas para probar en este sitio y 22 aplicaciones en CoffeeWorks"
+              >
                 <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">100%</p>
-                  <p className="text-xs text-slate-500 font-medium">Arquitectura Cloud</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">6</p>
+                  <p className="text-xs text-slate-500 font-medium">Proyectos con código en GitHub</p>
                 </div>
                 <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-emerald-600">+20</p>
-                  <p className="text-xs text-slate-500 font-medium">Proyectos Activos</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-emerald-600">11</p>
+                  <p className="text-xs text-slate-500 font-medium">Herramientas para probar aquí</p>
                 </div>
                 <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">99.9%</p>
-                  <p className="text-xs text-slate-500 font-medium">Disponibilidad SLA</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">22</p>
+                  <p className="text-xs text-slate-500 font-medium group-hover:text-brand-emeraldDark">Apps en la suite CoffeeWorks</p>
                 </div>
-              </div>
+              </a>
             </div>
 
             {/* Columna visual derecha: mascota con diálogo pixel art */}

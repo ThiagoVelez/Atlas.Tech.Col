@@ -10,21 +10,26 @@ import ServiciosPage from './components/ServiciosPage';
 import NosotrosPage from './components/NosotrosPage';
 import ContactoPage from './components/ContactoPage';
 import QueHacemosPage from './components/QueHacemosPage';
-import { useCurrentPath, useInternalLinkInterceptor } from './utils/router';
+import NotFoundPage from './components/NotFoundPage';
+import { INTERNAL_ROUTES, useCurrentPath, useInternalLinkInterceptor } from './utils/router';
+import { usePageMeta } from './utils/seo';
 
 const App: React.FC = () => {
   const currentPath = useCurrentPath();
   const [hasActiveModal] = useState(false);
   useInternalLinkInterceptor();
 
+  usePageMeta(currentPath);
+
   // Enrutamiento a páginas dedicadas (misma pestaña, con historial del navegador)
   if (currentPath === '/servicios') return <ServiciosPage />;
   if (currentPath === '/que-hacemos') return <QueHacemosPage />;
   if (currentPath === '/nosotros') return <NosotrosPage />;
   if (currentPath === '/contacto') return <ContactoPage />;
+  if (!(INTERNAL_ROUTES as readonly string[]).includes(currentPath)) return <NotFoundPage path={currentPath} />;
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-700 relative overflow-x-hidden font-sans">
+    <div className="min-h-screen flex flex-col bg-white text-slate-700 relative overflow-x-clip font-sans">
       <Navbar hideOnMobile={hasActiveModal} />
       
       <main className="flex-grow relative z-10">

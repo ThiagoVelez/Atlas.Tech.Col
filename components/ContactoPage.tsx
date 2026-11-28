@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Mail,
   MapPin,
@@ -16,6 +16,59 @@ import {
   RefreshCw
 } from 'lucide-react';
 import Navbar from './Navbar';
+import { takeContactDraft } from '../utils/contactDraft';
+
+/** Nombre del formulario registrado en Netlify Forms (debe coincidir con el formulario oculto de index.html). */
+const NETLIFY_FORM_NAME = 'contacto';
+const CONTACT_EMAIL = 'atlastechcol@gmail.com';
+
+/** En el computador de desarrollo se usa el backend de FastAPI; publicado, Netlify Forms recibe el mensaje. */
+const usesLocalBackend = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
+type ContactPayload = { name: string; email: string; phone: string; subject: string; message: string };
+type SendResult = { ticket?: string; mensaje?: string; destinatario?: string };
+
+const makeReference = () => `ATLAS-${Date.now().toString(36).toUpperCase()}`;
+
+/** Envía el mensaje a Netlify Forms. Netlify lo guarda y lo reenvía por correo si las notificaciones están activas. */
+const sendToNetlify = async (payload: ContactPayload, botField: string): Promise<SendResult> => {
+  const reference = makeReference();
+  const body = new URLSearchParams({
+    'form-name': NETLIFY_FORM_NAME,
+    'bot-field': botField,
+    reference,
+    ...payload,
+  });
+  const response = await fetch('/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString(),
+  });
+  if (!response.ok) {
+    throw new Error('No pudimos enviar tu mensaje en este momento. Intenta de nuevo o escríbenos por correo.');
+  }
+  return { ticket: reference };
+};
+
+/** Envía el mensaje al backend local (FastAPI), que valida, guarda y despacha el correo por SMTP. */
+const sendToBackend = async (payload: ContactPayload): Promise<SendResult & { details?: string[] }> => {
+  const response = await fetch('/api/v1/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || 'Error al procesar la solicitud. Verifica los campos requeridos.') as Error & {
+      details?: string[];
+    };
+    if (Array.isArray(data.detalles)) {
+      error.details = data.detalles.map((d: any) => `${String(d.campo).replace('body.', '')}: ${d.mensaje}`);
+    }
+    throw error;
+  }
+  return { ticket: data.ticket_id, mensaje: data.mensaje, destinatario: data.email_destinatario };
+};
 
 export const ContactoPage: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -42,6 +95,19 @@ export const ContactoPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string[]>([]);
   const [copiedTicket, setCopiedTicket] = useState(false);
+  // Campo trampa para bots: las personas no lo ven ni lo llenan.
+  const [botField, setBotField] = useState('');
+  const [fromQuote, setFromQuote] = useState(false);
+
+  // Si se llega desde el cotizador, el mensaje viene ya escrito.
+  useEffect(() => {
+    const draft = takeContactDraft();
+    if (draft) {
+      setFormData((f) => ({ ...f, subject: draft.subject, message: draft.message }));
+      setFromQuote(true);
+      requestAnimationFrame(() => document.querySelector('#root form')?.scrollIntoView({ block: 'start' }));
+    }
+  }, []);
 
   const handleCopyTicket = (ticket: string) => {
     navigator.clipboard.writeText(ticket);
@@ -65,27 +131,11 @@ export const ContactoPage: React.FC = () => {
     setSubmitSuccess(null);
 
     try {
-      const response = await fetch('/api/v1/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
-      });
+      const data = usesLocalBackend() ? await sendToBackend(formData) : await sendToNetlify(formData, botField);
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (data.detalles && Array.isArray(data.detalles)) {
-          const detailMsgs = data.detalles.map((d: any) => `${d.campo.replace('body.', '')}: ${d.mensaje}`);
-          setErrorDetails(detailMsgs);
-        }
-        throw new Error(data.error || 'Error al procesar la solicitud. Verifica los campos requeridos.');
-      }
-
-      const assignedTicket = data.ticket_id || `ATLAS-${Date.now().toString(36).toUpperCase()}`;
+      const assignedTicket = data.ticket || makeReference();
       setTicketId(assignedTicket);
-      setSubmitSuccess(data.mensaje || 'Tu solicitud ha sido recibida y registrada con éxito.');
+      setSubmitSuccess(data.mensaje || 'Recibimos tu mensaje.');
       setSubmittedData({
         name: formData.name,
         email: formData.email,
@@ -93,18 +143,23 @@ export const ContactoPage: React.FC = () => {
         subject: formData.subject,
         message: formData.message,
         ticketId: assignedTicket,
-        destinatario: data.email_destinatario || 'atlastechcol@gmail.com'
+        destinatario: data.destinatario || CONTACT_EMAIL
       });
 
       setFormData({
         name: '',
         email: '',
         phone: '',
-        subject: 'Desarrollo de Software a Medida',
+        subject: 'Desarrollo de Páginas Web & Software Web',
         message: ''
       });
     } catch (err: any) {
-      setErrorMessage(err.message || 'Error de conexión con el servidor backend.');
+      if (Array.isArray(err?.details)) setErrorDetails(err.details);
+      setErrorMessage(
+        err instanceof TypeError
+          ? 'No hay conexión. Revisa tu internet e intenta de nuevo, o escríbenos por correo.'
+          : err?.message || 'No pudimos enviar tu mensaje. Intenta de nuevo o escríbenos por correo.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -222,13 +277,13 @@ export const ContactoPage: React.FC = () => {
                     </div>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
                       <ShieldCheck size={14} className="text-brand-emerald" />
-                      <span>SOLICITUD CONFIRMADA & ASEGURADA</span>
+                      <span>Mensaje enviado</span>
                     </div>
                     <h3 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 tracking-tight">
-                      Mensaje Registrado con Éxito
+                      Gracias, {submittedData.name.split(' ')[0]}
                     </h3>
                     <p className="text-slate-600 text-sm max-w-lg mx-auto leading-relaxed">
-                      {submitSuccess} Tu solicitud ha sido radicada de forma permanente y dirigida al equipo técnico institucional.
+                      {submitSuccess} Te responderemos a {submittedData.email} lo antes posible.
                     </p>
                   </div>
 
@@ -239,7 +294,7 @@ export const ContactoPage: React.FC = () => {
                         <FileCheck2 size={20} />
                       </div>
                       <div>
-                        <p className="text-xs uppercase font-bold text-slate-400 tracking-wider">Número de Ticket Oficial</p>
+                        <p className="text-xs uppercase font-bold text-slate-400 tracking-wider">Código de referencia</p>
                         <p className="text-lg font-mono font-extrabold text-slate-900">{ticketId}</p>
                       </div>
                     </div>
@@ -256,7 +311,7 @@ export const ContactoPage: React.FC = () => {
                       ) : (
                         <>
                           <Copy size={14} className="text-slate-500" />
-                          <span>Copiar Ticket</span>
+                          <span>Copiar código</span>
                         </>
                       )}
                     </button>
@@ -265,7 +320,7 @@ export const ContactoPage: React.FC = () => {
                   {/* Resumen de la Solicitud Registrada */}
                   <div className="bg-slate-50/60 border border-slate-200 rounded-2xl p-5 space-y-3 text-sm">
                     <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
-                      <span className="text-xs uppercase font-bold text-slate-500">Destinatario Oficial:</span>
+                      <span className="text-xs uppercase font-bold text-slate-500">Enviado a:</span>
                       <span className="font-semibold text-brand-dark flex items-center gap-1.5">
                         <Mail size={14} className="text-brand-emerald" />
                         {submittedData.destinatario}
@@ -334,11 +389,29 @@ export const ContactoPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form name={NETLIFY_FORM_NAME} onSubmit={handleSubmit} className="space-y-6">
+                  <p className="hidden" aria-hidden="true">
+                    <label>
+                      No llenes este campo:
+                      <input
+                        name="bot-field"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={botField}
+                        onChange={(e) => setBotField(e.target.value)}
+                      />
+                    </label>
+                  </p>
                   <div>
                     <h2 className="text-2xl font-bold font-display text-slate-900 mb-1">Envíanos un Mensaje</h2>
                     <p className="text-sm text-slate-500">Completa el formulario y nos pondremos en contacto prontamente.</p>
                   </div>
+
+                  {fromQuote && (
+                    <p role="status" className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-sm text-emerald-900">
+                      Tu resumen del cotizador ya está en el mensaje. Agrega tu nombre y correo, y envíalo.
+                    </p>
+                  )}
 
                   {errorMessage && (
                     <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-800 text-sm space-y-2">

@@ -11,7 +11,12 @@ import {
   ShieldCheck,
   Layers,
   CheckCircle2,
-  Loader2
+  Loader2,
+  QrCode,
+  Percent,
+  ImageDown,
+  ClipboardList,
+  FileText
 } from 'lucide-react';
 import Navbar from './Navbar';
 
@@ -22,8 +27,13 @@ const AgroTech360Tool = lazy(() => import('./AgroTech360Tool'));
 const AdminEmpresasTool = lazy(() => import('./AdminEmpresasTool'));
 const ScientificCalculatorTool = lazy(() => import('./ScientificCalculatorTool'));
 const Chemistry3DTool = lazy(() => import('./Chemistry3DTool').then(module => ({ default: module.Chemistry3DTool })));
+const QRGeneratorTool = lazy(() => import('./tools/QRGeneratorTool'));
+const PriceCalculatorTool = lazy(() => import('./tools/PriceCalculatorTool'));
+const ImageCompressorTool = lazy(() => import('./tools/ImageCompressorTool'));
+const ProjectQuoteTool = lazy(() => import('./tools/ProjectQuoteTool'));
+const QuotePdfTool = lazy(() => import('./tools/QuotePdfTool'));
 
-const TOOL_ACTIONS = ['agrotech', 'calculator', 'etl', 'admin', 'scientific', 'chemistry'] as const;
+const TOOL_ACTIONS = ['agrotech', 'calculator', 'etl', 'admin', 'scientific', 'chemistry', 'qr', 'precios', 'webp', 'cotizador', 'cotizacion'] as const;
 type ToolAction = typeof TOOL_ACTIONS[number];
 
 const readToolFromUrl = (): ToolAction | null => {
@@ -116,6 +126,66 @@ const SERVICES_DATA: ServiceItem[] = [
     icon: Calculator,
     color: 'bg-amber-50 text-amber-600 border-amber-200',
     action: 'scientific'
+  },
+  {
+    id: 'generador-qr',
+    title: 'Generador de Códigos QR',
+    category: 'lite',
+    categoryLabel: 'Herramientas Lite',
+    badge: 'Para negocios',
+    description: 'Crea códigos QR para tu página, tu WhatsApp, la red WiFi del local o cualquier texto, y descárgalos listos para imprimir.',
+    features: ['Enlace, WhatsApp, WiFi o texto', 'Colores personalizables', 'Descarga en PNG y SVG', 'Funciona sin conexión'],
+    icon: QrCode,
+    color: 'bg-slate-50 text-slate-800 border-slate-200',
+    action: 'qr'
+  },
+  {
+    id: 'calculadora-precios',
+    title: 'Calculadora de Precios e IVA',
+    category: 'admin',
+    categoryLabel: 'Gestión Empresarial',
+    badge: 'Emprendedores',
+    description: 'A partir del costo y el margen que quieres ganar, calcula el precio de venta con IVA, la ganancia por unidad y cuántas unidades necesitas vender al mes para cubrir gastos.',
+    features: ['IVA del 19%, 5% o exento', 'Margen sobre el precio de venta', 'Punto de equilibrio mensual', 'Valores en pesos colombianos'],
+    icon: Percent,
+    color: 'bg-rose-50 text-rose-600 border-rose-200',
+    action: 'precios'
+  },
+  {
+    id: 'compresor-webp',
+    title: 'Compresor de Imágenes a WebP',
+    category: 'lite',
+    categoryLabel: 'Herramientas Lite',
+    badge: 'Para tu web',
+    description: 'Reduce el peso de tus fotos para tu página o tus redes. Las imágenes se procesan en tu propio navegador: no se suben a ningún servidor.',
+    features: ['Varias imágenes a la vez', 'Calidad y tamaño ajustables', 'Compara el peso antes y después', 'Descarga individual'],
+    icon: ImageDown,
+    color: 'bg-sky-50 text-sky-600 border-sky-200',
+    action: 'webp'
+  },
+  {
+    id: 'cotizador-web',
+    title: 'Cotizador de Página Web',
+    category: 'ingenieria',
+    categoryLabel: 'Desarrollo Web',
+    badge: 'Arma tu proyecto',
+    description: 'Elige el tipo de sitio, las secciones y las funciones que necesitas, y envíanos el resumen para recibir una cotización a la medida.',
+    features: ['Tipos de sitio y funciones', 'Resumen claro del alcance', 'Se envía al formulario de contacto', 'Sin registrarse'],
+    icon: ClipboardList,
+    color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
+    action: 'cotizador'
+  },
+  {
+    id: 'cotizacion-pdf',
+    title: 'Generador de Cotizaciones en PDF',
+    category: 'admin',
+    categoryLabel: 'Gestión Empresarial',
+    badge: 'Documentos',
+    description: 'Arma la cotización de tu negocio con tus datos, los productos, el IVA y el total, y guárdala en PDF para enviarla a tu cliente.',
+    features: ['Productos y cantidades', 'IVA por producto', 'Totales automáticos', 'Guardar como PDF o imprimir'],
+    icon: FileText,
+    color: 'bg-violet-50 text-violet-600 border-violet-200',
+    action: 'cotizacion'
   }
 ];
 
@@ -353,6 +423,11 @@ export const ServiciosPage: React.FC = () => {
         {activeTool === 'admin' && <AdminEmpresasTool isOpen onClose={handleCloseTool} />}
         {activeTool === 'scientific' && <ScientificCalculatorTool isOpen onClose={handleCloseTool} />}
         {activeTool === 'chemistry' && <Chemistry3DTool isOpen onClose={handleCloseTool} />}
+        {activeTool === 'qr' && <QRGeneratorTool onClose={handleCloseTool} />}
+        {activeTool === 'precios' && <PriceCalculatorTool onClose={handleCloseTool} />}
+        {activeTool === 'webp' && <ImageCompressorTool onClose={handleCloseTool} />}
+        {activeTool === 'cotizador' && <ProjectQuoteTool onClose={handleCloseTool} />}
+        {activeTool === 'cotizacion' && <QuotePdfTool onClose={handleCloseTool} />}
       </Suspense>
     </div>
   );

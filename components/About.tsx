@@ -41,12 +41,12 @@ const About: React.FC = () => {
           
           <div className="lg:w-1/2 grid grid-cols-2 gap-4">
             <div className="space-y-4 pt-12">
-              <img src="/about-tech-1.png" className="rounded-2xl w-full h-64 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="AI Technology Workspace" />
-              <img src="/about-pereira.png" className="rounded-2xl w-full h-40 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="Pereira Tech Innovation" />
+              <img src="/about-tech-1.webp" className="rounded-2xl w-full h-64 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="AI Technology Workspace" />
+              <img src="/about-pereira.webp" className="rounded-2xl w-full h-40 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="Pereira Tech Innovation" />
             </div>
             <div className="space-y-4">
-              <img src="/about-medellin.png" className="rounded-2xl w-full h-40 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="Medellín Tech City" />
-              <img src="/about-tech-2.png" className="rounded-2xl w-full h-64 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="Tech Collaboration" />
+              <img src="/about-medellin.webp" className="rounded-2xl w-full h-40 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="Medellín Tech City" />
+              <img src="/about-tech-2.webp" className="rounded-2xl w-full h-64 object-cover hover:scale-105 transition-all duration-700 shadow-lg" alt="Tech Collaboration" />
             </div>
           </div>
         </div>

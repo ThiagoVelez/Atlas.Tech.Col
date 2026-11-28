@@ -15,49 +15,49 @@ const CitiesCarousel: React.FC = () => {
   const cities: City[] = [
     {
       name: 'La Unión',
-      image: '/la-union.jpg',
+      image: '/la-union-aerea.webp',
       description: 'Sede Principal - La Unión, Valle del Cauca',
       detailedInfo: 'La Unión representa la sede central de operaciones de Atlas Tech Col. Desde aquí articulamos el desarrollo de software a medida, soluciones de infraestructura cloud y tecnologías para el sector agroindustrial en toda Colombia.',
       highlights: ['Sede principal de operaciones', 'Desarrollo de software seguro', 'Innovación para el agro y la industria']
     },
     {
       name: 'Cali',
-      image: '/cali.png',
+      image: '/cali.webp',
       description: 'Capital del Valle del Cauca - Nodo estratégico',
       detailedInfo: 'Cali constituye nuestro principal nodo de relacionamiento corporativo en el Valle del Cauca, facilitando la integración de soluciones digitales avanzadas con el sector productivo e industrial de la región.',
       highlights: ['Ecosistema empresarial dinámico', 'Alianzas tecnológicas activas', 'Conexión regional']
     },
     {
       name: 'Medellín',
-      image: '/medellin.png',
+      image: '/medellin.webp',
       description: 'Ciudad de la innovación y la eterna primavera',
       detailedInfo: 'Medellín se ha consolidado como la capital de la innovación en Colombia. Su transformación urbana y social la convierte en un referente latinoamericano de desarrollo tecnológico, con un ecosistema startup robusto y una cultura emprendedora excepcional.',
       highlights: ['Capital de la innovación', 'Ecosistema startup consolidado', 'Cultura emprendedora fuerte']
     },
     {
       name: 'Bogotá',
-      image: '/bogota.png',
+      image: '/bogota.webp',
       description: 'Capital de Colombia - Centro empresarial del país',
       detailedInfo: 'Como capital y centro económico de Colombia, Bogotá concentra las principales empresas del país y ofrece el mayor mercado para soluciones tecnológicas. Su diversidad empresarial y escala la hacen fundamental para nuestra estrategia de expansión nacional.',
       highlights: ['Mayor mercado empresarial', 'Centro económico nacional', 'Diversidad de industrias']
     },
     {
       name: 'Pereira',
-      image: '/pereira.png',
+      image: '/pereira.webp',
       description: 'Corazón del Eje Cafetero - Hub tecnológico emergente',
       detailedInfo: 'Pereira emerge como un hub tecnológico en el Eje Cafetero, combinando tradición cafetera con innovación digital. Su posición estratégica y creciente comunidad tech la convierten en un mercado clave para nuestra expansión regional.',
       highlights: ['Hub tecnológico emergente', 'Ubicación estratégica', 'Comunidad tech en crecimiento']
     },
     {
       name: 'Armenia',
-      image: '/armenia.png',
+      image: '/armenia.webp',
       description: 'Puerta del Quindío - Cultura cafetera y desarrollo',
       detailedInfo: 'Armenia, capital del Quindío, representa la perfecta fusión entre tradición cafetera y modernización. Su sector empresarial en crecimiento y apertura a la innovación la posicionan como un mercado prometedor para soluciones de software y modernización digital.',
       highlights: ['Tradición cafetera', 'Sector empresarial en crecimiento', 'Apertura a la innovación']
     },
     {
       name: 'Manizales',
-      image: '/manizales.png',
+      image: '/manizales.webp',
       description: 'Ciudad universitaria - Talento y conocimiento',
       detailedInfo: 'Manizales destaca por su fuerte tradición académica y universitaria, generando un flujo constante de talento calificado. Esta característica la convierte en un aliado natural para proyectos de innovación tecnológica que requieren capital humano especializado.',
       highlights: ['Tradición universitaria', 'Talento calificado', 'Investigación y desarrollo']

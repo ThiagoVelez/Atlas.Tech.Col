@@ -36,7 +36,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'La Unión',
       tag: 'Sede Principal',
       role: 'Sede Central Valle del Cauca',
-      image: '/la-union.jpg',
+      image: '/la-union-aerea.webp',
       title: 'La Unión & Sede Central Valle',
       description: 'La Unión, Valle del Cauca, Colombia - Base de operaciones principal y núcleo de desarrollo de software.',
       detailedInfo: 'La Unión representa la sede principal y el corazón de Atlas Tech Col. Desde aquí articulamos el desarrollo de software seguro a medida, arquitectura cloud, soluciones agroindustriales y automatización con impacto directo en el tejido empresarial del suroccidente colombiano y todo el país.',
@@ -47,7 +47,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'Cali',
       tag: 'Distrito Valle',
       role: 'Ecosistema Empresarial',
-      image: '/cali.png',
+      image: '/cali.webp',
       title: 'Cali & Hub Regional Valle',
       description: 'Capital del Valle del Cauca - Conexión estratégica empresarial y expansión comercial en el suroccidente.',
       detailedInfo: 'Cali constituye nuestro principal nodo de relacionamiento corporativo en el Valle del Cauca, facilitando la integración de soluciones digitales avanzadas con el sector productivo e industrial de la región.',
@@ -58,7 +58,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'Medellín',
       tag: 'Hub Antioquia',
       role: 'Capital de Innovación',
-      image: '/medellin.png',
+      image: '/medellin.webp',
       title: 'Medellín & Hub Antioquia',
       description: 'Distrito de Ciencia, Tecnología e Innovación con ecosistema emprendedor líder en la región.',
       detailedInfo: 'Medellín se consolida como referente de evolución tecnológica en América Latina. Integramos soluciones cloud y arquitecturas distribuidas con su robusta red de startups y corporaciones en crecimiento.',
@@ -69,7 +69,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'Bogotá',
       tag: 'Capital',
       role: 'Centro Económico Corporativo',
-      image: '/bogota.png',
+      image: '/bogota.webp',
       title: 'Bogotá D.C. & Red Corporativa',
       description: 'Como capital y centro económico de Colombia, concentra las principales empresas del país.',
       detailedInfo: 'Como capital y centro económico de Colombia, Bogotá concentra las principales empresas del país y ofrece el mayor mercado para soluciones tecnológicas. Su diversidad empresarial y escala la hacen fundamental para nuestra estrategia de expansión nacional.',
@@ -80,7 +80,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'Pereira',
       tag: 'Eje Cafetero',
       role: 'Nodo Estratégico',
-      image: '/pereira.png',
+      image: '/pereira.webp',
       title: 'Pereira & Eje Cafetero',
       description: 'Corazón del Eje Cafetero - Hub tecnológico emergente con alta conectividad y demanda de soluciones cloud.',
       detailedInfo: 'Pereira emerge como un polo digital estratégico que une tradición productiva agroindustrial con digitalización avanzada, facilitando la adopción de tecnologías de automatización y gestión en la nube.',
@@ -91,7 +91,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'Armenia',
       tag: 'Quindío',
       role: 'Cultura & Modernización',
-      image: '/armenia.png',
+      image: '/armenia.webp',
       title: 'Armenia & Corredor Quindío',
       description: 'Fusión entre vocación cafetera, logística y aceleración de capacidades tecnológicas locales.',
       detailedInfo: 'Armenia impulsa la transformación digital en sectores de servicios, turismo y agricultura de valor agregado, donde nuestras plataformas modulares generan optimizaciones operacionales medibles.',
@@ -102,7 +102,7 @@ export const NosotrosPage: React.FC = () => {
       name: 'Manizales',
       tag: 'Caldas',
       role: 'Polo Académico & I+D',
-      image: '/manizales.png',
+      image: '/manizales.webp',
       title: 'Manizales & Distrito Universitario',
       description: 'Epicentro universitario con alta generación de conocimiento técnico y talento especializado.',
       detailedInfo: 'Manizales se destaca por su sólida tradición académica e investigativa. Fomentamos vínculos de transferencia técnica para el desarrollo de software seguro y arquitectura de datos con estándares internacionales.',
@@ -170,12 +170,12 @@ export const NosotrosPage: React.FC = () => {
               <div className="rounded-3xl p-3.5 bg-white border border-brand-border relative overflow-hidden group shadow-card-soft hover:shadow-card-hover transition-all duration-300">
                 <div className="relative rounded-2xl overflow-hidden bg-slate-100 aspect-[4/3] flex items-center justify-center border border-slate-200">
                   <img
-                    alt="Ecosistema digital y equipo de trabajo de Atlas Tech Col"
+                    alt="Vista aérea de La Unión, Valle del Cauca"
                     className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
                     loading="lazy"
-                    src="/LogoAC.png?v=1"
+                    src="/la-union-aerea.webp"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent flex items-end p-6">
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/10 to-transparent flex items-end p-6">
                     <div className="text-white">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-emerald text-white mb-1.5">
                         Sede Principal: La Unión, Valle

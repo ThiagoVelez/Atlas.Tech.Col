@@ -1,14 +1,51 @@
 [build]
   command = "npm run build"
   publish = "dist"
-  functions = "netlify/functions"
 
+# Cabeceras de seguridad para todas las páginas.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # Evita que otro sitio muestre esta página dentro de un iframe (clickjacking).
+    X-Frame-Options = "DENY"
+    # El navegador no adivina el tipo de archivo: un archivo se interpreta solo como lo que es.
+    X-Content-Type-Options = "nosniff"
+    # Al salir hacia otro sitio solo se comparte el dominio, no la ruta completa.
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # El sitio no usa cámara, micrófono, ubicación ni pagos: se bloquean.
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+
+# Las imágenes y los archivos generados por Vite (con hash en el nombre) se pueden guardar en caché mucho tiempo.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Aplicación de una sola página: cada página real carga index.html con estado 200.
+# Mantener esta lista igual a utils/routes.ts.
 [[redirects]]
-  from = "/api/ai/query"
-  to = "/.netlify/functions/ai-query"
+  from = "/servicios"
+  to = "/index.html"
   status = 200
 
+[[redirects]]
+  from = "/que-hacemos"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/nosotros"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/contacto"
+  to = "/index.html"
+  status = 200
+
+# Cualquier otra dirección carga la app (que muestra la página 404) pero responde 404,
+# para que Google no la cuente como una página del sitio.
 [[redirects]]
   from = "/*"
   to = "/index.html"
-  status = 200
+  status = 404
