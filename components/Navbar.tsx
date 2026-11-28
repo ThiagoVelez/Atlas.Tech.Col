@@ -31,11 +31,11 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
             className="flex items-center gap-2.5 sm:gap-3.5 group focus:outline-none min-w-0"
             href="/"
           >
-            <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-11 md:h-11 lg:w-14 lg:h-14 shrink-0 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-1.5 sm:p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
+            <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-11 md:h-11 lg:w-14 lg:h-14 shrink-0 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-1.5 sm:p-2 md:p-1.5 lg:p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
               <img
-                src="/LogoAC.png?v=1"
+                src="/logo-simbolo.png?v=2"
                 alt="Atlas Tech Col Logo"
-                className="w-full h-full object-contain scale-110"
+                className="w-full h-full object-contain"
               />
             </div>
             <span className="font-display font-extrabold text-xl sm:text-3xl md:text-2xl lg:text-3xl text-slate-900 tracking-tight whitespace-nowrap">

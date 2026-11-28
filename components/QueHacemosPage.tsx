@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Atom,
@@ -15,10 +15,13 @@ import {
   MessageSquare,
   MonitorSmartphone,
   PenTool,
+  PlayCircle,
   Rocket,
   Sparkles,
   Sprout,
   Terminal,
+  Volume2,
+  VolumeX,
   Wrench,
 } from 'lucide-react';
 import Navbar from './Navbar';
@@ -127,6 +130,84 @@ const PROCESS: { icon: IconType; title: string; description: string }[] = [
   { icon: Rocket, title: 'Entregar', description: 'Publicación, ajustes finales y acompañamiento después del lanzamiento.' },
 ];
 
+
+const VIDEO_SRC = '/videos/' + encodeURIComponent('WhatsApp Video 2026-02-08 at 3.04.57 PM.mp4');
+
+/** Video de presentación: arranca sin sonido y solo se reproduce cuando está en pantalla. */
+const VideoShowcase: React.FC = () => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isMuted, setIsMuted] = useState(true);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
+  const toggleSound = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !video.muted;
+    setIsMuted(video.muted);
+    if (!video.muted) video.play().catch(() => {});
+  };
+
+  return (
+    <section className="py-14 sm:py-20 bg-slate-900 relative overflow-hidden">
+      <div className="absolute -top-24 right-0 w-[420px] h-[420px] bg-emerald-500/20 rounded-full blur-[120px] pointer-events-none" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center relative">
+        <div className="space-y-4 text-center lg:text-left">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-emerald-300 tracking-wide font-display">
+            <PlayCircle size={14} /> EN ACCIÓN
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-white tracking-tight">
+            Mira cómo trabajamos
+          </h2>
+          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-lg mx-auto lg:mx-0">
+            Un vistazo a Atlas Tech Col: el día a día detrás de cada página web, aplicación y herramienta que construimos
+            desde La Unión, Valle del Cauca.
+          </p>
+        </div>
+
+        <div className="relative w-full max-w-[290px] sm:max-w-[320px] mx-auto rounded-[2.25rem] p-2.5 bg-slate-800 border border-white/10 shadow-[0_30px_60px_-15px_rgba(0,210,106,0.35)]">
+          <div className="relative rounded-[1.75rem] overflow-hidden bg-black aspect-[464/832]">
+            <video
+              ref={videoRef}
+              className="w-full h-full object-cover"
+              muted
+              loop
+              playsInline
+              preload="metadata"
+            >
+              <source src={VIDEO_SRC} type="video/mp4" />
+              Tu navegador no soporta el elemento de video.
+            </video>
+            <button
+              onClick={toggleSound}
+              className="absolute top-3 right-3 bg-black/60 hover:bg-black/80 text-white p-2.5 rounded-full transition-all backdrop-blur-sm shadow-lg"
+              title={isMuted ? 'Activar sonido' : 'Desactivar sonido'}
+              aria-label={isMuted ? 'Activar sonido' : 'Desactivar sonido'}
+            >
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 export const QueHacemosPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans overflow-x-hidden selection:bg-brand-emerald/20 selection:text-brand-dark">
@@ -201,6 +282,9 @@ export const QueHacemosPage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* Video de presentación (antes estaba en el inicio) */}
+        <VideoShowcase />
 
         {/* Áreas de trabajo */}
         <section className="py-14 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

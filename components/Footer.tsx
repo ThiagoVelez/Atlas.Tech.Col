@@ -21,9 +21,9 @@ export const Footer: React.FC = () => {
             <a className="flex items-center gap-3.5" href="/">
               <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
                 <img
-                  src="/LogoAC.png?v=1"
+                  src="/logo-simbolo.png?v=2"
                   alt="Atlas Tech Col Logo"
-                  className="w-full h-full object-contain scale-110"
+                  className="w-full h-full object-contain"
                 />
               </div>
               <span className="font-display font-extrabold text-2xl text-slate-900 tracking-tight">

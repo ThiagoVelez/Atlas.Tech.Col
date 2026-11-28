@@ -1,38 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  Zap,
-  ArrowRight,
-  ShieldCheck,
-  Cloud,
-  Volume2,
-  VolumeX,
-  X,
-  Share2,
-  ExternalLink
-} from 'lucide-react';
+import React, { useState } from 'react';
+import PixelMascot from './PixelMascot';
+import { Zap, ArrowRight, X, Share2, ExternalLink } from 'lucide-react';
 
 const Hero: React.FC = () => {
   const [showSocialModal, setShowSocialModal] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const hasPlayedRef = useRef(false);
-
-  useEffect(() => {
-    // Intentar reproducir el video con sonido al montar el componente
-    if (videoRef.current && !hasPlayedRef.current) {
-      videoRef.current.muted = false;
-      videoRef.current.play().catch(err => {
-        // Si el navegador bloquea autoplay con sonido, continuar sin sonido
-        if (videoRef.current) {
-          videoRef.current.muted = true;
-          setIsMuted(true);
-          videoRef.current.play().catch(e => console.log('Video autoplay prevented:', e));
-        }
-      });
-      hasPlayedRef.current = true;
-    }
-  }, []);
-
   return (
     <>
       <section
@@ -117,65 +88,9 @@ const Hero: React.FC = () => {
               </div>
             </div>
 
-            {/* Columna visual derecha (Composición con Video Preservado y Badges Stitch) */}
+            {/* Columna visual derecha: mascota con diálogo pixel art */}
             <div className="lg:col-span-5 relative flex justify-center">
-              <div className="relative w-full max-w-lg rounded-3xl p-3.5 bg-gradient-to-b from-white via-slate-50 to-emerald-50/30 shadow-card-soft border border-brand-border">
-                {/* Badge Superior Flotante: Cloud Architecture */}
-                <div className="absolute -top-3 -right-3 bg-white border border-emerald-200 shadow-card-hover rounded-xl p-2.5 flex items-center gap-2 backdrop-blur-md animate-float z-20">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
-                    <Cloud className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="text-xs font-bold text-slate-900">Cloud Architecture</span>
-                </div>
-
-                {/* Contenedor del Video con dimensiones y comportamiento preservados */}
-                <div className="relative rounded-2xl overflow-hidden h-[280px] sm:h-[350px] md:h-[450px] lg:h-[500px] bg-slate-900 flex items-center justify-center border border-slate-200/70 shadow-inner">
-                  <video
-                    ref={videoRef}
-                    className="w-full h-full object-contain"
-                    playsInline
-                    style={{
-                      filter: 'contrast(1.05) saturate(1.1) brightness(1.02)',
-                    }}
-                  >
-                    <source src="/videos/WhatsApp Video 2026-02-08 at 3.04.57 PM.mp4" type="video/mp4" />
-                    Tu navegador no soporta el elemento de video.
-                  </video>
-                  
-                  <div className="absolute inset-0 bg-primary/5 mix-blend-overlay pointer-events-none"></div>
-
-                  {/* Botón de Silencio / Sonido interactivo */}
-                  <button
-                    onClick={() => {
-                      if (videoRef.current) {
-                        videoRef.current.muted = !videoRef.current.muted;
-                        setIsMuted(videoRef.current.muted);
-                      }
-                    }}
-                    className="absolute top-4 right-4 bg-black/60 hover:bg-black/80 text-white p-2.5 rounded-full transition-all backdrop-blur-sm shadow-lg z-30"
-                    title={isMuted ? 'Activar sonido' : 'Desactivar sonido'}
-                    aria-label={isMuted ? 'Activar sonido' : 'Desactivar sonido'}
-                  >
-                    {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                  </button>
-
-                  {/* Badge Flotante en video: Sede La Unión, Valle */}
-                  <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl p-3 flex items-center justify-between shadow-md z-20">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-                        <ShieldCheck className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-slate-900">Ingeniería Segura</h4>
-                        <p className="text-[11px] text-slate-500 font-medium">La Unión, Valle del Cauca, Colombia</p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                      Activo
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <PixelMascot />
             </div>
           </div>
         </div>
