@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Github, MoveHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Github, MoveHorizontal, RotateCcw } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
 /*  Datos: tomados de los README y del código de cada repositorio.     */
@@ -612,19 +612,45 @@ const Corridor: React.FC = () => {
 
   // Con teclado: al enfocar un enlace de una tarjeta, desplazar la página hasta ella.
   // Se espera un instante para corregir cualquier desplazamiento automático que haga el navegador al enfocar.
+  // Posición vertical de la página que deja una tarjeta centrada en el pasillo.
+  const scrollTopFor = (card: HTMLElement): number | null => {
+    const sticky = stickyRef.current;
+    const outer = outerRef.current;
+    const maxX = maxXRef.current;
+    if (!sticky || !outer || maxX <= 0) return null;
+    const x = Math.min(maxX, Math.max(0, card.offsetLeft + card.offsetWidth / 2 - sticky.clientWidth / 2));
+    const total = outer.offsetHeight - sticky.clientHeight;
+    const outerTop = outer.getBoundingClientRect().top + window.scrollY - NAV_OFFSET;
+    return outerTop + (x / maxX) * total;
+  };
+
   const handleFocus = (e: React.FocusEvent) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>('[data-card]');
     window.setTimeout(() => {
-      const sticky = stickyRef.current;
-      const outer = outerRef.current;
-      const maxX = maxXRef.current;
-      if (!sticky || !outer || !card || maxX <= 0) return;
-      const x = Math.min(maxX, Math.max(0, card.offsetLeft + card.offsetWidth / 2 - sticky.clientWidth / 2));
-      const total = outer.offsetHeight - sticky.clientHeight;
-      const outerTop = outer.getBoundingClientRect().top + window.scrollY - NAV_OFFSET;
-      window.scrollTo({ left: 0, top: outerTop + (x / maxX) * total, behavior: 'instant' as ScrollBehavior });
+      const top = card ? scrollTopFor(card) : null;
+      if (top === null) return;
+      window.scrollTo({ left: 0, top, behavior: 'instant' as ScrollBehavior });
       update();
     }, 0);
+  };
+
+  // Desde el final del pasillo, regresar al primer proyecto recorriendo el pasillo hacia atrás.
+  const backToFirst = () => {
+    const first = trackRef.current?.querySelector<HTMLElement>('article[data-card]');
+    const top = first ? scrollTopFor(first) : null;
+    if (!first || top === null) return;
+    const reduce = window.matchMedia(REDUCE_QUERY).matches;
+    window.scrollTo({ left: 0, top, behavior: reduce ? ('instant' as ScrollBehavior) : 'smooth' });
+    // Al terminar, el foco pasa al primer proyecto para que el teclado siga desde ahí.
+    let done = false;
+    const focusFirst = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('scrollend', focusFirst);
+      first.focus({ preventScroll: true });
+    };
+    window.addEventListener('scrollend', focusFirst);
+    window.setTimeout(focusFirst, reduce ? 0 : 1500);
   };
 
   const current = PROJECTS[Math.max(0, active - 1)];
@@ -662,7 +688,8 @@ const Corridor: React.FC = () => {
               key={project.id}
               data-card
               aria-labelledby={`proyecto-${project.id}`}
-              className="w-[min(1040px,calc(100vw-9rem))] shrink-0 grid grid-cols-[1.15fr_1fr] gap-10 items-center"
+              tabIndex={-1}
+              className="w-[min(1040px,calc(100vw-9rem))] shrink-0 grid grid-cols-[1.15fr_1fr] gap-10 items-center outline-none"
             >
               <MockupFrame project={project} className="w-full aspect-[4/3] max-h-full" />
               <ProjectInfo project={project} headingId={`proyecto-${project.id}`} />
@@ -683,6 +710,14 @@ const Corridor: React.FC = () => {
               <Github size={16} />
               Ver todos los repositorios
             </a>
+            <button
+              type="button"
+              onClick={backToFirst}
+              className="mt-3 self-start inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 transition-colors"
+            >
+              <RotateCcw size={16} />
+              Volver al primer proyecto
+            </button>
           </div>
         </div>
 
@@ -710,34 +745,90 @@ const Corridor: React.FC = () => {
 /*  Móvil y tablet: carrusel que se desliza con el dedo                */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Carrusel infinito: se pintan tres copias seguidas de los proyectos y se arranca
+ * en la del medio. Cuando el deslizamiento termina en una copia de los extremos,
+ * se salta sin animación a la misma tarjeta de la copia del medio. Como las tres
+ * copias son idénticas, el salto no se ve y siempre hay proyectos a ambos lados.
+ */
+const COUNT = PROJECTS.length;
+const LOOP = [...PROJECTS, ...PROJECTS, ...PROJECTS];
+const HAS_SCROLLEND = typeof window !== 'undefined' && 'onscrollend' in window;
+
 const Carousel: React.FC = () => {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
+  // Índice dentro de LOOP (0 … 3·COUNT-1). Arranca en la copia del medio.
+  const [active, setActive] = useState(COUNT);
+  const settleTimer = useRef(0);
 
-  const onScroll = () => {
+  const cards = () => scrollerRef.current?.querySelectorAll<HTMLElement>('[data-card]');
+
+  const leftFor = (el: HTMLElement, card: HTMLElement) => card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2;
+
+  const nearest = (): number => {
     const el = scrollerRef.current;
-    if (!el) return;
+    const list = cards();
+    if (!el || !list) return COUNT;
     const center = el.scrollLeft + el.clientWidth / 2;
-    let best = 0;
+    let best = COUNT;
     let bestDist = Infinity;
-    el.querySelectorAll<HTMLElement>('[data-card]').forEach((card, i) => {
+    list.forEach((card, i) => {
       const d = Math.abs(card.offsetLeft + card.offsetWidth / 2 - center);
       if (d < bestDist) {
         bestDist = d;
         best = i;
       }
     });
-    setActive(best);
+    return best;
+  };
+
+  // Si quedó en una copia de los extremos, saltar a la misma tarjeta en la del medio.
+  const recenter = useCallback(() => {
+    const el = scrollerRef.current;
+    const list = cards();
+    if (!el || !list || list.length < 3 * COUNT) return;
+    const i = nearest();
+    if (i >= COUNT && i < 2 * COUNT) return;
+    const copyWidth = list[COUNT].offsetLeft - list[0].offsetLeft;
+    el.scrollTo({ left: el.scrollLeft + (i < COUNT ? copyWidth : -copyWidth), behavior: 'instant' as ScrollBehavior });
+    setActive(i < COUNT ? i + COUNT : i - COUNT);
+  }, []);
+
+  // Posición inicial: primer proyecto de la copia del medio.
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    const card = cards()?.[COUNT];
+    if (el && card) el.scrollTo({ left: leftFor(el, card), behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  // Recentrar cuando termina el deslizamiento (scrollend; si el navegador no lo tiene, una pausa corta).
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || !HAS_SCROLLEND) return;
+    el.addEventListener('scrollend', recenter);
+    return () => el.removeEventListener('scrollend', recenter);
+  }, [recenter]);
+
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
+
+  const onScroll = () => {
+    setActive(nearest());
+    if (!HAS_SCROLLEND) {
+      clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(recenter, 150);
+    }
   };
 
   const goTo = (index: number) => {
     const el = scrollerRef.current;
-    const card = el?.querySelectorAll<HTMLElement>('[data-card]')[index];
-    if (!el || !card) return;
-    el.scrollTo({ left: card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' });
+    const list = cards();
+    if (!el || !list) return;
+    const card = list[Math.min(list.length - 1, Math.max(0, index))];
+    el.scrollTo({ left: leftFor(el, card), behavior: 'smooth' });
   };
 
-  const project = PROJECTS[active];
+  const real = active % COUNT;
+  const project = PROJECTS[real];
 
   return (
     <div className="relative py-14 sm:py-20 transition-colors duration-700" style={{ backgroundColor: project.wall }}>
@@ -751,18 +842,24 @@ const Carousel: React.FC = () => {
         aria-roledescription="carrusel"
         aria-labelledby="pasillo-titulo"
       >
-        {PROJECTS.map((p, i) => (
-          <article
-            key={p.id}
-            data-card
-            aria-roledescription="diapositiva"
-            aria-label={`${i + 1} de ${PROJECTS.length}: ${p.name}`}
-            className="snap-center shrink-0 w-[86%] sm:w-[62%] md:w-[48%] rounded-3xl bg-white/[0.04] border border-white/10 p-4 sm:p-5 flex flex-col gap-5"
-          >
-            <MockupFrame project={p} className="w-full aspect-[4/3]" />
-            <ProjectInfo project={p} compact />
-          </article>
-        ))}
+        {LOOP.map((p, i) => {
+          // Solo la copia del medio es "real"; las de los lados son espejo y no reciben foco.
+          const clone = i < COUNT || i >= 2 * COUNT;
+          return (
+            <article
+              key={`${p.id}-${i}`}
+              data-card
+              aria-roledescription={clone ? undefined : 'diapositiva'}
+              aria-label={clone ? undefined : `${(i % COUNT) + 1} de ${COUNT}: ${p.name}`}
+              aria-hidden={clone || undefined}
+              inert={clone || undefined}
+              className="snap-center shrink-0 w-[86%] sm:w-[62%] md:w-[48%] rounded-3xl bg-white/[0.04] border border-white/10 p-4 sm:p-5 flex flex-col gap-5"
+            >
+              <MockupFrame project={p} className="w-full aspect-[4/3]" />
+              <ProjectInfo project={p} compact />
+            </article>
+          );
+        })}
       </div>
 
       <div className="mt-6 px-4 sm:px-6 flex items-center justify-between gap-4">
@@ -771,30 +868,28 @@ const Carousel: React.FC = () => {
             <button
               key={p.id}
               type="button"
-              onClick={() => goTo(i)}
+              onClick={() => goTo(active - real + i)}
               aria-label={`Ir a ${p.name}`}
-              aria-current={i === active ? 'true' : undefined}
+              aria-current={i === real ? 'true' : undefined}
               className="h-2 rounded-full transition-all duration-300"
-              style={{ width: i === active ? 24 : 8, backgroundColor: i === active ? project.accent : 'rgba(255,255,255,0.25)' }}
+              style={{ width: i === real ? 24 : 8, backgroundColor: i === real ? project.accent : 'rgba(255,255,255,0.25)' }}
             />
           ))}
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => goTo(Math.max(0, active - 1))}
-            disabled={active === 0}
+            onClick={() => goTo(active - 1)}
             aria-label="Proyecto anterior"
-            className="w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center disabled:opacity-30"
+            className="w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10 transition-colors"
           >
             <ChevronLeft size={18} />
           </button>
           <button
             type="button"
-            onClick={() => goTo(Math.min(PROJECTS.length - 1, active + 1))}
-            disabled={active === PROJECTS.length - 1}
+            onClick={() => goTo(active + 1)}
             aria-label="Proyecto siguiente"
-            className="w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center disabled:opacity-30"
+            className="w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10 transition-colors"
           >
             <ChevronRight size={18} />
           </button>

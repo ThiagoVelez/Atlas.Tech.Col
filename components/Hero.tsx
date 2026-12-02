@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import PixelMascot from './PixelMascot';
+import ScrambleText from './ScrambleText';
 import { Zap, ArrowRight, X, Share2, ExternalLink } from 'lucide-react';
+
+const HERO_ANSWERS = [
+  'Desarrolladora de software a medida.',
+  'Startup tecnológico en crecimiento.',
+  'Casa de desarrollo de software vibecoding.',
+  'Implementación de uso de Inteligencia Artificial.',
+  'Arquitectura cloud y desarrollo seguro.',
+  'Tecnología para el avance desde el Valle del Cauca.',
+];
 
 const Hero: React.FC = () => {
   const [showSocialModal, setShowSocialModal] = useState(false);
@@ -19,10 +29,16 @@ const Hero: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Contenido textual izquierdo */}
             <div className="lg:col-span-7 flex flex-col items-start space-y-6 text-left">
-              {/* Badge superior de tecnología */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide shadow-sm">
-                <Zap className="w-4 h-4 text-brand-emerald fill-brand-emerald" />
-                <span>DESARROLLO DE SOFTWARE A MEDIDA</span>
+              {/* Pregunta fija y respuestas que rotan con efecto scramble */}
+              <div className="flex flex-col items-start gap-2.5 w-full max-w-xl">
+                <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide shadow-sm">
+                  <Zap className="w-4 h-4 text-brand-emerald fill-brand-emerald" aria-hidden="true" />
+                  <span>¿QUÉ ES ATLAS TECH COL?</span>
+                </p>
+                <p className="flex items-start gap-2 pl-1 text-base sm:text-lg font-display font-semibold text-slate-700 leading-snug">
+                  <span className="text-brand-emerald select-none" aria-hidden="true">›</span>
+                  <ScrambleText phrases={HERO_ANSWERS} />
+                </p>
               </div>
 
               {/* Titular principal con glow animado */}
