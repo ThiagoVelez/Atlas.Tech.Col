@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Picture from './Picture';
 import {
   ShieldCheck,
   FileText,
@@ -6,6 +7,14 @@ import {
   X,
   ExternalLink
 } from 'lucide-react';
+
+const FOOTER_SERVICES: [string, string][] = [
+  ['/servicios/paginas-web', 'Páginas Web & Software Web'],
+  ['/servicios/datos-etl', 'Análisis & ETL de Datos'],
+  ['/servicios/power-bi', 'Análisis y Dashboards con Power BI'],
+  ['/servicios/inteligencia-artificial', 'Inteligencia Artificial'],
+  ['/servicios/agrotech', 'Soluciones AgroTech'],
+];
 
 export const Footer: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -20,8 +29,9 @@ export const Footer: React.FC = () => {
           <div className="lg:col-span-2 space-y-5">
             <a className="flex items-center gap-3.5" href="/">
               <div className="w-12 h-12 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-2 shadow-sm">
-                <img
-                  src="/logo-simbolo.png?v=2"
+                <Picture
+                  src="/logo-simbolo.png"
+                  sizes="48px"
                   alt="Atlas Tech Col Logo"
                   className="w-full h-full object-contain"
                 />
@@ -31,7 +41,7 @@ export const Footer: React.FC = () => {
               </span>
             </a>
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed max-w-sm">
-              Innovación y desarrollo de software desde La Unión, Valle del Cauca, Colombia para el mundo. Liderando la ingeniería cloud y el desarrollo seguro a medida.
+              Innovación y desarrollo de software desde La Unión, Valle del Cauca, Colombia para el mundo. Liderando el desarrollo de software seguro a medida.
             </p>
 
             {/* Red Social Oficial: Únicamente Instagram */}
@@ -43,9 +53,10 @@ export const Footer: React.FC = () => {
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-brand-border hover:border-brand-emerald hover:text-brand-emerald text-xs font-bold text-slate-700 transition-colors shadow-sm"
                 href="https://www.instagram.com/atlas.tech.col/"
               >
-                <img
+                <Picture
                   src="/instagram-icon.png"
-                  alt="Instagram"
+                  sizes="16px"
+                  alt=""
                   className="w-4 h-4 object-contain"
                 />
                 <span>@atlas.tech.col</span>
@@ -91,6 +102,11 @@ export const Footer: React.FC = () => {
                   <span>Sede & Expansión</span>
                 </a>
               </li>
+              <li>
+                <a className="hover:text-brand-emeraldDark transition-colors" href="/blog">
+                  Blog
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -108,12 +124,13 @@ export const Footer: React.FC = () => {
                   <span>Catálogo de Servicios</span>
                 </a>
               </li>
-              <li><span>Páginas Web & Software Web</span></li>
-              <li><span>Desarrollo de Apps en Kotlin</span></li>
-              <li><span>Arquitectura Cloud & DevOps</span></li>
-              <li><span>Análisis & ETL de Datos</span></li>
-              <li><span>Análisis y Dashboards con Power BI</span></li>
-              <li><span>Soluciones AgroTech</span></li>
+              {FOOTER_SERVICES.map(([href, label]) => (
+                <li key={href}>
+                  <a className="hover:text-brand-emeraldDark transition-colors" href={href}>
+                    {label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -190,15 +207,15 @@ export const Footer: React.FC = () => {
             <div className="space-y-4 text-slate-600 leading-relaxed text-sm">
               <p>
                 Somos una organización de tecnología con sede en <strong className="text-slate-900">La Unión, Valle del Cauca</strong>, enfocada en{' '}
-                <strong className="text-slate-900">páginas web de alto impacto, desarrollo de aplicaciones móviles en Kotlin y manejo de software web</strong>.
+                <strong className="text-slate-900">páginas web de alto impacto, análisis de datos con Power BI y software web a medida</strong>.
               </p>
               <p>
                 Nuestra misión es democratizar el acceso a ingeniería digital avanzada, impulsando a las empresas a escalar mediante:
               </p>
               <ul className="list-disc pl-5 space-y-2 text-xs">
                 <li>Diseño y desarrollo de páginas web modernas y responsivas.</li>
-                <li>Desarrollo de aplicaciones móviles nativas y multiplataforma en Kotlin.</li>
-                <li>Manejo y despliegue de plataformas de software web e infraestructura cloud.</li>
+                <li>Análisis de datos y dashboards en Power BI.</li>
+                <li>Inteligencia artificial, automatización y soluciones AgroTech.</li>
               </ul>
               <div className="pt-4 border-t border-slate-100 flex justify-end">
                 <a
@@ -248,7 +265,11 @@ export const Footer: React.FC = () => {
               <p className="text-xs">
                 Solo recopilamos la información estrictamente necesaria enviada mediante nuestro formulario de contacto para canalizar solicitudes técnicas o comerciales.
               </p>
-              <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">2. Confidencialidad</h4>
+              <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">2. Medición de visitas</h4>
+              <p className="text-xs">
+                Contamos las visitas con Cloudflare Web Analytics, que no usa cookies ni guarda datos que te identifiquen: solo cifras agregadas como páginas vistas y país de origen.
+              </p>
+              <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">3. Confidencialidad</h4>
               <p className="text-xs">
                 Los datos suministrados nunca serán comercializados ni expuestos a terceros sin autorización previa y explícita. Para consultas escríbenos a <a href="mailto:atlastechcol@gmail.com" className="text-brand-emerald font-semibold">atlastechcol@gmail.com</a>.
               </p>

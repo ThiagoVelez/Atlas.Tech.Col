@@ -127,8 +127,6 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
   
   useEffect(() => {
     if (onModalStateChange) onModalStateChange(isOpen);
-    document.body.style.overflow = isOpen ? 'hidden' : 'unset';
-    return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen, onModalStateChange]);
 
   const getScope = (xVal?: number) => {
@@ -553,7 +551,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
           <button onClick={() => setShowInstructions(true)} className="w-9 h-9 sm:w-10 sm:h-10 bg-white/90 rounded-full flex items-center justify-center text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 shadow-md transition-all hover:scale-110" title="Guía de Uso">
             <HelpCircle size={18} />
           </button>
-          <button onClick={onClose} className="w-9 h-9 sm:w-10 sm:h-10 bg-white/90 rounded-full flex items-center justify-center text-gray-500 hover:text-rose-500 hover:bg-rose-50 shadow-md transition-all hover:scale-110" title="Cerrar">
+          <button data-tool-close onClick={onClose} className="w-9 h-9 sm:w-10 sm:h-10 bg-white/90 rounded-full flex items-center justify-center text-gray-500 hover:text-rose-500 hover:bg-rose-50 shadow-md transition-all hover:scale-110" title="Cerrar">
             <X size={18} />
           </button>
         </div>

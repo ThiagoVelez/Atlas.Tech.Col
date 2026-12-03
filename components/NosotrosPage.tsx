@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Picture from './Picture';
 import {
   ShieldCheck,
   Target,
@@ -39,8 +40,8 @@ export const NosotrosPage: React.FC = () => {
       image: '/la-union-aerea.webp',
       title: 'La Unión & Sede Central Valle',
       description: 'La Unión, Valle del Cauca, Colombia - Base de operaciones principal y núcleo de desarrollo de software.',
-      detailedInfo: 'La Unión representa la sede principal y el corazón de Atlas Tech Col. Desde aquí articulamos el desarrollo de software seguro a medida, arquitectura cloud, soluciones agroindustriales y automatización con impacto directo en el tejido empresarial del suroccidente colombiano y todo el país.',
-      points: ['Sede principal de operaciones', 'Ingeniería y arquitectura cloud', 'Desarrollo seguro a medida']
+      detailedInfo: 'La Unión representa la sede principal y el corazón de Atlas Tech Col. Desde aquí articulamos el desarrollo de software seguro a medida, análisis de datos, soluciones agroindustriales y automatización con impacto directo en el tejido empresarial del suroccidente colombiano y todo el país.',
+      points: ['Sede principal de operaciones', 'Ingeniería de software y datos', 'Desarrollo seguro a medida']
     },
     {
       id: 'cali',
@@ -131,7 +132,7 @@ export const NosotrosPage: React.FC = () => {
             <p className="text-base sm:text-lg text-slate-600 font-medium">
               Startup Tecnológico con sede en <span className="text-slate-900 font-bold">La Unión, Valle del Cauca</span>, enfocado en{' '}
               <span className="text-brand-emeraldDark font-bold">Páginas Web</span>,{' '}
-              <span className="text-brand-emeraldDark font-bold">Desarrollo de Apps en Kotlin</span> y{' '}
+              <span className="text-brand-emeraldDark font-bold">Análisis de Datos con Power BI</span> y{' '}
               <span className="text-brand-emeraldDark font-bold">Manejo de Software Web</span>
             </p>
           </div>
@@ -169,10 +170,10 @@ export const NosotrosPage: React.FC = () => {
             <div className="lg:col-span-5">
               <div className="rounded-3xl p-3.5 bg-white border border-brand-border relative overflow-hidden group shadow-card-soft hover:shadow-card-hover transition-all duration-300">
                 <div className="relative rounded-2xl overflow-hidden bg-slate-100 aspect-[4/3] flex items-center justify-center border border-slate-200">
-                  <img
+                  <Picture
                     alt="Vista aérea de La Unión, Valle del Cauca"
                     className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
-                    loading="lazy"
+                    sizes="(min-width: 1024px) 480px, 100vw"
                     src="/la-union-aerea.webp"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/10 to-transparent flex items-end p-6">
@@ -216,7 +217,7 @@ export const NosotrosPage: React.FC = () => {
                 </div>
                 <p className="text-slate-600 leading-relaxed text-base font-normal">
                   Impulsar la innovación tecnológica en Colombia mediante el desarrollo de{' '}
-                  <span className="text-emerald-700 font-semibold">páginas web modernas, aplicaciones móviles en Kotlin y plataformas de software web</span>,
+                  <span className="text-emerald-700 font-semibold">páginas web modernas, análisis de datos con Power BI y plataformas de software web</span>,
                   conectando soluciones digitales con necesidades reales de la industria y el comercio.
                 </p>
               </div>
@@ -236,7 +237,7 @@ export const NosotrosPage: React.FC = () => {
                 </div>
                 <p className="text-slate-600 leading-relaxed text-base font-normal">
                   Ser el referente líder en América Latina en{' '}
-                  <span className="text-teal-700 font-semibold">páginas web de alto impacto, desarrollo de apps en Kotlin y software web escalable</span>,
+                  <span className="text-teal-700 font-semibold">páginas web de alto impacto, inteligencia de datos y software web escalable</span>,
                   transformando ideas en productos de alto impacto sectorial y escala internacional.
                 </p>
               </div>
@@ -416,10 +417,10 @@ export const NosotrosPage: React.FC = () => {
           <div className="space-y-6">
             {/* Imagen Panorámica con Gradiente */}
             <div className="rounded-3xl overflow-hidden border border-brand-border bg-slate-900 shadow-card-soft relative max-h-[460px]">
-              <img
+              <Picture
                 alt={`Conectividad en ${activeCity.name} - Atlas Tech Col`}
                 className="w-full h-full object-cover object-[center_35%] min-h-[320px] max-h-[460px]"
-                loading="lazy"
+                sizes="(min-width: 1280px) 640px, (min-width: 1024px) 50vw, 100vw"
                 src={activeCity.image}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent"></div>

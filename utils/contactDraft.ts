@@ -5,7 +5,8 @@
  */
 const KEY = 'atlas:contact-draft';
 
-export type ContactDraft = { subject: string; message: string };
+/** notice: aviso que se muestra sobre el formulario (p. ej. "Tu resumen del cotizador ya está en el mensaje"). */
+export type ContactDraft = { subject: string; message: string; notice?: string };
 
 export const saveContactDraft = (draft: ContactDraft) => {
   try {
@@ -21,7 +22,12 @@ export const takeContactDraft = (): ContactDraft | null => {
     sessionStorage.removeItem(KEY);
     if (!raw) return null;
     const d = JSON.parse(raw);
-    return typeof d?.subject === 'string' && typeof d?.message === 'string' ? { subject: d.subject, message: d.message.slice(0, 2900) } : null;
+    if (typeof d?.subject !== 'string' || typeof d?.message !== 'string') return null;
+    return {
+      subject: d.subject.slice(0, 120),
+      message: d.message.slice(0, 2900),
+      notice: typeof d.notice === 'string' ? d.notice.slice(0, 200) : undefined,
+    };
   } catch {
     return null;
   }

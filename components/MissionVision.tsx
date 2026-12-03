@@ -28,7 +28,7 @@ const MissionVision: React.FC = () => {
                 <h3 className="text-2xl font-black text-gray-900">Nuestra Misión</h3>
               </div>
               <p className="text-gray-700 leading-relaxed text-lg">
-                Impulsar la innovación tecnológica en Colombia mediante el desarrollo de <span className="font-bold text-primary">páginas web modernas, aplicaciones móviles en Kotlin y plataformas de software web</span>, conectando soluciones inteligentes con necesidades reales.
+                Impulsar la innovación tecnológica en Colombia mediante el desarrollo de <span className="font-bold text-primary">páginas web modernas, análisis de datos con Power BI y plataformas de software web</span>, conectando soluciones inteligentes con necesidades reales.
               </p>
             </div>
           </div>
@@ -44,7 +44,7 @@ const MissionVision: React.FC = () => {
                 <h3 className="text-2xl font-black text-gray-900">Nuestra Visión</h3>
               </div>
               <p className="text-gray-700 leading-relaxed text-lg">
-                Ser el referente líder en América Latina en <span className="font-bold text-primary">soluciones de software web, aplicaciones móviles en Kotlin e infraestructuras cloud</span>, transformando ideas en productos de alto impacto.
+                Ser el referente líder en América Latina en <span className="font-bold text-primary">soluciones de software web, inteligencia de datos e inteligencia artificial</span>, transformando ideas en productos de alto impacto.
               </p>
             </div>
           </div>

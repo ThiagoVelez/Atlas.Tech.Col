@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useId } from 'react';
 import { X } from 'lucide-react';
 
 type IconType = React.ComponentType<{ className?: string; size?: number }>;
@@ -16,31 +16,12 @@ interface ToolModalProps {
 }
 
 /**
- * Ventana común de las herramientas rápidas: pantalla completa en celular, panel centrado
- * en computador, se cierra con Escape o con el botón, y bloquea el scroll de la página de fondo.
+ * Encabezado y cuerpo comunes de las herramientas rápidas. En Servicios se muestran dentro de
+ * una ventana de app (AppWindow), que pone la barra de título y el botón de cerrar.
  */
 export const ToolModal: React.FC<ToolModalProps> = ({ title, subtitle, icon: Icon, tone, onClose, children, width = 'sm:max-w-5xl' }) => {
   const titleId = useId();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
-  // Solo al abrir: enfocar, escuchar Escape y bloquear el scroll de fondo.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
-    };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = overflow;
-      previous?.focus?.();
-    };
-  }, []);
 
   return (
     <div
@@ -66,7 +47,7 @@ export const ToolModal: React.FC<ToolModalProps> = ({ title, subtitle, icon: Ico
             <p className="text-xs sm:text-sm text-slate-500 truncate">{subtitle}</p>
           </div>
           <button
-            ref={closeRef}
+            data-tool-close
             type="button"
             onClick={onClose}
             aria-label="Cerrar herramienta"

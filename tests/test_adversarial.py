@@ -142,6 +142,37 @@ def test_unauthorized_contact_messages():
         )
 
 
+def test_contact_messages_pagination(monkeypatch):
+    """La lista de mensajes se entrega por paginas y rechaza tamanos abusivos."""
+    reset_rate_limiter()
+    from backend.services.auth_service import _USERS_DB
+    from backend.services.contact_service import ContactService
+    admin_email = "admin_pagination@atlastechcol.com"
+    _USERS_DB[admin_email] = {
+        "id": "admin-pagination-id",
+        "email": admin_email,
+        "username": "admin_pagination",
+        "hashed_password": "dummy",
+        "role": "admin",
+        "is_active": True
+    }
+    fake = [{"ticket_id": f"T{i}", "created_at": f"2026-01-{i:02d}"} for i in range(1, 26)]
+    monkeypatch.setattr(ContactService, "list_messages", staticmethod(lambda: fake))
+    headers = {"Authorization": f"Bearer {create_access_token(subject=admin_email, role='admin')}"}
+
+    r = client.get("/api/v1/contact/messages?pagina=2&por_pagina=10", headers=headers)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] == 25 and body["paginas"] == 3 and body["pagina"] == 2
+    assert [m["ticket_id"] for m in body["mensajes"]] == [f"T{i}" for i in range(11, 21)]
+
+    r_last = client.get("/api/v1/contact/messages?pagina=9", headers=headers)
+    assert r_last.status_code == 200 and r_last.json()["mensajes"] == []
+
+    for query in ("por_pagina=1000", "por_pagina=0", "pagina=0", "pagina=abc"):
+        assert client.get(f"/api/v1/contact/messages?{query}", headers=headers).status_code in (400, 422)
+
+
 # -------------------------------------------------------------
 # 2. Pruebas de Inyeccion CRLF en Correo SMTP (CWE-93 / CWE-113)
 # -------------------------------------------------------------
@@ -583,7 +614,15 @@ def test_security_headers():
 def test_smtp_status_sanitization():
     print("\n--- Ejecutando: Auditoria de Fuga de Informacion en SMTP Status (CWE-209) ---")
     reset_rate_limiter()
+    # Sin token, el estado SMTP no debe responder (revela la cuenta e inicia sesión en el servidor de correo).
     r = client.get("/api/v1/contact/smtp-status")
+    registrar_resultado(
+        "SMTP Status restringido a administradores",
+        r.status_code == 401,
+        f"Sin token, /contact/smtp-status respondió HTTP {r.status_code} (se espera 401).",
+        cwe="CWE-200",
+        severidad="Media"
+    )
     if r.status_code == 200:
         data = r.json()
         error_msg = data.get("error", "")

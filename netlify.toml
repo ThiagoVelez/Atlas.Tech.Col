@@ -2,46 +2,11 @@
   command = "npm run build"
   publish = "dist"
 
-# Cabeceras de seguridad para todas las páginas.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    # Evita que otro sitio muestre esta página dentro de un iframe (clickjacking).
-    X-Frame-Options = "DENY"
-    # El navegador no adivina el tipo de archivo: un archivo se interpreta solo como lo que es.
-    X-Content-Type-Options = "nosniff"
-    # Al salir hacia otro sitio solo se comparte el dominio, no la ruta completa.
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    # El sitio no usa cámara, micrófono, ubicación ni pagos: se bloquean.
-    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+# Las cabeceras de seguridad (CSP, HSTS, etc.) y la caché se generan al compilar en dist/_headers
+# desde SECURITY_HEADERS en vite.config.ts, para que Netlify y `npm run preview` usen las mismas.
 
-# Las imágenes y los archivos generados por Vite (con hash en el nombre) se pueden guardar en caché mucho tiempo.
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
-
-# Aplicación de una sola página: cada página real carga index.html con estado 200.
-# Mantener esta lista igual a utils/routes.ts.
-[[redirects]]
-  from = "/servicios"
-  to = "/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/que-hacemos"
-  to = "/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/nosotros"
-  to = "/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/contacto"
-  to = "/index.html"
-  status = 200
+# Las páginas reales (con estado 200) se generan al compilar en dist/_redirects
+# a partir de utils/routes.ts; Netlify las aplica antes que las reglas de este archivo.
 
 # Cualquier otra dirección carga la app (que muestra la página 404) pero responde 404,
 # para que Google no la cuente como una página del sitio.

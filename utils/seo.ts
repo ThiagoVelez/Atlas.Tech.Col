@@ -1,11 +1,21 @@
 import { useEffect } from 'react';
+import { findService } from '../content/servicios';
+import { findPost } from '../content/blog';
 
 const SITE = 'Atlas Tech Col';
 
 const DEFAULT_DESCRIPTION =
   'Desarrollo de páginas web, aplicaciones de escritorio y software a medida desde La Unión, Valle del Cauca, Colombia.';
 
-const PAGE_META: Record<string, { title: string; description: string }> = {
+type PageMeta = {
+  title: string;
+  description: string;
+  jsonLd?: Record<string, unknown>;
+  /** Página sin contenido todavía: que Google no la muestre hasta que lo tenga. */
+  noIndex?: boolean;
+};
+
+const PAGE_META: Record<string, PageMeta> = {
   '/': {
     title: `${SITE} | Páginas web, apps y software a medida`,
     description: DEFAULT_DESCRIPTION,
@@ -13,7 +23,7 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
   '/servicios': {
     title: `Servicios | ${SITE}`,
     description:
-      'Herramientas gratis para probar en línea: generador de QR, calculadora de precios e IVA, compresor de imágenes, cotizaciones en PDF, AgroTech, ETL de datos y más.',
+      'Páginas web, dashboards en Power BI, datos, IA y AgroTech. Además, herramientas gratis para probar en línea: QR, precios e IVA, cotizaciones en PDF y más.',
   },
   '/que-hacemos': {
     title: `Qué hacemos | ${SITE}`,
@@ -28,15 +38,76 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
     title: `Contacto | ${SITE}`,
     description: 'Cuéntanos tu proyecto y te respondemos por correo. Páginas web, apps y software a medida.',
   },
+  '/noticias': {
+    title: `Noticias | ${SITE}`,
+    description: 'Muy pronto: novedades, lanzamientos y proyectos nuevos de Atlas Tech Col.',
+    noIndex: true,
+  },
+  '/descargas': {
+    title: `Descarga nuestras apps para PC | ${SITE}`,
+    description: 'Muy pronto: aplicaciones de escritorio de Atlas Tech Col para descargar e instalar en tu computador.',
+    noIndex: true,
+  },
+  '/blog': {
+    title: `Blog | ${SITE}`,
+    description: 'Guías prácticas sobre páginas web, datos, Power BI y tecnología para el campo, escritas para dueños de negocio.',
+  },
+};
+
+const NOT_FOUND: PageMeta = {
+  title: `Página no encontrada | ${SITE}`,
+  description: 'Esta dirección no existe en el sitio de Atlas Tech Col.',
+};
+
+const origin = () => window.location.origin;
+
+/** Título, descripción y datos estructurados de la ruta, o null si la ruta no existe. */
+const resolveMeta = (path: string): PageMeta | null => {
+  if (PAGE_META[path]) return PAGE_META[path];
+
+  const service = path.startsWith('/servicios/') ? findService(path.slice('/servicios/'.length)) : undefined;
+  if (service) {
+    return {
+      title: `${service.seoTitle} | ${SITE}`,
+      description: service.seoDescription,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'Service',
+        name: service.name,
+        description: service.seoDescription,
+        serviceType: service.name,
+        areaServed: { '@type': 'Country', name: 'Colombia' },
+        provider: { '@id': `${origin()}/#organizacion` },
+        url: `${origin()}${path}`,
+      },
+    };
+  }
+
+  const post = path.startsWith('/blog/') ? findPost(path.slice('/blog/'.length)) : undefined;
+  if (post) {
+    return {
+      title: `${post.title} | ${SITE}`,
+      description: post.description,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: post.title,
+        description: post.description,
+        datePublished: post.date,
+        inLanguage: 'es-CO',
+        author: { '@id': `${origin()}/#organizacion` },
+        publisher: { '@id': `${origin()}/#organizacion` },
+        mainEntityOfPage: `${origin()}${path}`,
+        image: `${origin()}/og-atlas.png`,
+      },
+    };
+  }
+
+  return null;
 };
 
 const setMeta = (selector: string, attr: string, value: string) => {
   document.head.querySelector(selector)?.setAttribute(attr, value);
-};
-
-const NOT_FOUND = {
-  title: `Página no encontrada | ${SITE}`,
-  description: 'Esta dirección no existe en el sitio de Atlas Tech Col.',
 };
 
 /** Pide a los buscadores que no indexen la página 404. */
@@ -54,14 +125,54 @@ const setNoIndex = (noIndex: boolean) => {
   }
 };
 
-/** Actualiza el título y la descripción de la pestaña según la página abierta. */
+/** Dirección canónica de la página (evita duplicados con ?parámetros o barra final). */
+const setCanonical = (url: string | null) => {
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!url) {
+    link?.remove();
+    return;
+  }
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'canonical';
+    document.head.appendChild(link);
+  }
+  link.href = url;
+};
+
+/**
+ * Datos estructurados propios de la página. Se escriben con textContent (sin interpretar HTML),
+ * así que el contenido no puede cerrar la etiqueta ni inyectar código.
+ */
+const setPageJsonLd = (data: Record<string, unknown> | undefined) => {
+  const id = 'page-jsonld';
+  let script = document.getElementById(id) as HTMLScriptElement | null;
+  if (!data) {
+    script?.remove();
+    return;
+  }
+  if (!script) {
+    script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = id;
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(data);
+};
+
+/** Actualiza título, descripción, URL canónica y datos estructurados según la página abierta. */
 export const usePageMeta = (path: string) => {
   useEffect(() => {
-    const meta = PAGE_META[path] ?? NOT_FOUND;
-    setNoIndex(!PAGE_META[path]);
+    const found = resolveMeta(path);
+    const meta = found ?? NOT_FOUND;
+    const url = found ? `${origin()}${path === '/' ? '/' : path}` : null;
+    setNoIndex(!found || Boolean(found.noIndex));
     document.title = meta.title;
     setMeta('meta[name="description"]', 'content', meta.description);
     setMeta('meta[property="og:title"]', 'content', meta.title);
     setMeta('meta[property="og:description"]', 'content', meta.description);
+    if (url) setMeta('meta[property="og:url"]', 'content', url);
+    setCanonical(url);
+    setPageJsonLd(found?.jsonLd);
   }, [path]);
 };

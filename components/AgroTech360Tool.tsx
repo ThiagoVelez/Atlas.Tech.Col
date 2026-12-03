@@ -1111,8 +1111,6 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
 
   React.useEffect(() => {
     if (onModalStateChange) onModalStateChange(isOpen);
-    document.body.style.overflow = isOpen ? 'hidden' : 'unset';
-    return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen, onModalStateChange]);
 
   if (!isOpen) return null;
@@ -1200,7 +1198,7 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
             <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 bg-gray-100 rounded-lg">
               <Menu size={20} />
             </button>
-            <button onClick={onClose} className="p-2 bg-rose-100 text-rose-600 rounded-lg">
+            <button data-tool-close onClick={onClose} className="p-2 bg-rose-100 text-rose-600 rounded-lg">
               <X size={20} />
             </button>
           </div>
@@ -1238,6 +1236,7 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
               <HelpCircle size={20} />
             </button>
             <button
+              data-tool-close
               onClick={onClose}
               className="w-10 h-10 bg-white border border-gray-200 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors shadow-sm"
             >

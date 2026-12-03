@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Picture from './Picture';
 import PixelMascot from './PixelMascot';
 import ScrambleText from './ScrambleText';
 import { Zap, ArrowRight, X, Share2, ExternalLink } from 'lucide-react';
@@ -8,7 +9,7 @@ const HERO_ANSWERS = [
   'Startup tecnológico en crecimiento.',
   'Casa de desarrollo de software vibecoding.',
   'Implementación de uso de Inteligencia Artificial.',
-  'Arquitectura cloud y desarrollo seguro.',
+  'Análisis de datos y dashboards en Power BI.',
   'Tecnología para el avance desde el Valle del Cauca.',
 ];
 
@@ -18,14 +19,14 @@ const Hero: React.FC = () => {
     <>
       <section
         id="inicio"
-        className="relative min-h-[calc(100vh-5rem)] flex items-center py-12 lg:py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50/50 light-tech-grid overflow-hidden"
+        className="relative isolate min-h-[calc(100vh-5rem)] flex items-center py-12 lg:py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50/50 light-tech-grid overflow-hidden"
       >
         {/* Luces animadas flotantes y orbes de gradiente tecnológico en fondo claro */}
         <div className="absolute -top-10 left-1/4 -translate-x-1/2 w-[520px] h-[520px] bg-emerald-200/40 rounded-full blur-[110px] pointer-events-none animate-glow-a"></div>
         <div className="absolute top-1/3 right-10 w-[480px] h-[480px] bg-cyan-200/40 rounded-full blur-[120px] pointer-events-none animate-glow-b"></div>
         <div className="absolute -bottom-10 left-1/3 w-[360px] h-[360px] bg-emerald-100/60 rounded-full blur-[90px] pointer-events-none"></div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Contenido textual izquierdo */}
             <div className="lg:col-span-7 flex flex-col items-start space-y-6 text-left">
@@ -60,7 +61,7 @@ const Hero: React.FC = () => {
 
               {/* Subtítulo descriptivo con sede en La Unión, Valle */}
               <p className="text-base sm:text-lg text-slate-600 max-w-xl font-normal leading-relaxed">
-                Impulsamos la innovación digital desde La Unión, Valle del Cauca y Colombia mediante ingeniería de software, arquitectura cloud y desarrollo seguro a medida.
+                Impulsamos la innovación digital desde La Unión, Valle del Cauca y Colombia mediante ingeniería de software, análisis de datos y desarrollo seguro a medida.
               </p>
 
               {/* Botones de acción principales */}
@@ -152,9 +153,10 @@ const Hero: React.FC = () => {
                 rel="noopener noreferrer"
                 className="flex items-center gap-4 p-4 rounded-2xl border border-brand-border hover:border-brand-emerald hover:bg-emerald-50/30 transition-all group shadow-sm"
               >
-                <img
+                <Picture
                   src="/instagram-icon.png"
-                  alt="Instagram"
+                  sizes="40px"
+                  alt=""
                   className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
                 />
                 <div className="flex-1">

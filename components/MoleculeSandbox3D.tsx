@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import ErrorBoundary from './ErrorBoundary';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Sphere, Html, Environment } from '@react-three/drei';
 import * as THREE from 'three';
@@ -222,7 +223,13 @@ export const MoleculeSandbox3D: React.FC<{ canAddAtoms?: boolean }> = ({ canAddA
       >
         <color attach="background" args={['#ffffff']} />
         <React.Suspense fallback={<Html center><div className="text-slate-500 font-bold whitespace-nowrap bg-white/90 border border-slate-200 px-4 py-2 rounded-xl backdrop-blur-md">Cargando entorno 3D...</div></Html>}>
-          <Environment preset="city" />
+          {/* La iluminación HDR carga aparte: las moléculas se ven de inmediato, y si el HDR
+              no descarga (sin internet), la escena sigue con sus luces propias. */}
+          <ErrorBoundary fallback={null}>
+            <React.Suspense fallback={null}>
+              <Environment preset="city" />
+            </React.Suspense>
+          </ErrorBoundary>
           <ambientLight intensity={0.5} />
           <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow />
           <pointLight position={[-10, -10, -10]} intensity={0.6} color="#a78bfa" />

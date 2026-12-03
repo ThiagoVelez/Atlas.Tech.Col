@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, ArrowRight } from 'lucide-react';
+import ScheduleCallButton from './ScheduleCallButton';
 
 export const CTA: React.FC = () => {
   return (
@@ -25,11 +26,11 @@ export const CTA: React.FC = () => {
 
         {/* Subtítulo */}
         <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed font-normal">
-          No somos solo desarrolladores, somos tus socios estratégicos en la era de la inteligencia digital y la arquitectura cloud.
+          No somos solo desarrolladores, somos tus socios estratégicos en la era de la inteligencia digital y los datos.
         </p>
 
         {/* Botón de Acción Principal hacia /contacto */}
-        <div className="pt-4 flex justify-center">
+        <div className="pt-4 flex flex-wrap justify-center gap-4">
           <a
             href="/contacto"
             className="inline-flex items-center justify-center px-10 py-4 rounded-2xl font-extrabold text-base bg-brand-emerald text-white hover:bg-emerald-600 shadow-glow-emerald hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 group"
@@ -37,6 +38,7 @@ export const CTA: React.FC = () => {
             <span>Empezar Ahora</span>
             <ArrowRight className="w-5 h-5 ml-2.5 transition-transform group-hover:translate-x-1" />
           </a>
+          <ScheduleCallButton className="inline-flex items-center justify-center px-8 py-4 rounded-2xl font-bold text-base bg-white border border-brand-border hover:border-brand-emerald text-slate-800 shadow-sm transition-all duration-300" />
         </div>
       </div>
     </section>

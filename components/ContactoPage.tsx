@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Mail,
   MapPin,
@@ -17,10 +17,23 @@ import {
 } from 'lucide-react';
 import Navbar from './Navbar';
 import { takeContactDraft } from '../utils/contactDraft';
+import { fetchOnce } from '../utils/http';
 
 /** Nombre del formulario registrado en Netlify Forms (debe coincidir con el formulario oculto de index.html). */
 const NETLIFY_FORM_NAME = 'contacto';
 const CONTACT_EMAIL = 'atlastechcol@gmail.com';
+
+/** Asuntos del formulario. Los botones del sitio solo pueden preseleccionar uno de esta lista. */
+const SUBJECT_OPTIONS = [
+  'Desarrollo de Páginas Web & Software Web',
+  'Manejo y Plataformas de Software Web',
+  'Soluciones Agropecuarias (AgroTech)',
+  'Analítica & Pipelines de Datos (ETL)',
+  'Análisis y Dashboards con Power BI',
+  'Inteligencia Artificial y Automatización',
+  'Agendar llamada gratuita (20 min)',
+  'Otra Consulta Empresarial',
+];
 
 /** En el computador de desarrollo se usa el backend de FastAPI; publicado, Netlify Forms recibe el mensaje. */
 const usesLocalBackend = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
@@ -39,7 +52,7 @@ const sendToNetlify = async (payload: ContactPayload, botField: string): Promise
     reference,
     ...payload,
   });
-  const response = await fetch('/', {
+  const response = await fetchOnce('/', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
@@ -52,7 +65,7 @@ const sendToNetlify = async (payload: ContactPayload, botField: string): Promise
 
 /** Envía el mensaje al backend local (FastAPI), que valida, guarda y despacha el correo por SMTP. */
 const sendToBackend = async (payload: ContactPayload): Promise<SendResult & { details?: string[] }> => {
-  const response = await fetch('/api/v1/contact', {
+  const response = await fetchOnce('/api/v1/contact', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -90,6 +103,9 @@ export const ContactoPage: React.FC = () => {
   } | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Candado síncrono: el estado de React tarda un render en aplicarse, así que un doble clic
+  // muy rápido podría enviar el mismo mensaje dos veces. La referencia se bloquea al instante.
+  const submitLock = useRef(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [ticketId, setTicketId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -97,14 +113,18 @@ export const ContactoPage: React.FC = () => {
   const [copiedTicket, setCopiedTicket] = useState(false);
   // Campo trampa para bots: las personas no lo ven ni lo llenan.
   const [botField, setBotField] = useState('');
-  const [fromQuote, setFromQuote] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
 
   // Si se llega desde el cotizador, el mensaje viene ya escrito.
   useEffect(() => {
     const draft = takeContactDraft();
     if (draft) {
-      setFormData((f) => ({ ...f, subject: draft.subject, message: draft.message }));
-      setFromQuote(true);
+      setFormData((f) => ({
+        ...f,
+        subject: SUBJECT_OPTIONS.includes(draft.subject) ? draft.subject : 'Otra Consulta Empresarial',
+        message: draft.message,
+      }));
+      setDraftNotice(draft.notice ?? 'Tu resumen del cotizador ya está en el mensaje. Agrega tu nombre y correo, y envíalo.');
       requestAnimationFrame(() => document.querySelector('#root form')?.scrollIntoView({ block: 'start' }));
     }
   }, []);
@@ -125,6 +145,8 @@ export const ContactoPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLock.current) return;
+    submitLock.current = true;
     setIsSubmitting(true);
     setErrorMessage(null);
     setErrorDetails([]);
@@ -161,6 +183,7 @@ export const ContactoPage: React.FC = () => {
           : err?.message || 'No pudimos enviar tu mensaje. Intenta de nuevo o escríbenos por correo.'
       );
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -407,9 +430,9 @@ export const ContactoPage: React.FC = () => {
                     <p className="text-sm text-slate-500">Completa el formulario y nos pondremos en contacto prontamente.</p>
                   </div>
 
-                  {fromQuote && (
+                  {draftNotice && (
                     <p role="status" className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-sm text-emerald-900">
-                      Tu resumen del cotizador ya está en el mensaje. Agrega tu nombre y correo, y envíalo.
+                      {draftNotice}
                     </p>
                   )}
 
@@ -447,6 +470,8 @@ export const ContactoPage: React.FC = () => {
                       <input
                         type="text"
                         required
+                        name="name"
+                        autoComplete="name"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="Ej: Laura Gómez"
@@ -461,6 +486,8 @@ export const ContactoPage: React.FC = () => {
                       <input
                         type="email"
                         required
+                        name="email"
+                        autoComplete="email"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="Ej: laura@empresa.com"
@@ -476,6 +503,8 @@ export const ContactoPage: React.FC = () => {
                       </label>
                       <input
                         type="tel"
+                        name="phone"
+                        autoComplete="tel"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder="Ej: +57 300 123 4567"
@@ -488,17 +517,14 @@ export const ContactoPage: React.FC = () => {
                         Área de Interés *
                       </label>
                       <select
+                        name="subject"
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                         className="w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900"
                       >
-                        <option value="Desarrollo de Páginas Web & Software Web">Desarrollo de Páginas Web & Software Web</option>
-                        <option value="Desarrollo de Apps Móviles en Kotlin">Desarrollo de Apps Móviles en Kotlin</option>
-                        <option value="Manejo y Plataformas de Software Web">Manejo y Plataformas de Software Web</option>
-                        <option value="Arquitectura Cloud & DevOps">Arquitectura Cloud & DevOps</option>
-                        <option value="Soluciones Agropecuarias (AgroTech)">Soluciones Agropecuarias (AgroTech)</option>
-                        <option value="Analítica & Pipelines de Datos (ETL)">Analítica & Pipelines de Datos (ETL)</option>
-                        <option value="Otra Consulta Empresarial">Otra Consulta Empresarial</option>
+                        {SUBJECT_OPTIONS.map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -510,6 +536,7 @@ export const ContactoPage: React.FC = () => {
                     <textarea
                       required
                       rows={5}
+                      name="message"
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder="Describe los objetivos de tu proyecto, plazo estimado o desafíos técnicos que requieres resolver..."
