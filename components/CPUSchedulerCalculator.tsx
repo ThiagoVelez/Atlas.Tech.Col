@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Calculator as IconCalculator, CircleHelp as IconCircleHelp, Download as IconDownload, Info as IconInfo, Lightbulb as IconLightbulb, Minus as IconMinus, Plus as IconPlus, Sigma as IconSigma, X as IconX } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import html2canvas from 'html2canvas';
 
@@ -43,14 +44,9 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
 
   const ganttChartRef = useRef<HTMLDivElement>(null);
 
-  // Block background scroll when modal is open
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
     onModalStateChange?.(true);
-    return () => {
-      document.body.style.overflow = 'unset';
-      onModalStateChange?.(false);
-    };
+    return () => onModalStateChange?.(false);
   }, []);
 
   // Notify parent when instructions modal state changes
@@ -567,13 +563,14 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
               className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary hover:bg-primary/90 flex items-center justify-center transition-colors flex-shrink-0"
               title="Instrucciones"
             >
-              <span className="material-icons text-black text-lg sm:text-xl">help_outline</span>
+              <IconCircleHelp className="text-black w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
             </button>
             <button
+              data-tool-close
               onClick={onClose}
               className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors flex-shrink-0"
             >
-              <span className="material-icons text-gray-700 text-lg sm:text-xl">close</span>
+              <IconX className="text-gray-700 w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -660,7 +657,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                       className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl transition-colors flex items-center gap-1"
                       title="Incrementar Quantum"
                     >
-                      <span className="material-icons text-lg">add</span>
+                      <IconPlus className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                     </button>
                     <button
                       onClick={() => {
@@ -670,7 +667,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                       className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                       title="Decrementar Quantum"
                     >
-                      <span className="material-icons text-lg">remove</span>
+                      <IconMinus className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -693,7 +690,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                     className="px-4 py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl transition-colors flex items-center gap-2 whitespace-nowrap"
                     title="Agregar Proceso"
                   >
-                    <span className="material-icons text-lg">add</span>
+                    <IconPlus className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">Agregar</span>
                   </button>
                   <button
@@ -706,7 +703,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                     className="px-4 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl transition-colors flex items-center gap-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Eliminar Proceso"
                   >
-                    <span className="material-icons text-lg">remove</span>
+                    <IconMinus className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">Eliminar</span>
                   </button>
                 </div>
@@ -795,7 +792,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                 onClick={exportToExcel}
                 className="flex-1 sm:flex-initial px-4 sm:px-6 py-3 sm:py-4 bg-green-500 text-white font-black text-base sm:text-lg rounded-xl hover:bg-green-600 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
               >
-                <span className="material-icons text-lg sm:text-xl">download</span>
+                <IconDownload className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Exportar (Excel + Imagen)</span>
                 <span className="sm:hidden">Exportar</span>
               </button>
@@ -888,7 +885,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                 {/* Formulas */}
                 <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-2xl border border-blue-200">
                   <h4 className="text-lg font-black text-gray-900 mb-4 flex items-center gap-2">
-                    <span className="material-icons text-blue-600">functions</span>
+                    <IconSigma className="w-6 h-6 text-blue-600 shrink-0" aria-hidden="true" />
                     Fórmulas de Cálculo
                   </h4>
                   <div className="space-y-3 text-sm">
@@ -910,7 +907,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                 {/* Summations */}
                 <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl border border-green-200">
                   <h4 className="text-lg font-black text-gray-900 mb-4 flex items-center gap-2">
-                    <span className="material-icons text-green-600">calculate</span>
+                    <IconCalculator className="w-6 h-6 text-green-600 shrink-0" aria-hidden="true" />
                     Sumatorias y Promedios
                   </h4>
                   <div className="space-y-3 text-sm">
@@ -989,7 +986,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                 onClick={() => setShowInstructions(false)}
                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors flex-shrink-0"
               >
-                <span className="material-icons text-gray-700 text-lg sm:text-xl">close</span>
+                <IconX className="text-gray-700 w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
               </button>
             </div>
 
@@ -997,7 +994,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
               {/* General Instructions */}
               <div className="bg-gradient-to-br from-primary/10 to-primary/5 p-5 rounded-2xl border border-primary/20">
                 <h4 className="text-lg font-black text-gray-900 mb-3 flex items-center gap-2">
-                  <span className="material-icons text-primary">info</span>
+                  <IconInfo className="w-6 h-6 text-primary shrink-0" aria-hidden="true" />
                   Instrucciones Generales
                 </h4>
                 <ul className="space-y-2 text-sm text-gray-700">
@@ -1125,7 +1122,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
               {/* Tips */}
               <div className="bg-gradient-to-br from-yellow-50 to-amber-50 p-5 rounded-2xl border border-yellow-200">
                 <h4 className="text-lg font-black text-gray-900 mb-3 flex items-center gap-2">
-                  <span className="material-icons text-yellow-600">lightbulb</span>
+                  <IconLightbulb className="w-6 h-6 text-yellow-600 shrink-0" aria-hidden="true" />
                   Consejos Útiles
                 </h4>
                 <ul className="space-y-2 text-sm text-gray-700">

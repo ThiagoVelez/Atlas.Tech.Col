@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Picture from './Picture';
 import PixelMascot from './PixelMascot';
 import ScrambleText from './ScrambleText';
 import { Zap, ArrowRight, X, Share2, ExternalLink } from 'lucide-react';
@@ -8,7 +9,7 @@ const HERO_ANSWERS = [
   'Startup tecnológico en crecimiento.',
   'Casa de desarrollo de software vibecoding.',
   'Implementación de uso de Inteligencia Artificial.',
-  'Arquitectura cloud y desarrollo seguro.',
+  'Análisis de datos y dashboards en Power BI.',
   'Tecnología para el avance desde el Valle del Cauca.',
 ];
 
@@ -18,46 +19,49 @@ const Hero: React.FC = () => {
     <>
       <section
         id="inicio"
-        className="relative min-h-[calc(100vh-5rem)] flex items-center py-12 lg:py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50/50 light-tech-grid overflow-hidden"
+        className="relative isolate min-h-[calc(100vh-5rem)] flex items-center py-12 lg:py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50/50 light-tech-grid overflow-hidden"
       >
         {/* Luces animadas flotantes y orbes de gradiente tecnológico en fondo claro */}
         <div className="absolute -top-10 left-1/4 -translate-x-1/2 w-[520px] h-[520px] bg-emerald-200/40 rounded-full blur-[110px] pointer-events-none animate-glow-a"></div>
         <div className="absolute top-1/3 right-10 w-[480px] h-[480px] bg-cyan-200/40 rounded-full blur-[120px] pointer-events-none animate-glow-b"></div>
         <div className="absolute -bottom-10 left-1/3 w-[360px] h-[360px] bg-emerald-100/60 rounded-full blur-[90px] pointer-events-none"></div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Contenido textual izquierdo */}
             <div className="lg:col-span-7 flex flex-col items-start space-y-6 text-left">
               {/* Pregunta fija y respuestas que rotan con efecto scramble */}
-              <div className="flex flex-col items-start gap-2.5 w-full max-w-xl">
-                <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide shadow-sm">
-                  <Zap className="w-4 h-4 text-brand-emerald fill-brand-emerald" aria-hidden="true" />
-                  <span>¿QUÉ ES ATLAS TECH COL?</span>
-                </p>
-                <p className="flex items-start gap-2 pl-1 text-base sm:text-lg font-display font-semibold text-slate-700 leading-snug">
+              <div className="relative flex flex-col items-start gap-4 w-full max-w-2xl">
+                <div className="absolute -inset-4 bg-gradient-to-r from-emerald-100/70 via-cyan-100/60 to-transparent blur-2xl rounded-3xl -z-10 animate-glow-a"></div>
+                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-[1.05] tracking-tight text-slate-900">
+                  <Zap
+                    className="inline-block align-baseline w-7 h-7 sm:w-10 sm:h-10 lg:w-12 lg:h-12 mr-2 -mb-0.5 text-brand-emerald fill-brand-emerald"
+                    aria-hidden="true"
+                  />
+                  ¿QUÉ ES <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
+                    ATLAS TECH COL
+                  </span>
+                  ?
+                </h1>
+                <p className="flex items-start gap-3 text-xl sm:text-2xl lg:text-3xl font-display font-semibold text-slate-700 leading-snug">
                   <span className="text-brand-emerald select-none" aria-hidden="true">›</span>
                   <ScrambleText phrases={HERO_ANSWERS} />
                 </p>
               </div>
 
-              {/* Titular principal con glow animado */}
-              <div className="relative">
-                <div className="absolute -inset-4 bg-gradient-to-r from-emerald-100/70 via-cyan-100/60 to-transparent blur-2xl rounded-3xl -z-10 animate-glow-a"></div>
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-[1.08] tracking-tight text-slate-900">
-                  SOLUCIONES <br />
-                  EN{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
-                    SOFTWARE
-                  </span>{' '}
-                  <br />
-                  <span className="text-slate-900">&amp; TECH</span>
-                </h1>
-              </div>
+              {/* Titular secundario */}
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display leading-[1.1] tracking-tight text-slate-900">
+                SOLUCIONES EN{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
+                  SOFTWARE
+                </span>{' '}
+                &amp; TECH
+              </h2>
 
               {/* Subtítulo descriptivo con sede en La Unión, Valle */}
               <p className="text-base sm:text-lg text-slate-600 max-w-xl font-normal leading-relaxed">
-                Impulsamos la innovación digital desde La Unión, Valle del Cauca y Colombia mediante ingeniería de software, arquitectura cloud y desarrollo seguro a medida.
+                Impulsamos la innovación digital desde La Unión, Valle del Cauca y Colombia mediante ingeniería de software, análisis de datos y desarrollo seguro a medida.
               </p>
 
               {/* Botones de acción principales */}
@@ -149,9 +153,10 @@ const Hero: React.FC = () => {
                 rel="noopener noreferrer"
                 className="flex items-center gap-4 p-4 rounded-2xl border border-brand-border hover:border-brand-emerald hover:bg-emerald-50/30 transition-all group shadow-sm"
               >
-                <img
+                <Picture
                   src="/instagram-icon.png"
-                  alt="Instagram"
+                  sizes="40px"
+                  alt=""
                   className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
                 />
                 <div className="flex-1">

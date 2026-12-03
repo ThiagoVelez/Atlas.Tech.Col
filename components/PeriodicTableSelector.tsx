@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
+import { normalizeText } from '../utils/text';
 import { Search, X, Star } from 'lucide-react';
 import { ELEMENTS_SORTED, COMMON_ELEMENTS, CATEGORY_COLORS, CATEGORY_NAMES, PERIODIC_TABLE_LAYOUT, ELEMENTS_BY_Z, ElementData, ElementCategory } from '../utils/elementDatabase';
 
@@ -17,15 +19,17 @@ export const PeriodicTableSelector: React.FC<PeriodicTableSelectorProps> = ({ on
   const [search, setSearch] = useState('');
   const [hovered, setHovered] = useState<ElementData | null>(null);
 
+  // Autocompletado con debounce y sin distinguir tildes ("carbon" encuentra "Carbón").
+  const debouncedSearch = useDebouncedValue(search, 200);
   const filtered = useMemo(() => {
-    if (!search.trim()) return null;
-    const q = search.toLowerCase();
+    const q = normalizeText(debouncedSearch);
+    if (!q) return null;
     return ELEMENTS_SORTED.filter(el =>
-      el.symbol.toLowerCase().startsWith(q) ||
-      el.name.toLowerCase().includes(q) ||
+      normalizeText(el.symbol).startsWith(q) ||
+      normalizeText(el.name).includes(q) ||
       el.Z.toString() === q
     ).slice(0, 20);
-  }, [search]);
+  }, [debouncedSearch]);
 
   const handleSelect = (symbol: string) => {
     onSelect(symbol);

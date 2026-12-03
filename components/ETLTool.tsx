@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { CircleHelp as IconCircleHelp } from 'lucide-react';
 import { X, Upload, Download, BarChart3, TrendingUp, Filter, Trash2, Edit, ArrowUpDown, Sparkles, Loader2 } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, ScatterChart, Scatter, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { DataRow, TransformationHistory, ChartConfig, ColumnStats } from '../types/etl';
@@ -108,17 +109,9 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
     }, 200);
   };
 
-  // Block body scroll when modal is open
   React.useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      onModalStateChange?.(true);
-    } else {
-      document.body.style.overflow = 'unset';
-      onModalStateChange?.(false);
-    }
+    onModalStateChange?.(isOpen);
     return () => {
-      document.body.style.overflow = 'unset';
       onModalStateChange?.(false);
     };
   }, [isOpen, onModalStateChange]);
@@ -263,9 +256,10 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
               className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary hover:bg-primary/90 flex items-center justify-center transition-colors flex-shrink-0"
               title="Instrucciones"
             >
-              <span className="material-icons text-black text-lg sm:text-xl">help_outline</span>
+              <IconCircleHelp className="text-black w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
             </button>
             <button
+              data-tool-close
               onClick={onClose}
               className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors flex-shrink-0"
             >

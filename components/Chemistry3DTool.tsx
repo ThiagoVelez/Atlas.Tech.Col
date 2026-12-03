@@ -158,8 +158,6 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
 
   useEffect(() => {
     if (onModalStateChange) onModalStateChange(isOpen);
-    document.body.style.overflow = isOpen ? 'hidden' : 'unset';
-    return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen, onModalStateChange]);
 
   useEffect(() => {
@@ -659,7 +657,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
           className="w-10 h-10 sm:w-11 sm:h-11 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 shadow-lg transition-all font-bold">
           ?
         </button>
-        <button onClick={onClose}
+        <button data-tool-close onClick={onClose}
           className="w-10 h-10 sm:w-11 sm:h-11 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 shadow-lg transition-all">
           <X size={20} />
         </button>

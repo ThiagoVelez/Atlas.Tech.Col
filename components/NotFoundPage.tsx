@@ -1,4 +1,5 @@
 import React from 'react';
+import Picture from './Picture';
 import { ArrowRight, Code, Home, Layers, Mail } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -18,11 +19,10 @@ export const NotFoundPage: React.FC<{ path: string }> = ({ path }) => (
     <main className="flex-grow">
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid md:grid-cols-[220px_1fr] gap-8 md:gap-12 items-center">
         <div className="relative w-40 sm:w-48 md:w-full mx-auto">
-          <img
+          <Picture
             src="/mascota-atlas.webp"
+            sizes="220px"
             alt=""
-            width={1008}
-            height={1048}
             className="w-full h-auto mix-blend-multiply mascot-bob"
           />
           <span

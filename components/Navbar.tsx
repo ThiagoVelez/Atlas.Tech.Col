@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Picture from './Picture';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { useCurrentPath } from '../utils/router';
 
@@ -7,6 +8,9 @@ const NAV_LINKS = [
   { name: 'Servicios', href: '/servicios' },
   { name: 'Qué hacemos', href: '/que-hacemos' },
   { name: 'Nosotros', href: '/nosotros' },
+  { name: 'Blog', href: '/blog' },
+  { name: 'Noticias', href: '/noticias' },
+  { name: 'Descarga nuestras apps para PC', href: '/descargas' },
 ];
 
 export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) => {
@@ -18,7 +22,8 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
     setIsMenuOpen(false);
   }, [currentPath]);
 
-  const isActive = (href: string) => currentPath === href;
+  // Una sección queda activa también en sus subpáginas (/servicios/power-bi, /blog/...).
+  const isActive = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
   const isContacto = currentPath === '/contacto';
 
   return (
@@ -31,19 +36,21 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
             className="flex items-center gap-2.5 sm:gap-3.5 group focus:outline-none min-w-0"
             href="/"
           >
-            <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-11 md:h-11 lg:w-14 lg:h-14 shrink-0 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-1.5 sm:p-2 md:p-1.5 lg:p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
-              <img
-                src="/logo-simbolo.png?v=2"
+            <div className="w-10 h-10 sm:w-14 sm:h-14 xl:w-12 xl:h-12 2xl:w-14 2xl:h-14 shrink-0 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-1.5 sm:p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
+              <Picture
+                src="/logo-simbolo.png"
+                sizes="56px"
+                priority
                 alt="Atlas Tech Col Logo"
                 className="w-full h-full object-contain"
               />
             </div>
-            <span className="font-display font-extrabold text-xl sm:text-3xl md:text-2xl lg:text-3xl text-slate-900 tracking-tight whitespace-nowrap">
+            <span className="font-display font-extrabold text-xl sm:text-3xl xl:text-2xl 2xl:text-3xl text-slate-900 tracking-tight whitespace-nowrap">
               Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
             </span>
           </a>
 
-          <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 tracking-wider">
+          <div className="hidden md:flex xl:hidden items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 tracking-wider">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-emerald opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-emerald"></span>
@@ -53,13 +60,13 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
         </div>
 
         {/* Menú de navegación principal */}
-        <nav className="hidden md:flex items-center gap-0.5 lg:gap-2 text-sm font-medium text-slate-600" aria-label="Principal">
+        <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 text-sm font-medium text-slate-600" aria-label="Principal">
           {NAV_LINKS.map((link) => (
             <a
               key={link.name}
               href={link.href}
               aria-current={isActive(link.href) ? 'page' : undefined}
-              className={`px-2.5 lg:px-3 py-2 rounded-xl font-semibold transition-colors whitespace-nowrap ${
+              className={`px-2.5 py-2 rounded-xl font-semibold transition-colors whitespace-nowrap ${
                 isActive(link.href)
                   ? 'text-brand-emeraldDark bg-emerald-50'
                   : 'hover:text-brand-emeraldDark hover:bg-slate-50'
@@ -71,7 +78,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
         </nav>
 
         {/* Botón de contacto */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden xl:flex items-center gap-3">
           <a
             href="/contacto"
             aria-current={isContacto ? 'page' : undefined}
@@ -83,7 +90,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
         </div>
 
         {/* Botón hamburguesa móvil */}
-        <div className="md:hidden flex items-center">
+        <div className="xl:hidden flex items-center">
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none transition-colors"
@@ -97,7 +104,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
 
       {/* Menú móvil desplegable */}
       {isMenuOpen && (
-        <nav className="md:hidden bg-white/98 backdrop-blur-xl border-b border-brand-border px-4 py-4 space-y-1.5 shadow-xl" aria-label="Principal móvil">
+        <nav className="xl:hidden bg-white/98 backdrop-blur-xl border-b border-brand-border px-4 py-4 space-y-1.5 shadow-xl" aria-label="Principal móvil">
           {NAV_LINKS.map((link) => (
             <a
               key={link.name}

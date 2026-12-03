@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Layers, Users, Mail, ArrowUpRight, ShieldCheck, Zap, Code } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -6,27 +6,115 @@ import CTA from './components/CTA';
 import TechEvents from './components/TechEvents';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
-import ServiciosPage from './components/ServiciosPage';
-import NosotrosPage from './components/NosotrosPage';
-import ContactoPage from './components/ContactoPage';
-import QueHacemosPage from './components/QueHacemosPage';
-import NotFoundPage from './components/NotFoundPage';
-import { INTERNAL_ROUTES, useCurrentPath, useInternalLinkInterceptor } from './utils/router';
+import ErrorBoundary from './components/ErrorBoundary';
+import { PageSkeleton } from './components/Skeletons';
+import { AgroTechBand, CaseStudies, LatestPosts, Packages, ServicesGrid } from './components/HomeSections';
+import { findService } from './content/servicios';
+import { findPost } from './content/blog';
+import { isInternalRoute, useCurrentPath, useInternalLinkInterceptor } from './utils/router';
 import { usePageMeta } from './utils/seo';
+
+/**
+ * Cada página se descarga solo cuando se abre (el inicio va incluido para que cargue al instante).
+ * Mientras llega su código se muestra un esqueleto, y al pasar el cursor por un enlace se
+ * descarga por adelantado para que el cambio de página se sienta inmediato.
+ */
+const loaders = {
+  servicios: () => import('./components/ServiciosPage'),
+  queHacemos: () => import('./components/QueHacemosPage'),
+  nosotros: () => import('./components/NosotrosPage'),
+  contacto: () => import('./components/ContactoPage'),
+  servicio: () => import('./components/ServiceDetailPage'),
+  blog: () => import('./components/BlogPages'),
+  proximamente: () => import('./components/ProximamentePage'),
+  noEncontrada: () => import('./components/NotFoundPage'),
+};
+
+const ServiciosPage = lazy(loaders.servicios);
+const QueHacemosPage = lazy(loaders.queHacemos);
+const NosotrosPage = lazy(loaders.nosotros);
+const ContactoPage = lazy(loaders.contacto);
+const ServiceDetailPage = lazy(loaders.servicio);
+const BlogIndexPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogIndexPage })));
+const BlogPostPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogPostPage })));
+const NoticiasPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.NoticiasPage })));
+const DescargasPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.DescargasPage })));
+const NotFoundPage = lazy(loaders.noEncontrada);
+
+/** Qué código descargar por adelantado para una ruta (null = inicio, ya incluido). */
+const loaderFor = (path: string) => {
+  if (path === '/servicios') return loaders.servicios;
+  if (path.startsWith('/servicios/')) return loaders.servicio;
+  if (path === '/que-hacemos') return loaders.queHacemos;
+  if (path === '/nosotros') return loaders.nosotros;
+  if (path === '/contacto') return loaders.contacto;
+  if (path === '/blog' || path.startsWith('/blog/')) return loaders.blog;
+  if (path === '/noticias' || path === '/descargas') return loaders.proximamente;
+  return null;
+};
+
+/** Precarga el código de la página al pasar el cursor o enfocar un enlace interno. */
+const usePrefetchOnIntent = () => {
+  useEffect(() => {
+    const done = new Set<string>();
+    const onIntent = (event: Event) => {
+      const anchor = (event.target as HTMLElement | null)?.closest?.('a');
+      const href = anchor?.getAttribute('href');
+      if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+      const path = new URL(href, window.location.origin).pathname.replace(/\/+$/, '') || '/';
+      if (done.has(path)) return;
+      done.add(path);
+      loaderFor(path)?.().catch(() => done.delete(path));
+    };
+    document.addEventListener('pointerover', onIntent, { passive: true });
+    document.addEventListener('focusin', onIntent);
+    document.addEventListener('touchstart', onIntent, { passive: true });
+    return () => {
+      document.removeEventListener('pointerover', onIntent);
+      document.removeEventListener('focusin', onIntent);
+      document.removeEventListener('touchstart', onIntent);
+    };
+  }, []);
+};
+
+/** Elige la página según la ruta (misma pestaña, con historial del navegador). */
+const renderPage = (path: string): React.ReactElement => {
+  if (path === '/servicios') return <ServiciosPage />;
+  if (path === '/que-hacemos') return <QueHacemosPage />;
+  if (path === '/nosotros') return <NosotrosPage />;
+  if (path === '/contacto') return <ContactoPage />;
+  if (path === '/blog') return <BlogIndexPage />;
+  if (path === '/noticias') return <NoticiasPage />;
+  if (path === '/descargas') return <DescargasPage />;
+  if (path.startsWith('/servicios/')) {
+    const service = findService(path.slice('/servicios/'.length));
+    if (service) return <ServiceDetailPage service={service} />;
+  }
+  if (path.startsWith('/blog/')) {
+    const post = findPost(path.slice('/blog/'.length));
+    if (post) return <BlogPostPage post={post} />;
+  }
+  if (path !== '/' || !isInternalRoute(path)) return <NotFoundPage path={path} />;
+  return <HomePage />;
+};
 
 const App: React.FC = () => {
   const currentPath = useCurrentPath();
-  const [hasActiveModal] = useState(false);
   useInternalLinkInterceptor();
-
+  usePrefetchOnIntent();
   usePageMeta(currentPath);
 
-  // Enrutamiento a páginas dedicadas (misma pestaña, con historial del navegador)
-  if (currentPath === '/servicios') return <ServiciosPage />;
-  if (currentPath === '/que-hacemos') return <QueHacemosPage />;
-  if (currentPath === '/nosotros') return <NosotrosPage />;
-  if (currentPath === '/contacto') return <ContactoPage />;
-  if (!(INTERNAL_ROUTES as readonly string[]).includes(currentPath)) return <NotFoundPage path={currentPath} />;
+  return (
+    <>
+      <ErrorBoundary key={currentPath} label="No pudimos cargar esta página">
+        <Suspense fallback={<PageSkeleton />}>{renderPage(currentPath)}</Suspense>
+      </ErrorBoundary>
+    </>
+  );
+};
+
+const HomePage: React.FC = () => {
+  const [hasActiveModal] = useState(false);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-700 relative overflow-x-clip font-sans">
@@ -36,6 +124,11 @@ const App: React.FC = () => {
         <section id="inicio">
           <Hero />
         </section>
+
+        <ServicesGrid />
+        <CaseStudies />
+        <Packages />
+        <AgroTechBand />
 
         {/* Secciones de Acceso Rápido a Portales Dedicados con estilo Stitch */}
         <section className="py-16 md:py-24 bg-slate-50/70 border-y border-brand-border light-dot-grid relative">
@@ -159,6 +252,8 @@ const App: React.FC = () => {
 
         {/* Sección Call to Action de Stitch */}
         <CTA />
+
+        <LatestPosts />
 
         {/* Sección Eventos Tecnológicos */}
         <section id="eventos">

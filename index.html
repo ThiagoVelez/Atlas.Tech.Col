@@ -18,216 +18,52 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Atlas Tech Col: páginas web, apps y software a medida" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Datos estructurados: le dicen a Google qué es el negocio y dónde está (búsquedas locales). -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "ProfessionalService",
+            "@id": "%SITE_URL%/#organizacion",
+            "name": "Atlas Tech Col",
+            "description": "Desarrollo de páginas web, dashboards en Power BI, análisis de datos, inteligencia artificial y software AgroTech a medida.",
+            "url": "%SITE_URL%/",
+            "logo": "%SITE_URL%/logo-simbolo.png",
+            "image": "%SITE_URL%/og-atlas.png",
+            "email": "atlastechcol@gmail.com",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "La Unión",
+              "addressRegion": "Valle del Cauca",
+              "addressCountry": "CO"
+            },
+            "areaServed": [
+              { "@type": "AdministrativeArea", "name": "Valle del Cauca" },
+              { "@type": "Country", "name": "Colombia" }
+            ],
+            "knowsAbout": ["Desarrollo web", "Power BI", "Análisis de datos", "ETL", "Inteligencia artificial", "AgroTech"],
+            "sameAs": ["https://www.instagram.com/atlas.tech.col/"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "%SITE_URL%/#sitio",
+            "url": "%SITE_URL%/",
+            "name": "Atlas Tech Col",
+            "inLanguage": "es-CO",
+            "publisher": { "@id": "%SITE_URL%/#organizacion" }
+          }
+        ]
+      }
+    </script>
     <link rel="apple-touch-icon" href="/logo-simbolo.png?v=2" />
     <link rel="icon" type="image/png" href="/logo-simbolo.png?v=2" />
-    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Silkscreen:wght@400;700&display=swap"
       rel="stylesheet"
     />
-    <link
-      href="https://fonts.googleapis.com/icon?family=Material+Icons"
-      rel="stylesheet"
-    />
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              primary: "#00d26a",
-              brand: {
-                emerald: '#00d26a',
-                emeraldDark: '#059669',
-                emeraldLight: '#ecfdf5',
-                dark: '#0f172a',
-                heading: '#090d16',
-                body: '#475569',
-                muted: '#64748b',
-                surface: '#ffffff',
-                surfaceSubtle: '#f8fafc',
-                border: '#e2e8f0',
-                borderFocus: '#cbd5e1'
-              },
-              "background-light": "#FFFFFF",
-              "surface-light": "#F9FAFB",
-              "secondary-text": "#475569",
-            },
-            fontFamily: {
-              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-              display: ['"Space Grotesk"', 'sans-serif'],
-              pixel: ['"Silkscreen"', 'monospace'],
-            },
-            boxShadow: {
-              'glow-emerald': '0 10px 30px -5px rgba(0, 210, 106, 0.3)',
-              'card-soft': '0 4px 25px -2px rgba(15, 23, 42, 0.05), 0 2px 10px -2px rgba(15, 23, 42, 0.03)',
-              'card-hover': '0 20px 35px -5px rgba(15, 23, 42, 0.09), 0 8px 16px -4px rgba(0, 210, 106, 0.08)'
-            },
-            animation: {
-              'glow-a': 'pulseGlowA 9s ease-in-out infinite',
-              'glow-b': 'pulseGlowB 11s ease-in-out infinite',
-              'float': 'floatParticle 6s ease-in-out infinite',
-              liquid: "liquid 20s linear infinite",
-              "fade-in-up": "fadeInUp 0.8s ease-out forwards",
-              "pulse-slow": "pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-            },
-            keyframes: {
-              gridDrift: {
-                "0%": { backgroundPosition: "0 0" },
-                "100%": { backgroundPosition: "80px 80px" },
-              },
-              pulseGlowA: {
-                "0%, 100%": {
-                  transform: "scale(1) translate(0px, 0px)",
-                  opacity: "0.45",
-                },
-                "50%": {
-                  transform: "scale(1.15) translate(25px, -20px)",
-                  opacity: "0.7",
-                },
-              },
-              pulseGlowB: {
-                "0%, 100%": {
-                  transform: "scale(1) translate(0px, 0px)",
-                  opacity: "0.35",
-                },
-                "50%": {
-                  transform: "scale(1.22) translate(-25px, 20px)",
-                  opacity: "0.65",
-                },
-              },
-              floatParticle: {
-                "0%, 100%": { transform: "translateY(0px) rotate(0deg)" },
-                "50%": { transform: "translateY(-16px) rotate(6deg)" },
-              },
-              liquid: {
-                "0%, 100%": {
-                  "border-radius": "60% 40% 30% 70% / 60% 30% 70% 40%",
-                  transform: "translate(0, 0) rotate(0deg) scale(1)",
-                },
-                "33%": {
-                  "border-radius": "30% 60% 70% 40% / 50% 60% 30% 60%",
-                  transform: "translate(5vw, -5vh) rotate(120deg) scale(1.1)",
-                },
-                "66%": {
-                  "border-radius": "50% 40% 30% 20% / 40% 30% 50% 60%",
-                  transform: "translate(-5vw, 5vh) rotate(240deg) scale(0.9)",
-                },
-              },
-              fadeInUp: {
-                "0%": { opacity: "0", transform: "translateY(30px)" },
-                "100%": { opacity: "1", transform: "translateY(0)" },
-              },
-            },
-          },
-        },
-      };
-    </script>
-    <style>
-      body {
-        background-color: #ffffff;
-        color: #475569;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        overflow-x: clip;
-      }
-
-      /* Cuadrícula digital interactiva en modo claro con gradiente sutil */
-      .light-tech-grid {
-        background-size: 40px 40px;
-        background-image: 
-          linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
-        animation: gridDrift 45s linear infinite;
-      }
-
-      .light-dot-grid {
-        background-size: 28px 28px;
-        background-image: radial-gradient(circle, rgba(0, 210, 106, 0.16) 1.5px, transparent 1.5px);
-      }
-
-      @keyframes gridDrift {
-        0% { background-position: 0 0; }
-        100% { background-position: 80px 80px; }
-      }
-
-      @keyframes pulseGlowA {
-        0%, 100% {
-          transform: scale(1) translate(0px, 0px);
-          opacity: 0.45;
-        }
-        50% {
-          transform: scale(1.15) translate(25px, -20px);
-          opacity: 0.7;
-        }
-      }
-
-      @keyframes pulseGlowB {
-        0%, 100% {
-          transform: scale(1) translate(0px, 0px);
-          opacity: 0.35;
-        }
-        50% {
-          transform: scale(1.22) translate(-25px, 20px);
-          opacity: 0.65;
-        }
-      }
-
-      @keyframes floatParticle {
-        0%, 100% { transform: translateY(0px) rotate(0deg); }
-        50% { transform: translateY(-16px) rotate(6deg); }
-      }
-
-      .animate-glow-a {
-        animation: pulseGlowA 9s ease-in-out infinite;
-      }
-
-      .animate-glow-b {
-        animation: pulseGlowB 11s ease-in-out infinite;
-      }
-
-      .animate-float {
-        animation: floatParticle 6s ease-in-out infinite;
-      }
-
-      .neon-glow {
-        box-shadow: 0 4px 14px 0 rgba(0, 210, 106, 0.3);
-        transition: all 0.3s ease;
-      }
-      .neon-glow:hover {
-        box-shadow: 0 6px 20px rgba(0, 210, 106, 0.4);
-        transform: translateY(-2px);
-      }
-      .animated-blob {
-        filter: blur(100px);
-        will-change: transform;
-        pointer-events: none;
-        transform: translateZ(0);
-      }
-      @media (max-width: 768px) {
-        .animated-blob {
-          filter: blur(50px);
-          animation: none !important;
-        }
-      }
-      ::-webkit-scrollbar {
-        width: 8px;
-        height: 6px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #f1f1f1;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #00d26a;
-        border-radius: 4px;
-      }
-      section {
-        scroll-margin-top: 80px;
-        position: relative;
-      }
-    </style>
-    <link rel="stylesheet" href="/index.css" />
   </head>
   <body class="bg-white text-slate-700 antialiased selection:bg-brand-emerald/20 selection:text-brand-dark overflow-x-clip">
     <div id="root"></div>

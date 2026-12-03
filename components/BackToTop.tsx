@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { ChevronUp as IconChevronUp } from 'lucide-react';
 
 const BackToTop: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) => {
   const [isVisible, setIsVisible] = useState(false);
@@ -13,7 +14,7 @@ const BackToTop: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false 
       }
     };
 
-    window.addEventListener('scroll', toggleVisibility);
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
@@ -27,11 +28,13 @@ const BackToTop: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false 
   return (
     <button
       onClick={scrollToTop}
+      aria-label="Volver arriba"
+      tabIndex={isVisible ? 0 : -1}
       className={`fixed bottom-20 sm:bottom-28 right-4 sm:right-6 w-14 h-14 sm:w-12 sm:h-12 bg-gray-900 text-white rounded-full shadow-lg z-40 flex items-center justify-center transition-all duration-300 transform ${
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
       } ${hideOnMobile ? 'hidden' : ''} hover:scale-110 active:scale-95`}
     >
-      <span className="material-icons text-2xl sm:text-xl">expand_less</span>
+      <IconChevronUp className="w-6 h-6 sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
     </button>
   );
 };

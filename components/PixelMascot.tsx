@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Picture from './Picture';
 
 const MESSAGES = [
   '¡HOLA! BIENVENIDO A ATLAS TECH COL',
@@ -55,13 +56,12 @@ export const PixelMascot: React.FC = () => {
 
       {/* Mascota */}
       <div className="relative px-6 sm:px-10">
-        <img
+        <Picture
           src="/mascota-atlas.webp"
+          sizes="(min-width: 1024px) 400px, (min-width: 640px) 360px, 80vw"
+          priority
           alt="Mascota de Atlas Tech Col: un robot que sostiene un portátil y levanta el pulgar"
-          width={1008}
-          height={1048}
           className="relative w-full h-auto mascot-bob mix-blend-multiply"
-          fetchPriority="high"
         />
 
         {/* Etiquetas pixeladas flotantes */}

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy, useMemo } from 'react';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
+import { normalizeText } from '../utils/text';
 import {
   Search,
   Cpu,
@@ -7,11 +9,10 @@ import {
   Briefcase,
   Atom,
   Calculator,
-  ExternalLink,
+  AppWindow as AppWindowIcon,
   ShieldCheck,
   Layers,
   CheckCircle2,
-  Loader2,
   QrCode,
   Percent,
   ImageDown,
@@ -19,6 +20,9 @@ import {
   FileText
 } from 'lucide-react';
 import Navbar from './Navbar';
+import { Packages, ServicesGrid } from './HomeSections';
+import ErrorBoundary from './ErrorBoundary';
+import AppWindow, { AppBootScreen } from './AppWindow';
 
 // Lazy loading de las herramientas interactivas
 const CPUSchedulerCalculator = lazy(() => import('./CPUSchedulerCalculator'));
@@ -218,18 +222,22 @@ export const ServiciosPage: React.FC = () => {
     }
   };
 
+  const activeService = activeTool ? SERVICES_DATA.find((service) => service.action === activeTool) : undefined;
+
+  // El filtro espera a que el usuario deje de escribir (debounce) y no distingue tildes.
+  const debouncedQuery = useDebouncedValue(searchQuery, 250);
   const filteredServices = useMemo(() => {
+    const q = normalizeText(debouncedQuery);
     return SERVICES_DATA.filter(service => {
       const matchesCategory = selectedCategory === 'todos' || service.category === selectedCategory;
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch = !q || 
-        service.title.toLowerCase().includes(q) || 
-        service.description.toLowerCase().includes(q) || 
-        service.categoryLabel.toLowerCase().includes(q) ||
-        service.features.some(f => f.toLowerCase().includes(q));
+      const matchesSearch = !q ||
+        normalizeText(service.title).includes(q) ||
+        normalizeText(service.description).includes(q) ||
+        normalizeText(service.categoryLabel).includes(q) ||
+        service.features.some(f => normalizeText(f).includes(q));
       return matchesCategory && matchesSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, debouncedQuery]);
 
   const categories = [
     { id: 'todos', label: 'Todos los Servicios' },
@@ -302,6 +310,33 @@ export const ServiciosPage: React.FC = () => {
 
       {/* Grid de Servicios y Aplicaciones con estilo Stitch */}
       <main className="flex-grow py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        {/* App abierta: ventana estilo escritorio dentro de la misma página */}
+        {activeService && (
+          <AppWindow
+            key={activeService.action}
+            title={activeService.title}
+            icon={activeService.icon}
+            tone={activeService.color}
+            onClose={handleCloseTool}
+          >
+            <ErrorBoundary key={activeService.action} label="No pudimos abrir esta aplicación" onClose={handleCloseTool}>
+              <Suspense fallback={<AppBootScreen title={activeService.title} icon={activeService.icon} tone={activeService.color} />}>
+          {activeTool === 'agrotech' && <AgroTech360Tool isOpen onClose={handleCloseTool} />}
+          {activeTool === 'calculator' && <CPUSchedulerCalculator onClose={handleCloseTool} />}
+          {activeTool === 'etl' && <ETLTool isOpen onClose={handleCloseTool} />}
+          {activeTool === 'admin' && <AdminEmpresasTool isOpen onClose={handleCloseTool} />}
+          {activeTool === 'scientific' && <ScientificCalculatorTool isOpen onClose={handleCloseTool} />}
+          {activeTool === 'chemistry' && <Chemistry3DTool isOpen onClose={handleCloseTool} />}
+          {activeTool === 'qr' && <QRGeneratorTool onClose={handleCloseTool} />}
+          {activeTool === 'precios' && <PriceCalculatorTool onClose={handleCloseTool} />}
+          {activeTool === 'webp' && <ImageCompressorTool onClose={handleCloseTool} />}
+          {activeTool === 'cotizador' && <ProjectQuoteTool onClose={handleCloseTool} />}
+          {activeTool === 'cotizacion' && <QuotePdfTool onClose={handleCloseTool} />}
+              </Suspense>
+            </ErrorBoundary>
+          </AppWindow>
+        )}
+
         <div className="flex items-center justify-between mb-8">
           <p className="text-xs sm:text-sm font-semibold text-slate-500">
             Mostrando <span className="font-bold text-slate-900">{filteredServices.length}</span> de {SERVICES_DATA.length} servicios disponibles
@@ -337,7 +372,7 @@ export const ServiciosPage: React.FC = () => {
               return (
                 <div
                   key={service.id}
-                  className="bg-white rounded-3xl border border-brand-border hover:border-brand-emerald p-6 sm:p-8 flex flex-col justify-between shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 relative overflow-hidden group"
+                  className={`bg-white rounded-3xl border ${activeTool === service.action ? 'border-brand-emerald ring-2 ring-brand-emerald/25' : 'border-brand-border'} hover:border-brand-emerald p-6 sm:p-8 flex flex-col justify-between shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 relative overflow-hidden group`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-4 mb-5">
@@ -373,11 +408,11 @@ export const ServiciosPage: React.FC = () => {
                   </div>
 
                   <button
-                    onClick={() => handleOpenTool(service.action)}
+                    onClick={() => (activeTool === service.action ? document.querySelector<HTMLElement>('.app-window')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : handleOpenTool(service.action))}
                     className="w-full py-3.5 px-4 bg-brand-emerald text-white hover:bg-emerald-600 font-bold text-sm rounded-xl shadow-glow-emerald hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 group-hover:translate-y-[-1px]"
                   >
-                    <span>Abrir Herramienta</span>
-                    <ExternalLink size={16} />
+                    <span>{activeTool === service.action ? 'Ir a la ventana' : 'Abrir app'}</span>
+                    <AppWindowIcon size={16} />
                   </button>
                 </div>
               );
@@ -385,6 +420,12 @@ export const ServiciosPage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Servicios profesionales (cada uno con su página) y paquetes de referencia */}
+      <div className="border-t border-brand-border">
+        <ServicesGrid />
+      </div>
+      <Packages />
 
       {/* Footer de la Página de Servicios con estilo Stitch */}
       <footer className="bg-white border-t border-brand-border py-10 mt-auto">
@@ -408,27 +449,6 @@ export const ServiciosPage: React.FC = () => {
         </div>
       </footer>
 
-      {/* Modales Interactivos en Suspense */}
-      <Suspense fallback={
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 shadow-2xl border border-brand-border">
-            <Loader2 className="animate-spin text-brand-emerald w-10 h-10" />
-            <p className="text-slate-600 font-semibold font-sans text-sm">Cargando herramienta...</p>
-          </div>
-        </div>
-      }>
-        {activeTool === 'agrotech' && <AgroTech360Tool isOpen onClose={handleCloseTool} />}
-        {activeTool === 'calculator' && <CPUSchedulerCalculator onClose={handleCloseTool} />}
-        {activeTool === 'etl' && <ETLTool isOpen onClose={handleCloseTool} />}
-        {activeTool === 'admin' && <AdminEmpresasTool isOpen onClose={handleCloseTool} />}
-        {activeTool === 'scientific' && <ScientificCalculatorTool isOpen onClose={handleCloseTool} />}
-        {activeTool === 'chemistry' && <Chemistry3DTool isOpen onClose={handleCloseTool} />}
-        {activeTool === 'qr' && <QRGeneratorTool onClose={handleCloseTool} />}
-        {activeTool === 'precios' && <PriceCalculatorTool onClose={handleCloseTool} />}
-        {activeTool === 'webp' && <ImageCompressorTool onClose={handleCloseTool} />}
-        {activeTool === 'cotizador' && <ProjectQuoteTool onClose={handleCloseTool} />}
-        {activeTool === 'cotizacion' && <QuotePdfTool onClose={handleCloseTool} />}
-      </Suspense>
     </div>
   );
 };

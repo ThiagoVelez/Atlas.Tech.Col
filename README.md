@@ -56,8 +56,8 @@ Plataforma empresarial de ingeniería de software, arquitectura cloud y solucion
 | `POST` | `/api/v1/auth/login` | Inicio de sesión seguro y generación de token JWT | Público (Rate limited) |
 | `GET` | `/api/v1/auth/me` | Consulta de perfil del usuario en sesión | Requiere Bearer Token |
 | `POST` | `/api/v1/contact` | Envío, sanitización, persistencia atómica en disco y despacho de mensajes | Público (Rate limited) |
-| `GET` | `/api/v1/contact/messages` | Consulta de mensajes registrados para auditoría interna | Requiere Rol Administrador (RBAC) |
-| `GET` | `/api/v1/contact/smtp-status` | Verificación higienizada de conectividad y estado del despacho SMTP | Público / Auditoría |
+| `GET` | `/api/v1/contact/messages?pagina=1&por_pagina=20` | Consulta paginada de mensajes (máx. 100 por página) para auditoría interna | Requiere Rol Administrador (RBAC) |
+| `GET` | `/api/v1/contact/smtp-status` | Verificación higienizada de conectividad y estado del despacho SMTP | Requiere Rol Administrador (RBAC) |
 | `GET` | `/docs` | Documentación interactiva Swagger / OpenAPI | Desarrollador |
 
 ---

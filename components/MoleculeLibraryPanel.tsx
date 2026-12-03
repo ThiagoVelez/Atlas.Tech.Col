@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
+import { normalizeText } from '../utils/text';
 import { Search, ChevronRight } from 'lucide-react';
 import { MOLECULE_PRESETS, PRESET_CATEGORIES, PresetCategory, MoleculePreset, instantiatePreset } from '../utils/moleculePresets';
 import { useMoleculeStore } from '../store/moleculeStore';
@@ -23,15 +25,20 @@ export const MoleculeLibraryPanel: React.FC = () => {
   const [search, setSearch] = useState('');
   const [loaded, setLoaded] = useState<string | null>(null);
 
-  const filtered = MOLECULE_PRESETS.filter(p => {
-    const matchCat = !search && p.category === activeCategory;
-    const matchSearch = search && (
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.formula.toLowerCase().includes(search.toLowerCase()) ||
-      p.id.toLowerCase().includes(search.toLowerCase())
-    );
-    return matchCat || matchSearch;
-  });
+  // Búsqueda con debounce: el campo responde al instante y la lista se filtra al dejar de escribir.
+  const debouncedSearch = useDebouncedValue(search, 200);
+  const filtered = useMemo(() => {
+    const q = normalizeText(debouncedSearch);
+    return MOLECULE_PRESETS.filter(p => {
+      const matchCat = !q && p.category === activeCategory;
+      const matchSearch = !!q && (
+        normalizeText(p.name).includes(q) ||
+        normalizeText(p.formula).includes(q) ||
+        normalizeText(p.id).includes(q)
+      );
+      return matchCat || matchSearch;
+    });
+  }, [debouncedSearch, activeCategory]);
 
   const handleLoad = (preset: MoleculePreset) => {
     const { atoms, bonds } = instantiatePreset(preset);
@@ -55,7 +62,7 @@ export const MoleculeLibraryPanel: React.FC = () => {
       </div>
 
       {/* Category tabs */}
-      {!search && (
+      {!debouncedSearch.trim() && (
         <div className="flex gap-1.5 flex-wrap mb-3">
           {PRESET_CATEGORIES.map(cat => {
             const c = COLOR_MAP[cat.color];

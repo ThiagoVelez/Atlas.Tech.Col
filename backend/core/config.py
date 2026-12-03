@@ -4,6 +4,7 @@ Carga variables de entorno de forma segura con valores predeterminados defensivo
 """
 
 import os
+import secrets
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -23,8 +24,11 @@ class Settings:
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     
-    # Clave secreta para JWT. En producción DEBE ser provista por variable de entorno.
-    SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "atlas_tech_col_super_secure_jwt_secret_key_2026_x99a8b")
+    # Clave secreta para JWT. Debe venir de la variable de entorno JWT_SECRET_KEY.
+    # Si falta (o es muy corta), se genera una aleatoria en cada arranque: nunca hay una clave
+    # fija en el código que permita a alguien con acceso al repositorio firmar tokens válidos.
+    _env_secret = os.getenv("JWT_SECRET_KEY", "")
+    SECRET_KEY: str = _env_secret if len(_env_secret) >= 32 else secrets.token_urlsafe(64)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
     

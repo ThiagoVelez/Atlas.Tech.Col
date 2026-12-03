@@ -11,7 +11,7 @@ const About: React.FC = () => {
             Nosotros
           </h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Startup Tecnológico con sede en La Unión (Valle), enfocado en <span className="text-primary font-bold">Páginas Web</span>, <span className="text-primary font-bold">Desarrollo de Apps en Kotlin</span> y <span className="text-primary font-bold">Manejo de Software Web</span>
+            Startup Tecnológico con sede en La Unión (Valle), enfocado en <span className="text-primary font-bold">Páginas Web</span>, <span className="text-primary font-bold">Análisis de Datos con Power BI</span> y <span className="text-primary font-bold">Manejo de Software Web</span>
           </p>
         </div>
 
