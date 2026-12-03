@@ -30,30 +30,33 @@ const Hero: React.FC = () => {
             {/* Contenido textual izquierdo */}
             <div className="lg:col-span-7 flex flex-col items-start space-y-6 text-left">
               {/* Pregunta fija y respuestas que rotan con efecto scramble */}
-              <div className="flex flex-col items-start gap-2.5 w-full max-w-xl">
-                <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide shadow-sm">
-                  <Zap className="w-4 h-4 text-brand-emerald fill-brand-emerald" aria-hidden="true" />
-                  <span>¿QUÉ ES ATLAS TECH COL?</span>
-                </p>
-                <p className="flex items-start gap-2 pl-1 text-base sm:text-lg font-display font-semibold text-slate-700 leading-snug">
+              <div className="relative flex flex-col items-start gap-4 w-full max-w-2xl">
+                <div className="absolute -inset-4 bg-gradient-to-r from-emerald-100/70 via-cyan-100/60 to-transparent blur-2xl rounded-3xl -z-10 animate-glow-a"></div>
+                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-[1.05] tracking-tight text-slate-900">
+                  <Zap
+                    className="inline-block align-baseline w-7 h-7 sm:w-10 sm:h-10 lg:w-12 lg:h-12 mr-2 -mb-0.5 text-brand-emerald fill-brand-emerald"
+                    aria-hidden="true"
+                  />
+                  ¿QUÉ ES <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
+                    ATLAS TECH COL
+                  </span>
+                  ?
+                </h1>
+                <p className="flex items-start gap-3 text-xl sm:text-2xl lg:text-3xl font-display font-semibold text-slate-700 leading-snug">
                   <span className="text-brand-emerald select-none" aria-hidden="true">›</span>
                   <ScrambleText phrases={HERO_ANSWERS} />
                 </p>
               </div>
 
-              {/* Titular principal con glow animado */}
-              <div className="relative">
-                <div className="absolute -inset-4 bg-gradient-to-r from-emerald-100/70 via-cyan-100/60 to-transparent blur-2xl rounded-3xl -z-10 animate-glow-a"></div>
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-[1.08] tracking-tight text-slate-900">
-                  SOLUCIONES <br />
-                  EN{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
-                    SOFTWARE
-                  </span>{' '}
-                  <br />
-                  <span className="text-slate-900">&amp; TECH</span>
-                </h1>
-              </div>
+              {/* Titular secundario */}
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display leading-[1.1] tracking-tight text-slate-900">
+                SOLUCIONES EN{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
+                  SOFTWARE
+                </span>{' '}
+                &amp; TECH
+              </h2>
 
               {/* Subtítulo descriptivo con sede en La Unión, Valle */}
               <p className="text-base sm:text-lg text-slate-600 max-w-xl font-normal leading-relaxed">

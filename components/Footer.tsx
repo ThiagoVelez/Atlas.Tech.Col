@@ -112,6 +112,7 @@ export const Footer: React.FC = () => {
               <li><span>Desarrollo de Apps en Kotlin</span></li>
               <li><span>Arquitectura Cloud & DevOps</span></li>
               <li><span>Análisis & ETL de Datos</span></li>
+              <li><span>Análisis y Dashboards con Power BI</span></li>
               <li><span>Soluciones AgroTech</span></li>
             </ul>
           </div>
