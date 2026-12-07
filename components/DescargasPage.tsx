@@ -1,31 +1,8 @@
-import React, { useState } from 'react';
-import { Check, CheckCircle2, Coffee, Copy, Download, ExternalLink, Github, Monitor, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { CheckCircle2, Coffee, Download, ExternalLink, Github, Monitor, ShieldCheck } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import { DESKTOP_APPS, downloadUrl, releasePageUrl, type DesktopApp, type DownloadFile } from '../content/descargas';
-
-/** Huella SHA-256 recortada, con botón para copiarla completa. */
-const Checksum: React.FC<{ value: string }> = ({ value }) => {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard?.writeText(value).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    });
-  };
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-500 hover:text-slate-800 transition-colors"
-      title="Copiar SHA-256 completo"
-    >
-      SHA-256 {value.slice(0, 12)}…
-      {copied ? <Check size={12} className="text-brand-emerald" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-      <span className="sr-only">{copied ? 'Copiado' : 'Copiar SHA-256 completo'}</span>
-    </button>
-  );
-};
 
 const FileRow: React.FC<{ app: DesktopApp; file: DownloadFile; primary: boolean }> = ({ app, file, primary }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-brand-border bg-white">
@@ -33,9 +10,7 @@ const FileRow: React.FC<{ app: DesktopApp; file: DownloadFile; primary: boolean 
       <p className="font-bold text-slate-900">
         {file.os} <span className="font-medium text-slate-500">· {file.format}</span>
       </p>
-      <p className="text-xs text-slate-500 mt-0.5">
-        {file.size} · <Checksum value={file.sha256} />
-      </p>
+      <p className="text-xs text-slate-500 mt-0.5">{file.size}</p>
     </div>
     <a
       href={downloadUrl(app, file)}
