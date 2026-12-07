@@ -12,7 +12,8 @@ import {
   ExternalLink,
   Copy,
   Check,
-  Download
+  Download,
+  RefreshCw
 } from 'lucide-react';
 import Navbar from './Navbar';
 import { takeContactDraft } from '../utils/contactDraft';
@@ -162,6 +163,14 @@ export const ContactoPage: React.FC = () => {
     navigator.clipboard.writeText(ticket);
     setCopiedTicket(true);
     setTimeout(() => setCopiedTicket(false), 2500);
+  };
+
+  const handleResetForm = () => {
+    setSubmitSuccess(null);
+    setSubmittedData(null);
+    setTicketId(null);
+    setErrorMessage(null);
+    setErrorDetails([]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -402,6 +411,14 @@ export const ContactoPage: React.FC = () => {
                     >
                       <Download size={16} />
                       <span>Descargar copia de la información en PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetForm}
+                      className="mt-3 w-full inline-flex items-center justify-center gap-1.5 py-2 text-sm font-semibold text-slate-500 hover:text-brand-emeraldDark underline-offset-4 hover:underline transition-colors"
+                    >
+                      <RefreshCw size={14} aria-hidden="true" />
+                      <span>Enviar otro mensaje</span>
                     </button>
                   </div>
                 </div>
