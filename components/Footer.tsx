@@ -259,20 +259,19 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-4 text-slate-600 leading-relaxed text-sm">
               <p>
-                En <strong>Atlas Tech Col</strong> valoramos la privacidad y aplicamos directivas de seguridad para la protección de información sensible.
+                Solo recogemos los datos que nos envías por el formulario de contacto (nombre, correo, teléfono opcional y mensaje), y los usamos únicamente para responder tu solicitud. No los vendemos ni los usamos para publicidad.
               </p>
-              <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">1. Recolección de Información</h4>
               <p className="text-xs">
-                Solo recopilamos la información estrictamente necesaria enviada mediante nuestro formulario de contacto para canalizar solicitudes técnicas o comerciales.
+                Contamos las visitas con Cloudflare Web Analytics, sin cookies y sin datos que te identifiquen. Puedes conocer, corregir o pedir que eliminemos tus datos escribiendo a <a href="mailto:atlastechcol@gmail.com" className="text-brand-emerald font-semibold">atlastechcol@gmail.com</a>.
               </p>
-              <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">2. Medición de visitas</h4>
-              <p className="text-xs">
-                Contamos las visitas con Cloudflare Web Analytics, que no usa cookies ni guarda datos que te identifiquen: solo cifras agregadas como páginas vistas y país de origen.
-              </p>
-              <h4 className="font-bold text-slate-900 mt-3 text-xs uppercase tracking-wider">3. Confidencialidad</h4>
-              <p className="text-xs">
-                Los datos suministrados nunca serán comercializados ni expuestos a terceros sin autorización previa y explícita. Para consultas escríbenos a <a href="mailto:atlastechcol@gmail.com" className="text-brand-emerald font-semibold">atlastechcol@gmail.com</a>.
-              </p>
+              <a
+                href="/privacidad"
+                onClick={() => setIsPrivacyOpen(false)}
+                className="inline-flex items-center gap-1.5 font-bold text-brand-emeraldDark hover:underline"
+              >
+                Leer la política completa (Ley 1581 de 2012)
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>

@@ -53,6 +53,10 @@ const PAGE_META: Record<string, PageMeta> = {
     description: 'Muy pronto: el asistente de inteligencia artificial de Atlas Tech Col para chatear y resolver tus dudas.',
     noIndex: true,
   },
+  '/privacidad': {
+    title: `Política de privacidad | ${SITE}`,
+    description: 'Cómo Atlas Tech Col trata tus datos personales (Ley 1581 de 2012): qué recogemos, para qué, con quién se comparten y cómo ejercer tus derechos.',
+  },
   '/descargas': {
     title: `Descarga nuestras apps para PC | ${SITE}`,
     description:

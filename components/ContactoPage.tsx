@@ -18,6 +18,7 @@ import {
 import Navbar from './Navbar';
 import { takeContactDraft } from '../utils/contactDraft';
 import { fetchOnce } from '../utils/http';
+import { PRIVACY_POLICY_VERSION } from '../content/legal';
 
 /** Nombre del formulario registrado en Netlify Forms (debe coincidir con el formulario oculto de index.html). */
 const NETLIFY_FORM_NAME = 'contacto';
@@ -43,6 +44,22 @@ type SendResult = { ticket?: string; mensaje?: string; destinatario?: string };
 
 const makeReference = () => `ATLAS-${Date.now().toString(36).toUpperCase()}`;
 
+/** Límites de cada campo (los mismos del backend local, backend/schemas/contact.py). */
+const LIMITS = { name: 100, email: 120, phone: 30, message: 3000 } as const;
+
+/** Texto de la autorización que queda guardado con cada mensaje como prueba (Ley 1581 de 2012). */
+const consentRecord = () =>
+  `Sí. Autorizó el tratamiento de sus datos según la política de privacidad vigente desde el ${PRIVACY_POLICY_VERSION} (${new Date().toISOString()}).`;
+
+/** Limpia y recorta los campos antes de enviarlos: sin espacios sobrantes ni textos más largos de lo permitido. */
+const cleanPayload = (payload: ContactPayload): ContactPayload => ({
+  name: payload.name.trim().slice(0, LIMITS.name),
+  email: payload.email.trim().slice(0, LIMITS.email),
+  phone: payload.phone.replace(/[^0-9+()\- ]/g, '').trim().slice(0, LIMITS.phone),
+  subject: SUBJECT_OPTIONS.includes(payload.subject) ? payload.subject : 'Otra Consulta Empresarial',
+  message: payload.message.trim().slice(0, LIMITS.message),
+});
+
 /** Envía el mensaje a Netlify Forms. Netlify lo guarda y lo reenvía por correo si las notificaciones están activas. */
 const sendToNetlify = async (payload: ContactPayload, botField: string): Promise<SendResult> => {
   const reference = makeReference();
@@ -50,7 +67,8 @@ const sendToNetlify = async (payload: ContactPayload, botField: string): Promise
     'form-name': NETLIFY_FORM_NAME,
     'bot-field': botField,
     reference,
-    ...payload,
+    ...cleanPayload(payload),
+    'autorizacion-datos': consentRecord(),
   });
   const response = await fetchOnce('/', {
     method: 'POST',
@@ -68,7 +86,7 @@ const sendToBackend = async (payload: ContactPayload): Promise<SendResult & { de
   const response = await fetchOnce('/api/v1/contact', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(cleanPayload(payload)),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -113,6 +131,8 @@ export const ContactoPage: React.FC = () => {
   const [copiedTicket, setCopiedTicket] = useState(false);
   // Campo trampa para bots: las personas no lo ven ni lo llenan.
   const [botField, setBotField] = useState('');
+  // Autorización de tratamiento de datos (Ley 1581 de 2012): obligatoria para enviar.
+  const [consent, setConsent] = useState(false);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
 
   // Si se llega desde el cotizador, el mensaje viene ya escrito.
@@ -145,7 +165,7 @@ export const ContactoPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitLock.current) return;
+    if (submitLock.current || !consent) return;
     submitLock.current = true;
     setIsSubmitting(true);
     setErrorMessage(null);
@@ -175,6 +195,7 @@ export const ContactoPage: React.FC = () => {
         subject: 'Desarrollo de Páginas Web & Software Web',
         message: ''
       });
+      setConsent(false);
     } catch (err: any) {
       if (Array.isArray(err?.details)) setErrorDetails(err.details);
       setErrorMessage(
@@ -470,6 +491,8 @@ export const ContactoPage: React.FC = () => {
                       <input
                         type="text"
                         required
+                        minLength={2}
+                        maxLength={LIMITS.name}
                         name="name"
                         autoComplete="name"
                         value={formData.name}
@@ -486,6 +509,7 @@ export const ContactoPage: React.FC = () => {
                       <input
                         type="email"
                         required
+                        maxLength={LIMITS.email}
                         name="email"
                         autoComplete="email"
                         value={formData.email}
@@ -503,6 +527,7 @@ export const ContactoPage: React.FC = () => {
                       </label>
                       <input
                         type="tel"
+                        maxLength={LIMITS.phone}
                         name="phone"
                         autoComplete="tel"
                         value={formData.phone}
@@ -535,6 +560,8 @@ export const ContactoPage: React.FC = () => {
                     </label>
                     <textarea
                       required
+                      minLength={3}
+                      maxLength={LIMITS.message}
                       rows={5}
                       name="message"
                       value={formData.message}
@@ -544,9 +571,27 @@ export const ContactoPage: React.FC = () => {
                     ></textarea>
                   </div>
 
+                  <label className="flex items-start gap-3 text-sm text-slate-600 leading-relaxed cursor-pointer">
+                    <input
+                      type="checkbox"
+                      required
+                      name="autorizacion-datos"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-emerald focus:ring-brand-emerald"
+                    />
+                    <span>
+                      Autorizo a Atlas Tech Col a tratar mis datos para responder esta solicitud, según su{' '}
+                      <a href="/privacidad" target="_blank" rel="noopener" className="font-semibold text-brand-emeraldDark underline underline-offset-2">
+                        política de privacidad
+                      </a>{' '}
+                      (Ley 1581 de 2012). *
+                    </span>
+                  </label>
+
                   <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !consent}
                     className="w-full py-4 bg-brand-emerald text-white font-bold text-base rounded-2xl hover:bg-emerald-600 shadow-glow-emerald hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-98"
                   >
                     {isSubmitting ? (

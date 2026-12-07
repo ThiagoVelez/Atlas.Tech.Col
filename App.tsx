@@ -28,6 +28,7 @@ const loaders = {
   blog: () => import('./components/BlogPages'),
   proximamente: () => import('./components/ProximamentePage'),
   descargas: () => import('./components/DescargasPage'),
+  privacidad: () => import('./components/PrivacidadPage'),
   noEncontrada: () => import('./components/NotFoundPage'),
 };
 
@@ -42,6 +43,7 @@ const NoticiasPage = lazy(() => loaders.proximamente().then((m) => ({ default: m
 const AplicacionWebPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.AplicacionWebPage })));
 const IAPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.IAPage })));
 const DescargasPage = lazy(loaders.descargas);
+const PrivacidadPage = lazy(loaders.privacidad);
 const NotFoundPage = lazy(loaders.noEncontrada);
 
 /** Qué código descargar por adelantado para una ruta (null = inicio, ya incluido). */
@@ -54,6 +56,7 @@ const loaderFor = (path: string) => {
   if (path === '/blog' || path.startsWith('/blog/')) return loaders.blog;
   if (['/noticias', '/aplicacion-web', '/ia'].includes(path)) return loaders.proximamente;
   if (path === '/descargas') return loaders.descargas;
+  if (path === '/privacidad') return loaders.privacidad;
   return null;
 };
 
@@ -92,6 +95,7 @@ const renderPage = (path: string): React.ReactElement => {
   if (path === '/aplicacion-web') return <AplicacionWebPage />;
   if (path === '/ia') return <IAPage />;
   if (path === '/descargas') return <DescargasPage />;
+  if (path === '/privacidad') return <PrivacidadPage />;
   if (path.startsWith('/servicios/')) {
     const service = findService(path.slice('/servicios/'.length));
     if (service) return <ServiceDetailPage service={service} />;
