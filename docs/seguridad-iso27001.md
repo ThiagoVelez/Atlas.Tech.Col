@@ -68,7 +68,7 @@ Este documento relaciona los controles del **Anexo A de ISO/IEC 27001:2022** que
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | Cámara, micrófono, ubicación, pagos, sensores, USB, etc. bloqueados |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
-| `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Cross-Origin-Resource-Policy` | `same-origin` en el código del sitio (`/assets/*`); `cross-origin` solo en `/og-atlas.png`, la imagen pública de vista previa que muestran WhatsApp, Facebook y LinkedIn |
 | `Origin-Agent-Cluster` | `?1` |
 | `X-Permitted-Cross-Domain-Policies` | `none` |
 | `X-XSS-Protection` | `0` (el filtro antiguo se desactiva; la protección real es la CSP) |

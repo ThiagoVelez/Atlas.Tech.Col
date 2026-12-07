@@ -142,8 +142,6 @@ const SECURITY_HEADERS: Record<string, string> = {
   ].join(', '),
   // Las ventanas abiertas desde otro sitio no pueden controlar esta pestaña.
   'Cross-Origin-Opener-Policy': 'same-origin',
-  // Otros sitios no pueden cargar los archivos de este (imágenes, scripts) desde sus páginas.
-  'Cross-Origin-Resource-Policy': 'same-origin',
   // La página corre aislada en su propio proceso del navegador.
   'Origin-Agent-Cluster': '?1',
   // Flash/PDF antiguos no pueden leer datos del sitio.
@@ -162,7 +160,13 @@ const netlifyHeaders = (): Plugin => ({
     // Solo HTTPS durante un año (en local no aplica: por eso no va en la vista previa).
     lines.push('  Strict-Transport-Security: max-age=31536000; includeSubDomains');
     // Los archivos de Vite llevan hash en el nombre: se pueden guardar en caché mucho tiempo.
-    lines.push('', '/assets/*', '  Cache-Control: public, max-age=31536000, immutable');
+    // Otros sitios no pueden cargar el código del sitio (scripts y estilos) desde sus páginas.
+    // No va en /* porque bloquearía la imagen de vista previa (ver abajo), y Netlify suma, no
+    // reemplaza, una misma cabecera definida en dos reglas.
+    lines.push('', '/assets/*', '  Cache-Control: public, max-age=31536000, immutable', '  Cross-Origin-Resource-Policy: same-origin');
+    // La imagen de vista previa (og:image) la muestran WhatsApp Web, Facebook, LinkedIn, etc. desde sus
+    // propios dominios: se permite de forma explícita. Es pública y no contiene datos.
+    lines.push('', '/og-atlas.png', '  Cross-Origin-Resource-Policy: cross-origin', '  Cache-Control: public, max-age=86400');
     lines.push('', '/.well-known/security.txt', '  Content-Type: text/plain; charset=utf-8');
     this.emitFile({ type: 'asset', fileName: '_headers', source: lines.join('\n') + '\n' });
   },
