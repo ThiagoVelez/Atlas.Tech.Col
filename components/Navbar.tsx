@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Picture from './Picture';
-import { Menu, X, ArrowRight, ChevronDown, Sparkles } from 'lucide-react';
+import { Menu, X, ArrowRight, ChevronDown } from 'lucide-react';
 import { useCurrentPath } from '../utils/router';
-import { OFFER } from '../content/oferta';
 
 type NavLink = { name: string; href: string; description?: string };
 
@@ -22,8 +21,6 @@ const MORE_LINKS: NavLink[] = [
   { name: 'IA de AtlasTechCol', href: '/ia', description: 'Asistente con inteligencia artificial · Próximamente' },
   { name: 'Noticias', href: '/noticias', description: 'Novedades y lanzamientos · Próximamente' },
 ];
-
-const OFFER_PATH = `/${OFFER.slug}`;
 
 /** Menú desplegable "Más" (escritorio): se cierra con Escape, al hacer clic fuera o al cambiar de página. */
 const MoreMenu: React.FC<{ currentPath: string; isActive: (href: string) => boolean }> = ({ currentPath, isActive }) => {
@@ -91,12 +88,53 @@ const MoreMenu: React.FC<{ currentPath: string; isActive: (href: string) => bool
 
 export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = false }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLElement>(null);
   const currentPath = useCurrentPath();
+
+  // Grupo "Más" del menú móvil: plegado, salvo que la página actual sea una de sus secciones.
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   // Cerrar el menú móvil al cambiar de página (incluido Atrás/Adelante).
   useEffect(() => {
     setIsMenuOpen(false);
   }, [currentPath]);
+
+  // Con el menú móvil abierto, la página de atrás queda bloqueada como en un diálogo modal:
+  // no se desplaza, Escape lo cierra y, si la pantalla crece hasta el menú de escritorio, se cierra solo.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    setIsMoreOpen(MORE_LINKS.some((l) => isActive(l.href)));
+
+    const html = document.documentElement;
+    const body = document.body;
+    const previous = { overflow: html.style.overflow, padding: body.style.paddingRight };
+    const scrollbar = window.innerWidth - html.clientWidth;
+    // Solo en <html>: si <body> recibe overflow:hidden se vuelve contenedor de desplazamiento
+    // y la barra superior (sticky) deja de quedarse arriba.
+    html.style.overflow = 'hidden';
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+
+    // Safari en iPhone a veces ignora overflow:hidden: se cancela cualquier arrastre fuera del menú.
+    const onTouchMove = (e: TouchEvent) => {
+      if (!mobileMenuRef.current?.contains(e.target as Node)) e.preventDefault();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    const desktop = window.matchMedia('(min-width: 1280px)');
+    const onDesktop = () => desktop.matches && setIsMenuOpen(false);
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', onDesktop);
+    return () => {
+      html.style.overflow = previous.overflow;
+      body.style.paddingRight = previous.padding;
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', onDesktop);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMenuOpen]);
 
   // Una sección queda activa también en sus subpáginas (/servicios/power-bi, /blog/...).
   const isActive = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
@@ -118,7 +156,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
 
   return (
     <>
-      <header className={`sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
+      <header className={`sticky top-0 z-50 backdrop-blur-xl ${isMenuOpen ? 'bg-white' : 'bg-white/90'} border-b border-brand-border/90 shadow-sm transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
           {/* Logo y marca */}
           <div className="flex items-center gap-4 min-w-0">
@@ -182,7 +220,9 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
           {/* Botón hamburguesa móvil */}
           <div className="xl:hidden flex items-center">
             <button
+              type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-controls="menu-movil"
               className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none transition-colors"
               aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={isMenuOpen}
@@ -192,28 +232,32 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
           </div>
         </div>
 
-        {/* Menú móvil desplegable */}
+        {/* Menú móvil: ocupa toda la pantalla bajo la barra y bloquea la página de atrás */}
         {isMenuOpen && (
-          <nav className="xl:hidden bg-white/98 backdrop-blur-xl border-b border-brand-border px-4 py-4 space-y-1.5 shadow-xl max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Principal móvil">
+          <nav
+            id="menu-movil"
+            ref={mobileMenuRef}
+            className="xl:hidden absolute inset-x-0 top-full h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white border-t border-brand-border px-4 py-4 space-y-1.5 shadow-xl"
+            aria-label="Principal móvil"
+          >
             {NAV_LINKS.map(mobileLink)}
-            <p className="px-3 pt-3 pb-1 text-xs font-bold uppercase tracking-wider text-slate-400">Más</p>
-            {MORE_LINKS.map(mobileLink)}
-            <div className="pt-3 space-y-2">
-              <a
-                href={OFFER_PATH}
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm bg-slate-900 text-white hover:bg-slate-800 transition-all"
-              >
-                <Sparkles className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                <span>{OFFER.shortName}</span>
-              </a>
-              <a
-                href="/contacto"
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm bg-brand-emerald text-white hover:bg-emerald-600 shadow-glow-emerald transition-all"
-              >
-                <span>Contactar Equipo</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsMoreOpen((o) => !o)}
+              aria-expanded={isMoreOpen}
+              aria-controls="menu-movil-mas"
+              className={`w-full flex items-center justify-between p-3 rounded-xl font-semibold text-base transition-colors ${
+                isMoreOpen || MORE_LINKS.some((l) => isActive(l.href)) ? 'text-brand-emeraldDark' : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span>Más</span>
+              <ChevronDown size={18} className={`transition-transform ${isMoreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {isMoreOpen && (
+              <div id="menu-movil-mas" className="ml-3 pl-3 border-l-2 border-emerald-100 space-y-1">
+                {MORE_LINKS.map(mobileLink)}
+              </div>
+            )}
           </nav>
         )}
       </header>
