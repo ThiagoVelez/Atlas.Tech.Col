@@ -3,7 +3,7 @@
  * repositorio: se publican en los Releases de GitHub de cada app y aquí solo se enlazan.
  *
  * Para publicar una versión nueva: cambia `version`, `releasedAt` y cada archivo de `files`
- * (nombre, tamaño y sha256 aparecen en la página del Release en GitHub).
+ * (nombre y tamaño aparecen en la página del Release en GitHub).
  */
 
 export type DownloadFile = {
@@ -13,7 +13,6 @@ export type DownloadFile = {
   format: string;
   fileName: string;
   size: string;
-  sha256: string;
 };
 
 export type DesktopApp = {
@@ -64,14 +63,12 @@ export const DESKTOP_APPS: DesktopApp[] = [
         format: 'Instalador .exe',
         fileName: 'CoffeeWorks-Setup-2.18.0.exe',
         size: '38.9 MB',
-        sha256: 'bdc68b07b61b32693c59ae6a57bc4e2715a9e497b3acb35de1eefa02b63f62a3',
       },
       {
         os: 'Linux',
         format: 'Paquete .deb (Ubuntu, Debian)',
         fileName: 'coffeeworks_2.18.0_amd64.deb',
         size: '43.9 MB',
-        sha256: '40596fdbfa4d608999787e6f596145461083883f5a1cc11a704523ceaa58ef88',
       },
     ],
   },
