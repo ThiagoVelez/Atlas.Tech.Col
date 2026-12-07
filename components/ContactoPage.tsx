@@ -12,13 +12,13 @@ import {
   ExternalLink,
   Copy,
   Check,
-  MessageSquare,
-  RefreshCw
+  Download
 } from 'lucide-react';
 import Navbar from './Navbar';
 import { takeContactDraft } from '../utils/contactDraft';
 import { fetchOnce } from '../utils/http';
 import { PRIVACY_POLICY_VERSION } from '../content/legal';
+import { downloadRequestPdf } from '../utils/requestPdf';
 
 /** Nombre del formulario registrado en Netlify Forms (debe coincidir con el formulario oculto de index.html). */
 const NETLIFY_FORM_NAME = 'contacto';
@@ -154,14 +154,6 @@ export const ContactoPage: React.FC = () => {
     navigator.clipboard.writeText(ticket);
     setCopiedTicket(true);
     setTimeout(() => setCopiedTicket(false), 2500);
-  };
-
-  const handleResetForm = () => {
-    setSubmitSuccess(null);
-    setSubmittedData(null);
-    setTicketId(null);
-    setErrorMessage(null);
-    setErrorDetails([]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -393,43 +385,15 @@ export const ContactoPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Botones de Acción Inmediata: WhatsApp, Gmail y Nuevo Mensaje */}
-                  <div className="space-y-3 pt-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Enviar copia por WhatsApp */}
-                      <a
-                        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                          `Hola Atlas Tech Col, registré una solicitud en su sitio web.\n\nTicket: ${submittedData.ticketId}\nNombre: ${submittedData.name}\nCorreo: ${submittedData.email}\nÁrea: ${submittedData.subject}\n\nDetalles:\n${submittedData.message}`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all"
-                      >
-                        <MessageSquare size={16} />
-                        <span>Enviar copia por WhatsApp</span>
-                      </a>
-
-                      {/* Abrir en Gmail o Cliente de Correo */}
-                      <a
-                        href={`mailto:atlastechcol@gmail.com?subject=${encodeURIComponent(
-                          `[Ticket: ${submittedData.ticketId}] Consulta - ${submittedData.subject}`
-                        )}&body=${encodeURIComponent(
-                          `Hola equipo Atlas Tech Col,\n\nRemito copia de mi requerimiento registrado con el Ticket ${submittedData.ticketId}:\n\nNombre: ${submittedData.name}\nCorreo: ${submittedData.email}\nTeléfono: ${submittedData.phone || 'No especificado'}\nÁrea de Interés: ${submittedData.subject}\n\nDetalles:\n${submittedData.message}\n\nQuedo atento a su respuesta.`
-                        )}`}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm transition-all"
-                      >
-                        <Mail size={16} />
-                        <span>Abrir copia en Gmail</span>
-                      </a>
-                    </div>
-
+                  {/* Copia descargable de la solicitud */}
+                  <div className="pt-2">
                     <button
                       type="button"
-                      onClick={handleResetForm}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors"
+                      onClick={() => downloadRequestPdf(submittedData)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 bg-brand-dark hover:bg-slate-800 text-white font-bold text-sm rounded-xl shadow-sm transition-all"
                     >
-                      <RefreshCw size={14} />
-                      <span>Enviar otro mensaje o requerimiento</span>
+                      <Download size={16} />
+                      <span>Descargar copia de la información en PDF</span>
                     </button>
                   </div>
                 </div>
