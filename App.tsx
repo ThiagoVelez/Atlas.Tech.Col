@@ -8,7 +8,7 @@ import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PageSkeleton } from './components/Skeletons';
-import { AgroTechBand, CaseStudies, LatestPosts, Packages, ServicesGrid } from './components/HomeSections';
+import { AgroTechBand, CaseStudies, LatestPosts, OfferBand, Packages, ServicesGrid } from './components/HomeSections';
 import { findService } from './content/servicios';
 import { findPost } from './content/blog';
 import { isInternalRoute, useCurrentPath, useInternalLinkInterceptor } from './utils/router';
@@ -21,6 +21,8 @@ import { usePageMeta } from './utils/seo';
  */
 const loaders = {
   servicios: () => import('./components/ServiciosPage'),
+  aplicacionWeb: () => import('./components/AplicacionWebPage'),
+  oferta: () => import('./components/OfertaPage'),
   queHacemos: () => import('./components/QueHacemosPage'),
   nosotros: () => import('./components/NosotrosPage'),
   contacto: () => import('./components/ContactoPage'),
@@ -40,7 +42,8 @@ const ServiceDetailPage = lazy(loaders.servicio);
 const BlogIndexPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogIndexPage })));
 const BlogPostPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogPostPage })));
 const NoticiasPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.NoticiasPage })));
-const AplicacionWebPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.AplicacionWebPage })));
+const AplicacionWebPage = lazy(loaders.aplicacionWeb);
+const OfertaPage = lazy(loaders.oferta);
 const IAPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.IAPage })));
 const DescargasPage = lazy(loaders.descargas);
 const PrivacidadPage = lazy(loaders.privacidad);
@@ -54,7 +57,9 @@ const loaderFor = (path: string) => {
   if (path === '/nosotros') return loaders.nosotros;
   if (path === '/contacto') return loaders.contacto;
   if (path === '/blog' || path.startsWith('/blog/')) return loaders.blog;
-  if (['/noticias', '/aplicacion-web', '/ia'].includes(path)) return loaders.proximamente;
+  if (['/noticias', '/ia'].includes(path)) return loaders.proximamente;
+  if (path === '/aplicacion-web') return loaders.aplicacionWeb;
+  if (path === '/negocio-en-linea') return loaders.oferta;
   if (path === '/descargas') return loaders.descargas;
   if (path === '/privacidad') return loaders.privacidad;
   return null;
@@ -93,6 +98,7 @@ const renderPage = (path: string): React.ReactElement => {
   if (path === '/blog') return <BlogIndexPage />;
   if (path === '/noticias') return <NoticiasPage />;
   if (path === '/aplicacion-web') return <AplicacionWebPage />;
+  if (path === '/negocio-en-linea') return <OfertaPage />;
   if (path === '/ia') return <IAPage />;
   if (path === '/descargas') return <DescargasPage />;
   if (path === '/privacidad') return <PrivacidadPage />;
@@ -135,6 +141,8 @@ const HomePage: React.FC = () => {
           <Hero />
         </section>
 
+        <OfferBand />
+
         <ServicesGrid />
         <CaseStudies />
         <Packages />
@@ -157,9 +165,9 @@ const HomePage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 sm:gap-8">
-              {/* Tarjeta Portal Servicios */}
+              {/* Tarjeta Portal Aplicación Web */}
               <a
-                href="/servicios"
+                href="/aplicacion-web"
                 className="bg-white rounded-3xl p-8 border border-brand-border hover:border-brand-emerald shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
               >
                 <div>
@@ -168,12 +176,12 @@ const HomePage: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-xl font-bold font-display text-slate-900 group-hover:text-brand-emerald transition-colors">
-                      Servicios & Herramientas
+                      Aplicación Web
                     </h3>
                     <ArrowUpRight size={18} className="text-slate-400 group-hover:text-brand-emerald group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
-                    Catálogo de 6 soluciones interactivas: Química 3D, AgroTech 360, Planificación CPU, ETL, Gestión Empresarial y Calculadora Científica.
+                    Once apps demo para probar en el navegador: cotizaciones en PDF, códigos QR, precios e IVA, AgroTech 360, ETL de datos, Química 3D y más.
                   </p>
                 </div>
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">

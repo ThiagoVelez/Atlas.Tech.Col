@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{NOMBRE}} · {{MUNICIPIO}}</title>
+  <meta name="description" content="{{NOMBRE}}: {{RUBRO}} en {{MUNICIPIO}}. {{ESLOGAN}}">
+  <meta name="theme-color" content="{{COLOR}}">
+  <meta property="og:title" content="{{NOMBRE}}">
+  <meta property="og:description" content="{{ESLOGAN}}">
+  <meta property="og:type" content="website">
+  <style>
+    :root { --c: {{COLOR}}; --cd: {{COLOR_OSCURO}}; --cl: {{COLOR_CLARO}}; --ink: #0f172a; --muted: #475569; --line: #e2e8f0; }
+    * { box-sizing: border-box; margin: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #fff; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    header.top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+    .brand { font-weight: 800; font-size: 1.05rem; text-decoration: none; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand span { color: var(--c); }
+    nav.links { display: none; gap: 22px; font-size: .92rem; font-weight: 600; color: var(--muted); }
+    nav.links a { text-decoration: none; }
+    nav.links a:hover { color: var(--c); }
+    .hero { background: linear-gradient(160deg, var(--cl) 0%, #fff 70%); padding: 56px 0 48px; border-bottom: 1px solid var(--line); }
+    .tag { display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd); background: #fff; border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; }
+    h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -.025em; margin: 16px 0 12px; }
+    .lead { font-size: 1.12rem; color: var(--muted); max-width: 36rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border-radius: 12px; font-weight: 700; font-size: .95rem; text-decoration: none; transition: transform .15s, background .15s; }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background: var(--c); color: #fff; }
+    .btn-primary:hover { background: var(--cd); }
+    .btn-light { background: #fff; border: 1px solid var(--line); }
+    .btn-light:hover { border-color: var(--c); }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 22px; font-size: .9rem; color: var(--muted); }
+    section { padding: 56px 0; }
+    section + section { border-top: 1px solid var(--line); }
+    h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); letter-spacing: -.02em; margin-bottom: 8px; }
+    .sub { color: var(--muted); margin-bottom: 28px; }
+    .grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+    .card { border: 1px solid var(--line); border-radius: 18px; padding: 20px; background: #fff; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .card p { color: var(--muted); font-size: .95rem; }
+    .price { display: inline-block; margin-top: 12px; font-weight: 700; font-size: .88rem; color: var(--cd); background: var(--cl); padding: 4px 10px; border-radius: 8px; }
+    .gallery { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
+    .gallery img, .gallery .ph { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
+    .gallery .ph { background: linear-gradient(135deg, var(--cl), #f1f5f9); border: 1px dashed var(--line); }
+    .about { font-size: 1.08rem; color: var(--muted); max-width: 42rem; }
+    .visit { display: grid; gap: 20px; grid-template-columns: 1fr; }
+    .hours { list-style: none; padding: 0; }
+    .hours li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: .95rem; }
+    .hours li span { color: var(--muted); }
+    .map-card { border-radius: 18px; padding: 24px; background: var(--ink); color: #fff; display: flex; flex-direction: column; gap: 14px; justify-content: space-between; }
+    .map-card p { color: #cbd5e1; }
+    .map-card .btn-light { color: var(--ink); align-self: flex-start; }
+    footer { padding: 28px 0 96px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+    .float { position: fixed; right: 16px; bottom: 16px; z-index: 20; box-shadow: 0 10px 30px rgba(15,23,42,.25); }
+    .sample { position: fixed; left: 16px; bottom: 16px; z-index: 20; font-size: .72rem; font-weight: 700; letter-spacing: .04em; background: rgba(15,23,42,.85); color: #fff; padding: 6px 10px; border-radius: 8px; }
+    @media (min-width: 720px) {
+      nav.links { display: flex; }
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .gallery { grid-template-columns: repeat(3, 1fr); }
+      .visit { grid-template-columns: 1.2fr 1fr; }
+      .hero { padding: 88px 0 72px; }
+      section { padding: 72px 0; }
+      footer { padding-bottom: 40px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#inicio">{{NOMBRE}}</a>
+      <nav class="links" aria-label="Secciones">
+        <!--si:SERVICIOS--><a href="#servicios">Servicios</a><!--/si:SERVICIOS-->
+        <!--si:SOBRE--><a href="#nosotros">Nosotros</a><!--/si:SOBRE-->
+        <a href="#visitanos">Visítanos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <div class="hero">
+      <div class="wrap">
+        <span class="tag">{{RUBRO}} · {{MUNICIPIO}}</span>
+        <h1>{{NOMBRE}}</h1>
+        <p class="lead">{{ESLOGAN}}</p>
+        <div class="actions">
+          {{BOTONES}}
+          <a class="btn btn-light" href="{{MAPA}}" target="_blank" rel="noopener">Cómo llegar</a>
+        </div>
+        <div class="meta">
+          <!--si:DIRECCION--><span>📍 {{DIRECCION}}, {{MUNICIPIO}}</span><!--/si:DIRECCION-->
+          <!--si:TELEFONO--><span>📞 {{TELEFONO}}</span><!--/si:TELEFONO-->
+        </div>
+      </div>
+    </div>
+
+    <!--si:SERVICIOS-->
+    <section id="servicios">
+      <div class="wrap">
+        <h2>Lo que ofrecemos</h2>
+        <p class="sub">Pregunta por disponibilidad y pedidos especiales.</p>
+        <div class="grid">
+        {{SERVICIOS}}
+        </div>
+      </div>
+    </section>
+    <!--/si:SERVICIOS-->
+
+    <section aria-label="Fotos">
+      <div class="wrap">
+        <div class="gallery">
+        {{GALERIA}}
+        </div>
+      </div>
+    </section>
+
+    <!--si:SOBRE-->
+    <section id="nosotros">
+      <div class="wrap">
+        <h2>Sobre nosotros</h2>
+        <p class="about">{{SOBRE}}</p>
+      </div>
+    </section>
+    <!--/si:SOBRE-->
+
+    <section id="visitanos">
+      <div class="wrap visit">
+        <div>
+          <h2>Visítanos</h2>
+          <!--si:HORARIOS-->
+          <ul class="hours">
+          {{HORARIOS}}
+          </ul>
+          <!--/si:HORARIOS-->
+        </div>
+        <div class="map-card">
+          <div>
+            <h3>{{NOMBRE}}</h3>
+            <p>{{DIRECCION}}<br>{{MUNICIPIO}}</p>
+          </div>
+          <a class="btn btn-light" href="{{MAPA}}" target="_blank" rel="noopener">Abrir en Google Maps</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© {{ANIO}} {{NOMBRE}}</span>
+      <!--si:INSTAGRAM--><span>Instagram: {{INSTAGRAM}}</span><!--/si:INSTAGRAM-->
+      <span>Sitio hecho por <a href="https://atlastechcol.netlify.app" target="_blank" rel="noopener">Atlas Tech Col</a></span>
+    </div>
+  </footer>
+
+  <!--si:WHATSAPP--><a class="btn btn-primary float" href="{{WHATSAPP}}" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">WhatsApp</a><!--/si:WHATSAPP-->
+  <span class="sample">MUESTRA</span>
+</body>
+</html>

@@ -21,9 +21,9 @@ const PAGE_META: Record<string, PageMeta> = {
     description: DEFAULT_DESCRIPTION,
   },
   '/servicios': {
-    title: `Servicios y herramientas (demos) | ${SITE}`,
+    title: `Servicios | ${SITE}`,
     description:
-      'Páginas web, dashboards en Power BI, datos, IA y AgroTech. Además, herramientas gratis para probar en línea: QR, precios e IVA, cotizaciones en PDF y más.',
+      'Páginas web, dashboards en Power BI, datos, IA y software para el campo. Tu negocio en Google y WhatsApp en 7 días, con precio fijo.',
   },
   '/que-hacemos': {
     title: `Qué hacemos | ${SITE}`,
@@ -44,9 +44,14 @@ const PAGE_META: Record<string, PageMeta> = {
     noIndex: true,
   },
   '/aplicacion-web': {
-    title: `Aplicación Web | ${SITE}`,
-    description: 'Muy pronto: la aplicación web de Atlas Tech Col para usar desde el navegador.',
-    noIndex: true,
+    title: `Aplicación Web: apps demo en línea | ${SITE}`,
+    description:
+      'Prueba gratis en tu navegador: cotizaciones en PDF, códigos QR, precios e IVA, compresor de imágenes, ETL de datos, AgroTech 360, Química 3D y más.',
+  },
+  '/negocio-en-linea': {
+    title: `Tu negocio en Google y WhatsApp en 7 días | ${SITE}`,
+    description:
+      'Página web profesional, ficha de Google Maps y botón de WhatsApp para negocios del Valle del Cauca. Precio fijo, lista en 7 días y a tu nombre.',
   },
   '/ia': {
     title: `IA de AtlasTechCol | ${SITE}`,

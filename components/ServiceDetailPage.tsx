@@ -81,7 +81,7 @@ const ServiceDetailPage: React.FC<{ service: Service }> = ({ service }) => {
           </div>
           {service.demo && (
             <a
-              href={`/servicios?app=${service.demo.app}`}
+              href={`/aplicacion-web?app=${service.demo.app}`}
               className="mt-8 inline-flex items-center gap-2 font-bold text-sm text-brand-emeraldDark hover:underline underline-offset-4"
             >
               <PlayCircle className="w-5 h-5" aria-hidden="true" />

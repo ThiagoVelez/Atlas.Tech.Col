@@ -26,6 +26,7 @@ const CONTACT_EMAIL = 'atlastechcol@gmail.com';
 
 /** Asuntos del formulario. Los botones del sitio solo pueden preseleccionar uno de esta lista. */
 const SUBJECT_OPTIONS = [
+  'Tu negocio en línea en 7 días',
   'Desarrollo de Páginas Web & Software Web',
   'Manejo y Plataformas de Software Web',
   'Soluciones Agropecuarias (AgroTech)',

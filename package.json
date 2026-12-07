@@ -8,7 +8,8 @@
     "server": "python -m uvicorn backend.main:app --host 127.0.0.1 --port 3001 --reload",
     "build": "vite build",
     "preview": "vite preview",
-    "images": "node scripts/optimize-images.mjs"
+    "images": "node scripts/optimize-images.mjs",
+    "muestra": "node plantillas/negocio-local/generar.mjs"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",

@@ -306,7 +306,7 @@ export const QueHacemosPage: React.FC = () => {
                 return (
                   <a
                     key={project.title}
-                    href={`/servicios?app=${project.app}`}
+                    href={`/aplicacion-web?app=${project.app}`}
                     className="group bg-white rounded-3xl border border-brand-border p-6 shadow-card-soft hover:shadow-card-hover hover:border-brand-emerald hover:-translate-y-1 transition-all duration-300 flex flex-col"
                   >
                     <div className="flex items-start justify-between gap-3 mb-4">

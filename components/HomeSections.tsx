@@ -5,6 +5,7 @@ import { CASE_STUDIES } from '../content/casos';
 import { PACKAGES, packageFromPrice } from '../content/paquetes';
 import { TESTIMONIALS } from '../content/negocio';
 import { POSTS } from '../content/blog';
+import { OFFER } from '../content/oferta';
 import ScheduleCallButton from './ScheduleCallButton';
 import { ContactAboutLink, PRIMARY_BUTTON, SECONDARY_BUTTON, SERVICE_ICONS, SERVICE_TONES } from './serviceUi';
 
@@ -14,6 +15,37 @@ const SectionHeader: React.FC<{ eyebrow: string; title: string; text?: string; c
     <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">{title}</h2>
     {text && <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{text}</p>}
   </div>
+);
+
+/** Oferta principal para negocios locales, justo después del encabezado del inicio. */
+export const OfferBand: React.FC = () => (
+  <section className="py-10 sm:py-14" aria-labelledby="oferta-inicio">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <a
+        href={`/${OFFER.slug}`}
+        className="group grid md:grid-cols-[1fr_auto] gap-6 items-center rounded-3xl bg-slate-900 text-white p-7 sm:p-10 border border-slate-800 hover:border-brand-emerald shadow-card-hover transition-colors"
+      >
+        <div className="space-y-3">
+          <p className="text-xs font-bold tracking-wider uppercase text-emerald-300">Oferta para negocios locales</p>
+          <h2 id="oferta-inicio" className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display tracking-tight">
+            {OFFER.headline}
+          </h2>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-300">
+            {['Página web', 'Ficha de Google Maps', 'Botón de WhatsApp', 'Dominio a tu nombre', 'Precio fijo'].map((t) => (
+              <li key={t} className="inline-flex items-center gap-1.5">
+                <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <span className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm bg-brand-emerald text-white group-hover:bg-emerald-500 transition-colors whitespace-nowrap">
+          Ver la oferta
+          <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </span>
+      </a>
+    </div>
+  </section>
 );
 
 /** Tarjetas que llevan a cada página de servicio (también ayudan a Google a descubrirlas). */
@@ -177,7 +209,7 @@ export const Packages: React.FC = () => (
       </div>
       <p className="mt-8 text-center text-sm text-slate-600">
         ¿Quieres armarlo tú mismo?{' '}
-        <a href="/servicios?app=cotizador" className="font-bold text-brand-emeraldDark hover:underline underline-offset-4">
+        <a href="/aplicacion-web?app=cotizador" className="font-bold text-brand-emeraldDark hover:underline underline-offset-4">
           Usa el cotizador en línea
         </a>{' '}
         o{' '}
@@ -215,7 +247,7 @@ export const AgroTechBand: React.FC = () => (
             Conocer AgroTech Valle
             <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </a>
-          <a href="/servicios?app=agrotech" className={SECONDARY_BUTTON}>
+          <a href="/aplicacion-web?app=agrotech" className={SECONDARY_BUTTON}>
             Probar la demo gratis
           </a>
         </div>

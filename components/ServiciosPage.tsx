@@ -1,462 +1,160 @@
-import React, { useState, useEffect, Suspense, lazy, useMemo } from 'react';
-import { useDebouncedValue } from '../utils/useDebouncedValue';
-import { normalizeText } from '../utils/text';
-import {
-  Search,
-  Cpu,
-  Database,
-  Sprout,
-  Briefcase,
-  Atom,
-  Calculator,
-  AppWindow as AppWindowIcon,
-  ShieldCheck,
-  Layers,
-  CheckCircle2,
-  QrCode,
-  Percent,
-  ImageDown,
-  ClipboardList,
-  FileText
-} from 'lucide-react';
-import Navbar from './Navbar';
+import React, { useEffect } from 'react';
+import { AppWindow, ArrowRight, Check, ClipboardList, Code2, MessageSquare, Rocket, Sparkles } from 'lucide-react';
+import { OFFER, offerPrice } from '../content/oferta';
 import { Packages, ServicesGrid } from './HomeSections';
-import ErrorBoundary from './ErrorBoundary';
-import AppWindow, { AppBootScreen } from './AppWindow';
+import { PageLayout, PRIMARY_BUTTON, SECONDARY_BUTTON } from './serviceUi';
 
-// Lazy loading de las herramientas interactivas
-const CPUSchedulerCalculator = lazy(() => import('./CPUSchedulerCalculator'));
-const ETLTool = lazy(() => import('./ETLTool'));
-const AgroTech360Tool = lazy(() => import('./AgroTech360Tool'));
-const AdminEmpresasTool = lazy(() => import('./AdminEmpresasTool'));
-const ScientificCalculatorTool = lazy(() => import('./ScientificCalculatorTool'));
-const Chemistry3DTool = lazy(() => import('./Chemistry3DTool').then(module => ({ default: module.Chemistry3DTool })));
-const QRGeneratorTool = lazy(() => import('./tools/QRGeneratorTool'));
-const PriceCalculatorTool = lazy(() => import('./tools/PriceCalculatorTool'));
-const ImageCompressorTool = lazy(() => import('./tools/ImageCompressorTool'));
-const ProjectQuoteTool = lazy(() => import('./tools/ProjectQuoteTool'));
-const QuotePdfTool = lazy(() => import('./tools/QuotePdfTool'));
-
-const TOOL_ACTIONS = ['agrotech', 'calculator', 'etl', 'admin', 'scientific', 'chemistry', 'qr', 'precios', 'webp', 'cotizador', 'cotizacion'] as const;
-type ToolAction = typeof TOOL_ACTIONS[number];
-
-const readToolFromUrl = (): ToolAction | null => {
-  const app = new URLSearchParams(window.location.search).get('app');
-  return (TOOL_ACTIONS as readonly string[]).includes(app ?? '') ? (app as ToolAction) : null;
+/** Enlaces viejos (/servicios?app=...) abren la app en su nueva página, Aplicación Web. */
+const useLegacyAppRedirect = () => {
+  useEffect(() => {
+    const app = new URLSearchParams(window.location.search).get('app');
+    if (app && /^[a-z]{2,20}$/.test(app)) window.location.replace(`/aplicacion-web?app=${app}`);
+  }, []);
 };
 
-interface ServiceItem {
-  id: string;
-  title: string;
-  category: 'ingenieria' | 'agro' | 'admin' | 'ciencia' | 'lite';
-  categoryLabel: string;
-  badge?: string;
-  description: string;
-  features: string[];
-  icon: React.ComponentType<{ className?: string; size?: number }>;
-  color: string;
-  action: ToolAction;
-}
-
-const SERVICES_DATA: ServiceItem[] = [
-  {
-    id: 'quimica-3d',
-    title: 'Química 3D - Simulador Molecular',
-    category: 'ciencia',
-    categoryLabel: 'Ciencia & Modelación 3D',
-    badge: 'Interactivo 3D',
-    description: 'Visualización tridimensional de estructuras moleculares, enlaces químicos covalentes, iónicos y aromáticos con cálculo estequiométrico y fichas técnicas.',
-    features: ['Entorno 3D con Three.js', 'Tabla periódica completa', 'Cálculo de masa molar', 'Presets moleculares'],
-    icon: Atom,
-    color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
-    action: 'chemistry'
-  },
-  {
-    id: 'agrotech-360',
-    title: 'AgroTech 360',
-    category: 'agro',
-    categoryLabel: 'Sector Agropecuario',
-    badge: 'Integral',
-    description: 'Plataforma técnica para modelación matemática de crecimiento, agricultura de precisión, gestión pecuaria de biomasa, agroindustria y métricas ESG.',
-    features: ['Modelación de Gompertz', 'Mapas de dosis variable', 'Gestión ganadera', 'Sistema experto fitopatológico'],
-    icon: Sprout,
-    color: 'bg-teal-50 text-teal-600 border-teal-200',
-    action: 'agrotech'
-  },
-  {
-    id: 'cpu-scheduler',
-    title: 'Calculadora de Planificación de CPU',
-    category: 'ingenieria',
-    categoryLabel: 'Ingeniería de Sistemas',
-    badge: 'Sistemas Operativos',
-    description: 'Simulador algorítmico de planificación de procesos con ejecución interactiva de algoritmos FCFS, SJF, Round Robin y Prioridad con diagrama de Gantt.',
-    features: ['Métricas de espera y retorno', 'Diagrama interactivo de Gantt', 'Comparativa multialgoritmo', 'Exportación a Excel'],
-    icon: Cpu,
-    color: 'bg-cyan-50 text-cyan-600 border-cyan-200',
-    action: 'calculator'
-  },
-  {
-    id: 'etl-data',
-    title: 'Herramienta ETL de Datos',
-    category: 'ingenieria',
-    categoryLabel: 'Analítica & Datos',
-    badge: 'Data Pipeline',
-    description: 'Carga, perfilado estadístico, transformaciones avanzadas, limpieza de nulos y visualización interactiva de conjuntos de datos en CSV, Excel o JSON.',
-    features: ['Diagnóstico de calidad automático', 'Transformación sin código', 'Gráficos dinámicos', 'Exportación multiformato'],
-    icon: Database,
-    color: 'bg-blue-50 text-blue-600 border-blue-200',
-    action: 'etl'
-  },
-  {
-    id: 'admin-empresas',
-    title: 'Administración & Gestión Financiera',
-    category: 'admin',
-    categoryLabel: 'Gestión Empresarial',
-    badge: 'Finanzas',
-    description: 'Sistema administrativo integral: control de gastos categorizados, órdenes de compra con cálculo automatizado de IVA y tablero de KPIs en tiempo real.',
-    features: ['Control de presupuestos', 'Órdenes de compra comerciales', 'KPIs financieros', 'Generación de reportes XLSX'],
-    icon: Briefcase,
-    color: 'bg-indigo-50 text-indigo-600 border-indigo-200',
-    action: 'admin'
-  },
-  {
-    id: 'scientific-calc',
-    title: 'Calculadora Científica & Graficador Lite',
-    category: 'lite',
-    categoryLabel: 'Herramientas Lite',
-    badge: 'Utilidad Rápida',
-    description: 'Herramienta de cálculo matemático avanzado: evaluación de funciones trigonométricas, cálculo matricial y graficador de curvas en tiempo real.',
-    features: ['Evaluador algebraico rápido', 'Graficador de funciones cartesianas', 'Operaciones trigonométricas', 'Interfaz optimizada'],
-    icon: Calculator,
-    color: 'bg-amber-50 text-amber-600 border-amber-200',
-    action: 'scientific'
-  },
-  {
-    id: 'generador-qr',
-    title: 'Generador de Códigos QR',
-    category: 'lite',
-    categoryLabel: 'Herramientas Lite',
-    badge: 'Para negocios',
-    description: 'Crea códigos QR para tu página, tu WhatsApp, la red WiFi del local o cualquier texto, y descárgalos listos para imprimir.',
-    features: ['Enlace, WhatsApp, WiFi o texto', 'Colores personalizables', 'Descarga en PNG y SVG', 'Funciona sin conexión'],
-    icon: QrCode,
-    color: 'bg-slate-50 text-slate-800 border-slate-200',
-    action: 'qr'
-  },
-  {
-    id: 'calculadora-precios',
-    title: 'Calculadora de Precios e IVA',
-    category: 'admin',
-    categoryLabel: 'Gestión Empresarial',
-    badge: 'Emprendedores',
-    description: 'A partir del costo y el margen que quieres ganar, calcula el precio de venta con IVA, la ganancia por unidad y cuántas unidades necesitas vender al mes para cubrir gastos.',
-    features: ['IVA del 19%, 5% o exento', 'Margen sobre el precio de venta', 'Punto de equilibrio mensual', 'Valores en pesos colombianos'],
-    icon: Percent,
-    color: 'bg-rose-50 text-rose-600 border-rose-200',
-    action: 'precios'
-  },
-  {
-    id: 'compresor-webp',
-    title: 'Compresor de Imágenes a WebP',
-    category: 'lite',
-    categoryLabel: 'Herramientas Lite',
-    badge: 'Para tu web',
-    description: 'Reduce el peso de tus fotos para tu página o tus redes. Las imágenes se procesan en tu propio navegador: no se suben a ningún servidor.',
-    features: ['Varias imágenes a la vez', 'Calidad y tamaño ajustables', 'Compara el peso antes y después', 'Descarga individual'],
-    icon: ImageDown,
-    color: 'bg-sky-50 text-sky-600 border-sky-200',
-    action: 'webp'
-  },
-  {
-    id: 'cotizador-web',
-    title: 'Cotizador de Página Web',
-    category: 'ingenieria',
-    categoryLabel: 'Desarrollo Web',
-    badge: 'Arma tu proyecto',
-    description: 'Elige el tipo de sitio, las secciones y las funciones que necesitas, y envíanos el resumen para recibir una cotización a la medida.',
-    features: ['Tipos de sitio y funciones', 'Resumen claro del alcance', 'Se envía al formulario de contacto', 'Sin registrarse'],
-    icon: ClipboardList,
-    color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
-    action: 'cotizador'
-  },
-  {
-    id: 'cotizacion-pdf',
-    title: 'Generador de Cotizaciones en PDF',
-    category: 'admin',
-    categoryLabel: 'Gestión Empresarial',
-    badge: 'Documentos',
-    description: 'Arma la cotización de tu negocio con tus datos, los productos, el IVA y el total, y guárdala en PDF para enviarla a tu cliente.',
-    features: ['Productos y cantidades', 'IVA por producto', 'Totales automáticos', 'Guardar como PDF o imprimir'],
-    icon: FileText,
-    color: 'bg-violet-50 text-violet-600 border-violet-200',
-    action: 'cotizacion'
-  }
+const PROCESS = [
+  { icon: MessageSquare, title: 'Conversamos', text: 'Una llamada corta para entender tu negocio, qué necesitas y para cuándo.' },
+  { icon: ClipboardList, title: 'Propuesta clara', text: 'Te enviamos alcance, entregas y precio por escrito. Sin compromiso.' },
+  { icon: Code2, title: 'Construimos por entregas', text: 'Ves avances reales cada pocos días y pides ajustes sobre la marcha.' },
+  { icon: Rocket, title: 'Publicamos y acompañamos', text: 'Lo dejamos funcionando, te explicamos cómo usarlo y seguimos disponibles.' },
 ];
 
+/** Oferta principal destacada al inicio de Servicios. */
+const FeaturedOffer: React.FC = () => {
+  const price = offerPrice();
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
+      <a
+        href={`/${OFFER.slug}`}
+        className="group block rounded-3xl bg-slate-900 text-white overflow-hidden shadow-card-hover border border-slate-800 hover:border-brand-emerald transition-colors"
+      >
+        <div className="grid lg:grid-cols-[1.3fr_1fr]">
+          <div className="p-7 sm:p-10 space-y-5">
+            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-emerald/15 border border-brand-emerald/30 text-xs font-bold text-emerald-300 tracking-wide">
+              <Sparkles size={13} aria-hidden="true" />
+              OFERTA PARA NEGOCIOS LOCALES
+            </p>
+            <h2 className="text-2xl sm:text-4xl font-extrabold font-display tracking-tight">{OFFER.headline}</h2>
+            <p className="text-slate-300 leading-relaxed max-w-xl">{OFFER.intro}</p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+              <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm bg-brand-emerald text-white group-hover:bg-emerald-500 transition-colors">
+                Ver qué incluye
+                <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+              <span className="text-sm text-slate-300">
+                {price ? (
+                  <>
+                    Precio fijo: <strong className="text-white">{price}</strong>
+                  </>
+                ) : (
+                  'Precio fijo, sin sorpresas'
+                )}
+              </span>
+            </div>
+          </div>
+          <ul className="p-7 sm:p-10 lg:border-l border-t lg:border-t-0 border-white/10 bg-white/[0.03] grid sm:grid-cols-2 lg:grid-cols-1 gap-3 content-center">
+            {OFFER.includes.slice(0, 5).map((item) => (
+              <li key={item.title} className="flex items-start gap-3 text-sm">
+                <span className="w-5 h-5 rounded-full bg-brand-emerald/20 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                  <Check size={13} aria-hidden="true" />
+                </span>
+                <span className="text-slate-200">{item.title}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </a>
+    </section>
+  );
+};
+
 export const ServiciosPage: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('todos');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  
-  // Herramienta abierta, sincronizada con la URL (?app=...) para que el botón
-  // Atrás del navegador/celular cierre la herramienta en lugar de salir de la página.
-  const [activeTool, setActiveTool] = useState<ToolAction | null>(readToolFromUrl);
-
-  useEffect(() => {
-    const onPopState = () => setActiveTool(readToolFromUrl());
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  const handleOpenTool = (action: ToolAction) => {
-    window.history.pushState({ atlasTool: action }, '', `/servicios?app=${action}`);
-    setActiveTool(action);
-  };
-
-  const handleCloseTool = () => {
-    if (window.history.state?.atlasTool) {
-      window.history.back();
-    } else {
-      // Se entró directamente con ?app=...: limpiar la URL sin salir de la página.
-      window.history.replaceState({}, '', '/servicios');
-      setActiveTool(null);
-    }
-  };
-
-  const activeService = activeTool ? SERVICES_DATA.find((service) => service.action === activeTool) : undefined;
-
-  // El filtro espera a que el usuario deje de escribir (debounce) y no distingue tildes.
-  const debouncedQuery = useDebouncedValue(searchQuery, 250);
-  const filteredServices = useMemo(() => {
-    const q = normalizeText(debouncedQuery);
-    return SERVICES_DATA.filter(service => {
-      const matchesCategory = selectedCategory === 'todos' || service.category === selectedCategory;
-      const matchesSearch = !q ||
-        normalizeText(service.title).includes(q) ||
-        normalizeText(service.description).includes(q) ||
-        normalizeText(service.categoryLabel).includes(q) ||
-        service.features.some(f => normalizeText(f).includes(q));
-      return matchesCategory && matchesSearch;
-    });
-  }, [selectedCategory, debouncedQuery]);
-
-  const categories = [
-    { id: 'todos', label: 'Todos los Servicios' },
-    { id: 'ingenieria', label: 'Ingeniería & Datos' },
-    { id: 'agro', label: 'Agropecuaria' },
-    { id: 'admin', label: 'Gestión & Negocios' },
-    { id: 'ciencia', label: 'Ciencia 3D' },
-    { id: 'lite', label: 'Herramientas Lite' }
-  ];
+  useLegacyAppRedirect();
 
   return (
-    <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans selection:bg-brand-emerald/20 selection:text-brand-dark">
-      <Navbar />
-
-      {/* Hero de Servicios con Fondo Digital Claro Stitch */}
-      <section className="relative py-14 lg:py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50/50 light-tech-grid border-b border-brand-border overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide shadow-sm font-display">
-            <Layers size={14} className="text-brand-emerald" />
-            CENTRO UNIFICADO DE SOLUCIONES
-          </div>
+    <PageLayout>
+      {/* Encabezado */}
+      <section className="pt-14 pb-20 lg:pt-20 lg:pb-24 bg-gradient-to-b from-slate-50 via-white to-white light-tech-grid border-b border-brand-border">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
+          <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Servicios</p>
           <h1 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900 tracking-tight">
-            Nuestros Servicios &{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
-              Herramientas Especializadas
-            </span>{' '}
-            <span className="inline-block align-middle -translate-y-1 sm:-translate-y-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-sm sm:text-lg font-bold tracking-wide">
-              Demos
-            </span>
+            Tecnología a la medida de{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">tu negocio</span>
           </h1>
-          <p className="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
-            Accede al catálogo completo de aplicaciones e instrumentos tecnológicos diseñados para ingeniería, modelación molecular 3D, analítica de datos, gestión agropecuaria y finanzas corporativas.
+          <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+            Páginas web, tableros de datos, automatización y software para el campo. Desde La Unión, Valle del Cauca, para negocios
+            de toda Colombia.
           </p>
-          <p className="max-w-2xl mx-auto text-sm text-amber-800 bg-amber-50/70 border border-amber-200 rounded-xl px-4 py-2.5">
-            Estas herramientas son <strong>versiones demo</strong> para que conozcas lo que hacemos. Si quieres una versión completa adaptada a tu empresa,{' '}
-            <a href="/contacto" className="font-bold underline underline-offset-2 hover:text-amber-900">escríbenos</a>.
-          </p>
-
-          {/* Barra de Búsqueda Interactiva */}
-          <div className="max-w-xl mx-auto relative pt-4">
-            <Search className="absolute left-4 top-[calc(50%+8px)] -translate-y-1/2 text-slate-400" size={18} />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar servicio por nombre, tecnología o área..."
-              className="w-full pl-11 pr-20 py-3.5 bg-white border border-brand-border rounded-2xl shadow-card-soft text-sm text-slate-800 focus:outline-none focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/20 transition-all placeholder:text-slate-400"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-4 top-[calc(50%+8px)] -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-700 bg-slate-100 px-2 py-1 rounded-lg"
-              >
-                Limpiar
-              </button>
-            )}
-          </div>
-
-          {/* Filtros de Categoría */}
-          <div className="flex flex-wrap justify-center gap-2 max-w-4xl mx-auto pt-2">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 ${
-                  selectedCategory === cat.id
-                    ? 'bg-brand-emerald text-white shadow-glow-emerald'
-                    : 'bg-white text-slate-600 hover:bg-slate-50 border border-brand-border'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <a href={`/${OFFER.slug}`} className={`${PRIMARY_BUTTON} gap-2`}>
+              {OFFER.shortName}
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            <a href="/contacto" className={SECONDARY_BUTTON}>
+              Cotizar otro proyecto
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Grid de Servicios y Aplicaciones con estilo Stitch */}
-      <main className="flex-grow py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        {/* App abierta: ventana estilo escritorio dentro de la misma página */}
-        {activeService && (
-          <AppWindow
-            key={activeService.action}
-            title={activeService.title}
-            icon={activeService.icon}
-            tone={activeService.color}
-            onClose={handleCloseTool}
-          >
-            <ErrorBoundary key={activeService.action} label="No pudimos abrir esta aplicación" onClose={handleCloseTool}>
-              <Suspense fallback={<AppBootScreen title={activeService.title} icon={activeService.icon} tone={activeService.color} />}>
-          {activeTool === 'agrotech' && <AgroTech360Tool isOpen onClose={handleCloseTool} />}
-          {activeTool === 'calculator' && <CPUSchedulerCalculator onClose={handleCloseTool} />}
-          {activeTool === 'etl' && <ETLTool isOpen onClose={handleCloseTool} />}
-          {activeTool === 'admin' && <AdminEmpresasTool isOpen onClose={handleCloseTool} />}
-          {activeTool === 'scientific' && <ScientificCalculatorTool isOpen onClose={handleCloseTool} />}
-          {activeTool === 'chemistry' && <Chemistry3DTool isOpen onClose={handleCloseTool} />}
-          {activeTool === 'qr' && <QRGeneratorTool onClose={handleCloseTool} />}
-          {activeTool === 'precios' && <PriceCalculatorTool onClose={handleCloseTool} />}
-          {activeTool === 'webp' && <ImageCompressorTool onClose={handleCloseTool} />}
-          {activeTool === 'cotizador' && <ProjectQuoteTool onClose={handleCloseTool} />}
-          {activeTool === 'cotizacion' && <QuotePdfTool onClose={handleCloseTool} />}
-              </Suspense>
-            </ErrorBoundary>
-          </AppWindow>
-        )}
+      <FeaturedOffer />
 
-        <div className="flex items-center justify-between mb-8">
-          <p className="text-xs sm:text-sm font-semibold text-slate-500">
-            Mostrando <span className="font-bold text-slate-900">{filteredServices.length}</span> de {SERVICES_DATA.length} servicios disponibles
-          </p>
-          {selectedCategory !== 'todos' && (
-            <button
-              onClick={() => setSelectedCategory('todos')}
-              className="text-xs font-bold text-brand-emeraldDark hover:underline"
-            >
-              Restablecer filtros
-            </button>
-          )}
-        </div>
+      <ServicesGrid />
 
-        {filteredServices.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-brand-border p-8 shadow-card-soft">
-            <Search className="mx-auto text-slate-300 mb-4" size={48} />
-            <h3 className="text-lg font-bold font-display text-slate-800 mb-2">No se encontraron servicios</h3>
-            <p className="text-sm text-slate-500 max-w-md mx-auto mb-6">
-              No hay herramientas que coincidan con el término "{searchQuery}". Prueba seleccionando otra categoría o limpiando la búsqueda.
-            </p>
-            <button
-              onClick={() => { setSearchQuery(''); setSelectedCategory('todos'); }}
-              className="px-6 py-2.5 bg-brand-emerald text-white font-bold rounded-xl text-sm hover:bg-emerald-600 shadow-glow-emerald transition-all"
-            >
-              Ver todos los servicios
-            </button>
+      {/* Cómo trabajamos */}
+      <section className="py-16 md:py-20 border-t border-brand-border" aria-labelledby="proceso-titulo">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mx-auto mb-12 space-y-3 text-center">
+            <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Cómo trabajamos</p>
+            <h2 id="proceso-titulo" className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">
+              Claro desde el primer día
+            </h2>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredServices.map((service) => {
-              const IconComp = service.icon;
-              return (
-                <div
-                  key={service.id}
-                  className={`bg-white rounded-3xl border ${activeTool === service.action ? 'border-brand-emerald ring-2 ring-brand-emerald/25' : 'border-brand-border'} hover:border-brand-emerald p-6 sm:p-8 flex flex-col justify-between shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 relative overflow-hidden group`}
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-4 mb-5">
-                      <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-transform group-hover:scale-105 duration-300 shadow-sm ${service.color}`}>
-                        <IconComp size={28} />
-                      </div>
-                      <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-50 text-slate-700 border border-brand-border">
-                        {service.badge || service.categoryLabel}
-                      </span>
-                    </div>
-
-                    <h3 className="text-xl font-bold font-display text-slate-900 mb-2.5 group-hover:text-brand-emerald transition-colors">
-                      {service.title}
-                    </h3>
-                    
-                    <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
-                      {service.description}
-                    </p>
-
-                    <div className="border-t border-slate-100 pt-4 mb-6">
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 font-display">
-                        Capacidades Principales
-                      </p>
-                      <ul className="space-y-1.5">
-                        {service.features.map((feat, i) => (
-                          <li key={i} className="text-xs text-slate-600 flex items-center gap-2">
-                            <CheckCircle2 size={13} className="text-brand-emerald shrink-0" />
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => (activeTool === service.action ? document.querySelector<HTMLElement>('.app-window')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : handleOpenTool(service.action))}
-                    className="w-full py-3.5 px-4 bg-brand-emerald text-white hover:bg-emerald-600 font-bold text-sm rounded-xl shadow-glow-emerald hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 group-hover:translate-y-[-1px]"
-                  >
-                    <span>{activeTool === service.action ? 'Ir a la ventana' : 'Abrir app'}</span>
-                    <AppWindowIcon size={16} />
-                  </button>
+          <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {PROCESS.map((step, i) => (
+              <li key={step.title} className="rounded-3xl border border-brand-border bg-white p-6 shadow-card-soft">
+                <div className="flex items-center justify-between mb-5">
+                  <span className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-brand-emerald flex items-center justify-center">
+                    <step.icon size={20} aria-hidden="true" />
+                  </span>
+                  <span className="font-display font-extrabold text-3xl text-slate-200" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
+                <h3 className="font-display font-bold text-lg text-slate-900 mb-2">{step.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-      {/* Servicios profesionales (cada uno con su página) y paquetes de referencia */}
-      <div className="border-t border-brand-border">
-        <ServicesGrid />
-      </div>
       <Packages />
 
-      {/* Footer de la Página de Servicios con estilo Stitch */}
-      <footer className="bg-white border-t border-brand-border py-10 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-500">
-            Atlas Tech Col © 2026. Todos los derechos reservados.
-          </p>
-          <div className="flex items-center gap-4 text-xs font-semibold text-slate-600">
-            <a href="/" className="hover:text-brand-emerald transition-colors">
-              Página Principal
-            </a>
-            <span className="text-slate-300">•</span>
-            <a href="/nosotros" className="hover:text-brand-emerald transition-colors">
-              Nosotros
-            </a>
-            <span className="text-slate-300">•</span>
-            <a href="/contacto" className="hover:text-brand-emerald transition-colors">
-              Contacto y Soporte
+      {/* Demos en Aplicación Web */}
+      <section className="py-14 sm:py-16">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl border border-brand-border bg-white shadow-card-soft p-7 sm:p-10 flex flex-col md:flex-row md:items-center gap-6 justify-between">
+            <div className="flex items-start gap-4">
+              <span className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <AppWindow size={22} aria-hidden="true" />
+              </span>
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold font-display text-slate-900">Prueba antes de decidir</h2>
+                <p className="text-slate-600 leading-relaxed">
+                  En Aplicación Web tienes once apps demo que funcionan en tu navegador: cotizaciones en PDF, códigos QR, precios e
+                  IVA, datos, AgroTech y más.
+                </p>
+              </div>
+            </div>
+            <a href="/aplicacion-web" className={`${SECONDARY_BUTTON} gap-2 shrink-0`}>
+              Abrir Aplicación Web
+              <ArrowRight size={16} aria-hidden="true" />
             </a>
           </div>
         </div>
-      </footer>
-
-    </div>
+      </section>
+    </PageLayout>
   );
 };
 

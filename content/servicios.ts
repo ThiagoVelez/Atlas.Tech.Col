@@ -26,7 +26,7 @@ export type Service = {
   faq: { q: string; a: string }[];
   /** Asunto del formulario de contacto (debe existir en ContactoPage). */
   contactSubject: string;
-  /** Herramienta del sitio relacionada (/servicios?app=...). */
+  /** Herramienta del sitio relacionada (/aplicacion-web?app=...). */
   demo?: { app: string; label: string };
 };
 
