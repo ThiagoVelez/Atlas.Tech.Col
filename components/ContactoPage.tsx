@@ -43,7 +43,15 @@ const usesLocalBackend = () => ['localhost', '127.0.0.1', '[::1]'].includes(wind
 type ContactPayload = { name: string; email: string; phone: string; subject: string; message: string };
 type SendResult = { ticket?: string; mensaje?: string; destinatario?: string };
 
-const makeReference = () => `ATLAS-${Date.now().toString(36).toUpperCase()}`;
+/**
+ * Código de referencia aleatorio para cada envío (8 caracteres hexadecimales, el mismo formato del backend local).
+ * Con más de 4 mil millones de combinaciones, dos solicitudes prácticamente nunca comparten código.
+ */
+const makeReference = () => {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  return `ATLAS-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+};
 
 /** Límites de cada campo (los mismos del backend local, backend/schemas/contact.py). */
 const LIMITS = { name: 100, email: 120, phone: 30, message: 3000 } as const;
@@ -389,7 +397,7 @@ export const ContactoPage: React.FC = () => {
                   <div className="pt-2">
                     <button
                       type="button"
-                      onClick={() => downloadRequestPdf(submittedData)}
+                      onClick={() => void downloadRequestPdf(submittedData)}
                       className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 bg-brand-dark hover:bg-slate-800 text-white font-bold text-sm rounded-xl shadow-sm transition-all"
                     >
                       <Download size={16} />

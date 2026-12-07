@@ -87,8 +87,29 @@ const BORDER: Rgb = [0.886, 0.91, 0.941];
 
 const rgb = (c: Rgb) => c.map((n) => n.toFixed(3)).join(' ');
 
+/** Imagen JPEG lista para incrustar: sus bytes como texto Latin-1 (un carácter por byte). */
+export type PdfImage = { bytes: string; width: number; height: number };
+
+/** Ruta de un rectángulo con esquinas redondeadas (curvas de Bézier). */
+const roundedRect = (x: number, y: number, w: number, h: number, r: number) => {
+  const k = r * 0.5523;
+  const f = (n: number) => n.toFixed(2);
+  return [
+    `${f(x + r)} ${f(y)} m`,
+    `${f(x + w - r)} ${f(y)} l`,
+    `${f(x + w - r + k)} ${f(y)} ${f(x + w)} ${f(y + r - k)} ${f(x + w)} ${f(y + r)} c`,
+    `${f(x + w)} ${f(y + h - r)} l`,
+    `${f(x + w)} ${f(y + h - r + k)} ${f(x + w - r + k)} ${f(y + h)} ${f(x + w - r)} ${f(y + h)} c`,
+    `${f(x + r)} ${f(y + h)} l`,
+    `${f(x + r - k)} ${f(y + h)} ${f(x)} ${f(y + h - r + k)} ${f(x)} ${f(y + h - r)} c`,
+    `${f(x)} ${f(y + r)} l`,
+    `${f(x)} ${f(y + r - k)} ${f(x + r - k)} ${f(y)} ${f(x + r)} ${f(y)} c`,
+    'h f',
+  ].join(' ');
+};
+
 /** Arma el PDF y lo devuelve como Blob listo para descargar. */
-export const buildRequestPdf = (data: RequestCopy, issuedAt = new Date()): Blob => {
+export const buildRequestPdf = (data: RequestCopy, logo: PdfImage | null = null, issuedAt = new Date()): Blob => {
   const pages: string[][] = [[]];
   let y = PAGE_H - MARGIN;
   const ops = () => pages[pages.length - 1];
@@ -110,13 +131,24 @@ export const buildRequestPdf = (data: RequestCopy, issuedAt = new Date()): Blob 
   // Encabezado
   rect(0, PAGE_H, PAGE_W, 118, DARK);
   rect(0, PAGE_H - 118, PAGE_W, 4, EMERALD);
-  y = PAGE_H - 50;
-  text('Atlas Tech Col', MARGIN, 22, [1, 1, 1], true);
-  y -= 24;
-  text('Copia de tu solicitud de contacto', MARGIN, 12, [0.8, 0.84, 0.88]);
+  // Logo sobre un cuadro blanco redondeado, como en la barra del sitio.
+  const badge = 60;
+  const badgeY = PAGE_H - 29 - badge;
+  ops().push(`1 1 1 rg ${roundedRect(MARGIN, badgeY, badge, badge, 14)}`);
+  if (logo) {
+    const inner = badge - 14;
+    ops().push(`q ${inner} 0 0 ${inner} ${MARGIN + 7} ${(badgeY + 7).toFixed(2)} cm /Logo Do Q`);
+  }
+  const textX = MARGIN + badge + 16;
+  // Nombre con los colores de la marca: Atlas y Col en blanco, Tech en verde (Tj avanza solo).
+  ops().push(
+    `BT /F2 24 Tf ${textX} ${(PAGE_H - 54).toFixed(2)} Td 1 1 1 rg (Atlas) Tj ${rgb(EMERALD)} rg (Tech) Tj 1 1 1 rg (Col) Tj ET`,
+  );
+  y = PAGE_H - 73;
+  text('Copia de tu solicitud de contacto', textX, 11, [0.8, 0.84, 0.88]);
   const fecha = issuedAt.toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
-  y -= 18;
-  text(fecha, MARGIN, 9.5, [0.6, 0.65, 0.72]);
+  y -= 15;
+  text(fecha, textX, 9, [0.6, 0.65, 0.72]);
 
   // Código de referencia
   y = PAGE_H - 160;
@@ -168,7 +200,14 @@ export const buildRequestPdf = (data: RequestCopy, issuedAt = new Date()): Blob 
 
   // Objetos: 1 catálogo, 2 páginas, 3–4 fuentes, luego (página, contenido) por cada página.
   const objects: string[] = [];
-  const pageIds = pages.map((_, i) => 5 + i * 2);
+  const firstPage = logo ? 6 : 5;
+  const pageIds = pages.map((_, i) => firstPage + i * 2);
+  if (logo) {
+    objects[5] =
+      `<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB ` +
+      `/BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${logo.bytes}\nendstream`;
+  }
+  const xObjects = logo ? ' /XObject << /Logo 5 0 R >>' : '';
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
   objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`;
   objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
@@ -177,7 +216,7 @@ export const buildRequestPdf = (data: RequestCopy, issuedAt = new Date()): Blob 
     const content = page.join('\n');
     objects[pageIds[i]] =
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageIds[i] + 1} 0 R >>`;
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xObjects} >> /Contents ${pageIds[i] + 1} 0 R >>`;
     objects[pageIds[i] + 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
   });
 
@@ -198,9 +237,32 @@ export const buildRequestPdf = (data: RequestCopy, issuedAt = new Date()): Blob 
   return new Blob([bytes], { type: 'application/pdf' });
 };
 
+/**
+ * Carga el logo del sitio y lo pasa a JPEG con fondo blanco (el PDF lo incrusta tal cual, sin librerías).
+ * Si algo falla, el PDF se genera igual sin el logo.
+ */
+const loadLogo = async (src = '/logo-simbolo.png', size = 256): Promise<PdfImage | null> => {
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(img, 0, 0, size, size);
+    const bytes = atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]);
+    return { bytes, width: size, height: size };
+  } catch {
+    return null;
+  }
+};
+
 /** Descarga la copia en PDF con un nombre de archivo que incluye el código de referencia. */
-export const downloadRequestPdf = (data: RequestCopy) => {
-  const blob = buildRequestPdf(data);
+export const downloadRequestPdf = async (data: RequestCopy) => {
+  const blob = buildRequestPdf(data, await loadLogo());
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
