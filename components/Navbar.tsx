@@ -25,26 +25,6 @@ const MORE_LINKS: NavLink[] = [
 
 const OFFER_PATH = `/${OFFER.slug}`;
 
-/** Barra superior con la oferta principal (no aparece en la propia página de la oferta). */
-const OfferBar: React.FC = () => (
-  <a
-    href={OFFER_PATH}
-    className="group block bg-slate-900 text-white text-xs sm:text-sm hover:bg-slate-800 transition-colors"
-  >
-    <span className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-center gap-2">
-      <Sparkles size={14} className="text-emerald-400 shrink-0" aria-hidden="true" />
-      <span className="truncate">
-        <span className="font-semibold">{OFFER.headline}.</span>
-        <span className="hidden sm:inline text-slate-300"> Precio fijo y a tu nombre.</span>
-      </span>
-      <span className="inline-flex items-center gap-1 font-bold text-emerald-400 shrink-0">
-        Ver oferta
-        <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </span>
-    </span>
-  </a>
-);
-
 /** Menú desplegable "Más" (escritorio): se cierra con Escape, al hacer clic fuera o al cambiar de página. */
 const MoreMenu: React.FC<{ currentPath: string; isActive: (href: string) => boolean }> = ({ currentPath, isActive }) => {
   const [open, setOpen] = useState(false);
@@ -121,7 +101,6 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
   // Una sección queda activa también en sus subpáginas (/servicios/power-bi, /blog/...).
   const isActive = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
   const isContacto = currentPath === '/contacto';
-  const showOfferBar = currentPath !== OFFER_PATH;
 
   const mobileLink = (link: NavLink) => (
     <a
@@ -139,7 +118,6 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
 
   return (
     <>
-      {showOfferBar && !hideOnMobile && <OfferBar />}
       <header className={`sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-brand-border/90 shadow-sm transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
           {/* Logo y marca */}

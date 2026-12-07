@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Github, MoveHorizontal, RotateCcw } from 'lucide-react';
+import SplitMaskText from './SplitMaskText';
 
 /* ------------------------------------------------------------------ */
 /*  Datos: tomados de los README y del código de cada repositorio.     */
@@ -16,8 +17,10 @@ type Project = {
   repo: string;
   /** Color de acento del proyecto. */
   accent: string;
-  /** Color de la "pared" del pasillo mientras este proyecto está al frente. */
-  wall: string;
+  /** Versión oscura del acento, para textos sobre blanco. */
+  ink: string;
+  /** Fondo llamativo que se ve a través de las letras del nombre (text mask). */
+  mask: string;
   Mockup: React.FC;
 };
 
@@ -47,10 +50,10 @@ const COFFEE_APPS: { name: string; desc: string; color: string; letter: string }
 ];
 
 const CoffeeWorksMockup: React.FC = () => (
-  <div className="h-full flex flex-col bg-[#17110d] text-[#f3e8dc]">
-    <div className="flex items-center justify-between px-[1em] py-[0.55em] bg-[#0f0b08] border-b border-white/5">
+  <div className="h-full flex flex-col bg-[#0f172a] text-slate-200">
+    <div className="flex items-center justify-between px-[1em] py-[0.55em] bg-[#020617] border-b border-white/5">
       <span className="flex items-center gap-[0.5em] text-[0.8em] font-semibold">
-        <span className="w-[1.1em] h-[1.1em] rounded-[0.25em] bg-[#f59e0b]" />
+        <span className="w-[1.1em] h-[1.1em] rounded-[0.25em] bg-[#10b981]" />
         CoffeeWorks
       </span>
       <WinButtons />
@@ -60,7 +63,7 @@ const CoffeeWorksMockup: React.FC = () => (
         {['Inicio', 'Office', 'Multimedia', 'Desarrollador', 'Ilustración'].map((c, i) => (
           <div
             key={c}
-            className={`px-[0.6em] py-[0.4em] rounded-[0.4em] truncate ${i === 0 ? 'bg-[#f59e0b] text-[#1b1208] font-bold' : 'text-white/60'}`}
+            className={`px-[0.6em] py-[0.4em] rounded-[0.4em] truncate ${i === 0 ? 'bg-[#10b981] text-white font-bold' : 'text-white/60'}`}
           >
             {c}
           </div>
@@ -353,8 +356,9 @@ const PROJECTS: Project[] = [
     ],
     stack: ['Rust', 'Tauri 2', 'React', 'TypeScript'],
     repo: 'https://github.com/ThiagoVelez/CoffeWorks',
-    accent: '#f59e0b',
-    wall: '#22180f',
+    accent: '#10b981',
+    ink: '#047857',
+    mask: 'linear-gradient(100deg,#059669,#0d9488,#0284c7,#16a34a,#059669)',
     Mockup: CoffeeWorksMockup,
   },
   {
@@ -372,7 +376,8 @@ const PROJECTS: Project[] = [
     note: 'Proyecto final en equipo de Ingeniería de Software II (COTECNOVA). Mi rol: líder técnico y arquitecto de software.',
     repo: 'https://github.com/ThiagoVelez/Proyecto_felipe',
     accent: '#60a5fa',
-    wall: '#0b1a2f',
+    ink: '#1d4ed8',
+    mask: 'linear-gradient(100deg,#2563eb,#0891b2,#7c3aed,#db2777,#2563eb)',
     Mockup: SaludConectaMockup,
   },
   {
@@ -389,7 +394,8 @@ const PROJECTS: Project[] = [
     stack: ['React', 'Three.js', 'Node.js', 'Express', 'MySQL'],
     repo: 'https://github.com/ThiagoVelez/escuela3D',
     accent: '#facc15',
-    wall: '#1c1830',
+    ink: '#a16207',
+    mask: 'linear-gradient(100deg,#a16207,#ea580c,#db2777,#4f46e5,#a16207)',
     Mockup: EduColMockup,
   },
   {
@@ -406,7 +412,8 @@ const PROJECTS: Project[] = [
     stack: ['React', 'TypeScript', 'Node.js', 'Fastify', 'WebSockets'],
     repo: 'https://github.com/ThiagoVelez/gourmet_restaurant',
     accent: '#f87171',
-    wall: '#15201a',
+    ink: '#b91c1c',
+    mask: 'linear-gradient(100deg,#dc2626,#ea580c,#be185d,#9333ea,#dc2626)',
     Mockup: RestauranteMockup,
   },
   {
@@ -423,7 +430,8 @@ const PROJECTS: Project[] = [
     stack: ['Go', 'Goroutines', 'API HTTP'],
     repo: 'https://github.com/ThiagoVelez/proyecto-go',
     accent: '#22c3e6',
-    wall: '#06202b',
+    ink: '#0e7490',
+    mask: 'linear-gradient(100deg,#0891b2,#0d9488,#2563eb,#7c3aed,#0891b2)',
     Mockup: GopherQueueMockup,
   },
   {
@@ -441,7 +449,8 @@ const PROJECTS: Project[] = [
     note: 'Proyecto académico, entrega del segundo corte.',
     repo: 'https://github.com/ThiagoVelez/proyecto_yenny',
     accent: '#a78bfa',
-    wall: '#17132b',
+    ink: '#6d28d9',
+    mask: 'linear-gradient(100deg,#7c3aed,#c026d3,#e11d48,#4f46e5,#7c3aed)',
     Mockup: CobrosMockup,
   },
 ];
@@ -457,8 +466,8 @@ const MockupFrame: React.FC<{ project: Project; className?: string }> = ({ proje
   return (
     <div
       aria-hidden="true"
-      className={`relative rounded-2xl overflow-hidden border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] [container-type:inline-size] ${className}`}
-      style={{ boxShadow: `0 0 0 1px ${project.accent}22, 0 30px 80px -30px rgba(0,0,0,0.85)` }}
+      className={`relative rounded-2xl overflow-hidden border border-slate-200 bg-white [container-type:inline-size] ${className}`}
+      style={{ boxShadow: `0 0 0 1px ${project.accent}40, 0 30px 70px -30px ${project.accent}99` }}
     >
       <div className="absolute inset-0 text-[clamp(9px,3cqw,18px)] leading-normal font-sans">
         <Mockup />
@@ -467,18 +476,28 @@ const MockupFrame: React.FC<{ project: Project; className?: string }> = ({ proje
   );
 };
 
-const ProjectInfo: React.FC<{ project: Project; compact?: boolean; headingId?: string }> = ({ project, compact = false, headingId }) => (
+const ProjectInfo: React.FC<{ project: Project; play: boolean; compact?: boolean; headingId?: string }> = ({
+  project,
+  play,
+  compact = false,
+  headingId,
+}) => (
   <div className="flex flex-col min-h-0">
-    <p className="text-sm font-semibold" style={{ color: project.accent }}>
+    <p className="inline-flex items-center gap-2.5 text-sm font-semibold" style={{ color: project.ink }}>
+      <span className="w-6 h-[3px] rounded-full" style={{ backgroundColor: project.accent }} aria-hidden="true" />
       {project.kind}
     </p>
-    <h3 id={headingId} className={`font-display font-bold text-white tracking-tight mt-1 ${compact ? 'text-2xl' : 'text-3xl xl:text-4xl'}`}>
-      {project.name}
-    </h3>
-    <p className={`text-slate-300 leading-relaxed mt-3 ${compact ? 'text-sm' : 'text-[15px]'}`}>{project.summary}</p>
+    <SplitMaskText
+      id={headingId}
+      text={project.name}
+      mask={project.mask}
+      play={play}
+      className={`font-display font-extrabold tracking-tight leading-[1.08] mt-2 pb-1 ${compact ? 'text-3xl' : 'text-4xl xl:text-5xl'}`}
+    />
+    <p className={`text-slate-600 leading-relaxed mt-3 ${compact ? 'text-sm' : 'text-[15px]'}`}>{project.summary}</p>
     <ul className={`mt-4 space-y-2 ${compact ? 'hidden md:block' : '[@media(max-height:720px)]:hidden'}`}>
       {project.highlights.map((h) => (
-        <li key={h} className="flex gap-2.5 text-sm text-slate-400 leading-snug">
+        <li key={h} className="flex gap-2.5 text-sm text-slate-500 leading-snug">
           <span className="mt-[0.45em] w-1.5 h-1.5 shrink-0 rounded-sm" style={{ backgroundColor: project.accent }} />
           <span>{h}</span>
         </li>
@@ -486,24 +505,45 @@ const ProjectInfo: React.FC<{ project: Project; compact?: boolean; headingId?: s
     </ul>
     <div className="flex flex-wrap gap-1.5 mt-5">
       {project.stack.map((s) => (
-        <span key={s} className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-xs font-medium text-slate-200">
+        <span
+          key={s}
+          className="px-2 py-0.5 rounded-md bg-white border text-xs font-medium text-slate-700"
+          style={{ borderColor: `${project.accent}80` }}
+        >
           {s}
         </span>
       ))}
     </div>
-    {project.note && <p className="mt-4 text-xs text-slate-400 leading-relaxed">{project.note}</p>}
+    {project.note && <p className="mt-4 text-xs text-slate-500 leading-relaxed">{project.note}</p>}
     <a
       href={project.repo}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-5 self-start inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 transition-colors"
-      style={{ outlineColor: project.accent }}
+      className="mt-5 self-start inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-900 hover:border-slate-900 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 transition-colors"
+      style={{ outlineColor: project.ink }}
     >
       <Github size={16} />
       Ver el código
       <span className="sr-only">de {project.name} en GitHub (abre en otra pestaña)</span>
     </a>
   </div>
+);
+
+/** Luces de color del proyecto al frente: lo único que cambia de color sobre el fondo blanco. */
+const AccentGlow: React.FC<{ color: string }> = ({ color }) => (
+  <>
+    <div
+      aria-hidden="true"
+      className="absolute -top-1/3 left-1/2 -translate-x-1/2 w-[70vw] h-[70vh] rounded-full blur-[120px] opacity-[0.16] transition-colors duration-700 pointer-events-none"
+      style={{ backgroundColor: color }}
+    />
+    <div
+      aria-hidden="true"
+      className="absolute -bottom-1/3 -right-[10vw] w-[45vw] h-[55vh] rounded-full blur-[120px] opacity-[0.10] transition-colors duration-700 pointer-events-none"
+      style={{ backgroundColor: color }}
+    />
+    <div aria-hidden="true" className="absolute top-0 inset-x-0 h-1 transition-colors duration-700" style={{ backgroundColor: color }} />
+  </>
 );
 
 /* ------------------------------------------------------------------ */
@@ -534,10 +574,10 @@ const useMode = (): Mode => {
 
 const Heading: React.FC<{ id: string; className?: string }> = ({ id, className = '' }) => (
   <div className={className}>
-    <h2 id={id} className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-white tracking-tight">
+    <h2 id={id} className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-slate-900 tracking-tight">
       Proyectos que he construido
     </h2>
-    <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-md">
+    <p className="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed max-w-md">
       Software de escritorio, plataformas web y servicios de backend. Cada uno tiene su código público en GitHub.
     </p>
   </div>
@@ -548,6 +588,7 @@ const Heading: React.FC<{ id: string; className?: string }> = ({ id, className =
 /* ------------------------------------------------------------------ */
 
 const NAV_OFFSET = 80; // alto del Navbar en pantallas grandes (h-20)
+const BRAND_ACCENT = '#10b981';
 
 const Corridor: React.FC = () => {
   const outerRef = useRef<HTMLDivElement>(null);
@@ -610,8 +651,6 @@ const Corridor: React.FC = () => {
     };
   }, [update]);
 
-  // Con teclado: al enfocar un enlace de una tarjeta, desplazar la página hasta ella.
-  // Se espera un instante para corregir cualquier desplazamiento automático que haga el navegador al enfocar.
   // Posición vertical de la página que deja una tarjeta centrada en el pasillo.
   const scrollTopFor = (card: HTMLElement): number | null => {
     const sticky = stickyRef.current;
@@ -624,6 +663,8 @@ const Corridor: React.FC = () => {
     return outerTop + (x / maxX) * total;
   };
 
+  // Con teclado: al enfocar un enlace de una tarjeta, desplazar la página hasta ella.
+  // Se espera un instante para corregir cualquier desplazamiento automático que haga el navegador al enfocar.
   const handleFocus = (e: React.FocusEvent) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>('[data-card]');
     window.setTimeout(() => {
@@ -655,20 +696,13 @@ const Corridor: React.FC = () => {
 
   const current = PROJECTS[Math.max(0, active - 1)];
   const showingProject = active >= 1 && active <= PROJECTS.length;
+  const accent = showingProject ? current.accent : BRAND_ACCENT;
 
   return (
     <div ref={outerRef} style={{ height }} className="relative">
-      <div
-        ref={stickyRef}
-        className="sticky top-20 h-[calc(100vh-5rem)] overflow-clip transition-colors duration-700"
-        style={{ backgroundColor: showingProject ? current.wall : '#0f172a' }}
-      >
-        {/* Luz del proyecto al frente */}
-        <div
-          aria-hidden="true"
-          className="absolute -top-1/3 left-1/2 -translate-x-1/2 w-[70vw] h-[70vh] rounded-full blur-[120px] opacity-25 transition-colors duration-700 pointer-events-none"
-          style={{ backgroundColor: showingProject ? current.accent : '#10b981' }}
-        />
+      <div ref={stickyRef} className="sticky top-20 h-[calc(100vh-5rem)] overflow-clip bg-white">
+        <div aria-hidden="true" className="absolute inset-0 light-dot-grid opacity-70 pointer-events-none" />
+        <AccentGlow color={accent} />
 
         <div
           ref={trackRef}
@@ -677,13 +711,13 @@ const Corridor: React.FC = () => {
         >
           <div data-card className="w-[24rem] shrink-0 flex flex-col justify-center">
             <Heading id="pasillo-titulo" />
-            <p className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-emerald-300">
+            <p className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
               <MoveHorizontal size={18} />
               Sigue bajando para recorrer el pasillo
             </p>
           </div>
 
-          {PROJECTS.map((project) => (
+          {PROJECTS.map((project, i) => (
             <article
               key={project.id}
               data-card
@@ -692,20 +726,20 @@ const Corridor: React.FC = () => {
               className="w-[min(1040px,calc(100vw-9rem))] shrink-0 grid grid-cols-[1.15fr_1fr] gap-10 items-center outline-none"
             >
               <MockupFrame project={project} className="w-full aspect-[4/3] max-h-full" />
-              <ProjectInfo project={project} headingId={`proyecto-${project.id}`} />
+              <ProjectInfo project={project} play={active === i + 1} headingId={`proyecto-${project.id}`} />
             </article>
           ))}
 
           <div data-card className="w-[22rem] shrink-0 flex flex-col justify-center">
-            <p className="font-display text-2xl font-bold text-white">Hay más en mi GitHub</p>
-            <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+            <p className="font-display text-2xl font-bold text-slate-900">Hay más en mi GitHub</p>
+            <p className="mt-3 text-sm text-slate-600 leading-relaxed">
               Pruebas, experimentos y proyectos de clase que no caben en este pasillo.
             </p>
             <a
               href={GITHUB_PROFILE}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 self-start inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-emerald-300 transition-colors"
+              className="mt-6 self-start inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-600 transition-colors"
             >
               <Github size={16} />
               Ver todos los repositorios
@@ -713,7 +747,7 @@ const Corridor: React.FC = () => {
             <button
               type="button"
               onClick={backToFirst}
-              className="mt-3 self-start inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 transition-colors"
+              className="mt-3 self-start inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
             >
               <RotateCcw size={16} />
               Volver al primer proyecto
@@ -724,14 +758,14 @@ const Corridor: React.FC = () => {
         {/* Progreso del recorrido */}
         <div className="absolute bottom-0 inset-x-0 pb-6 pl-[max(2rem,calc((100vw-80rem)/2+2rem))] pr-[max(2rem,calc((100vw-80rem)/2+2rem))]">
           <div className="flex items-center gap-4">
-            <p className="text-sm font-semibold text-white/80 tabular-nums w-80 truncate" aria-live="polite">
+            <p className="text-sm font-semibold text-slate-600 tabular-nums w-80 truncate" aria-live="polite">
               {showingProject ? `${active} de ${PROJECTS.length}: ${current.name}` : `${PROJECTS.length} proyectos`}
             </p>
-            <div className="flex-1 h-[3px] rounded-full bg-white/10 overflow-hidden">
+            <div className="flex-1 h-[3px] rounded-full bg-slate-200 overflow-hidden">
               <div
                 ref={barRef}
                 className="h-full origin-left rounded-full transition-colors duration-700"
-                style={{ transform: 'scaleX(0)', backgroundColor: showingProject ? current.accent : '#34d399' }}
+                style={{ transform: 'scaleX(0)', backgroundColor: accent }}
               />
             </div>
           </div>
@@ -831,13 +865,14 @@ const Carousel: React.FC = () => {
   const project = PROJECTS[real];
 
   return (
-    <div className="relative py-14 sm:py-20 transition-colors duration-700" style={{ backgroundColor: project.wall }}>
-      <Heading id="pasillo-titulo" className="px-4 sm:px-6 mb-8 sm:mb-10" />
+    <div className="relative overflow-hidden bg-white py-14 sm:py-20">
+      <AccentGlow color={project.accent} />
+      <Heading id="pasillo-titulo" className="relative px-4 sm:px-6 mb-8 sm:mb-10" />
 
       <div
         ref={scrollerRef}
         onScroll={onScroll}
-        className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-4 sm:px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex gap-4 overflow-x-auto snap-x snap-mandatory px-4 sm:px-6 pt-2 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="region"
         aria-roledescription="carrusel"
         aria-labelledby="pasillo-titulo"
@@ -853,16 +888,17 @@ const Carousel: React.FC = () => {
               aria-label={clone ? undefined : `${(i % COUNT) + 1} de ${COUNT}: ${p.name}`}
               aria-hidden={clone || undefined}
               inert={clone || undefined}
-              className="snap-center shrink-0 w-[86%] sm:w-[62%] md:w-[48%] rounded-3xl bg-white/[0.04] border border-white/10 p-4 sm:p-5 flex flex-col gap-5"
+              className="snap-center shrink-0 w-[86%] sm:w-[62%] md:w-[48%] rounded-3xl bg-white border border-slate-200 shadow-card-soft p-4 sm:p-5 flex flex-col gap-5"
             >
               <MockupFrame project={p} className="w-full aspect-[4/3]" />
-              <ProjectInfo project={p} compact />
+              {/* Todas las copias del proyecto al frente animan a la vez: así el salto entre copias no repite la entrada. */}
+              <ProjectInfo project={p} play={i % COUNT === real} compact />
             </article>
           );
         })}
       </div>
 
-      <div className="mt-6 px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div className="relative mt-4 px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           {PROJECTS.map((p, i) => (
             <button
@@ -872,7 +908,7 @@ const Carousel: React.FC = () => {
               aria-label={`Ir a ${p.name}`}
               aria-current={i === real ? 'true' : undefined}
               className="h-2 rounded-full transition-all duration-300"
-              style={{ width: i === real ? 24 : 8, backgroundColor: i === real ? project.accent : 'rgba(255,255,255,0.25)' }}
+              style={{ width: i === real ? 24 : 8, backgroundColor: i === real ? project.accent : '#cbd5e1' }}
             />
           ))}
         </div>
@@ -881,7 +917,7 @@ const Carousel: React.FC = () => {
             type="button"
             onClick={() => goTo(active - 1)}
             aria-label="Proyecto anterior"
-            className="w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10 transition-colors"
+            className="w-10 h-10 rounded-full border border-slate-300 bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition-colors"
           >
             <ChevronLeft size={18} />
           </button>
@@ -889,19 +925,19 @@ const Carousel: React.FC = () => {
             type="button"
             onClick={() => goTo(active + 1)}
             aria-label="Proyecto siguiente"
-            className="w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10 transition-colors"
+            className="w-10 h-10 rounded-full border border-slate-300 bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition-colors"
           >
             <ChevronRight size={18} />
           </button>
         </div>
       </div>
 
-      <div className="mt-8 px-4 sm:px-6">
+      <div className="relative mt-8 px-4 sm:px-6">
         <a
           href={GITHUB_PROFILE}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline"
         >
           <Github size={16} />
           Ver todos mis repositorios en GitHub
@@ -916,14 +952,14 @@ const Carousel: React.FC = () => {
 /* ------------------------------------------------------------------ */
 
 const List: React.FC = () => (
-  <div className="bg-[#0f172a] py-14 sm:py-20">
+  <div className="bg-white py-14 sm:py-20">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <Heading id="pasillo-titulo" className="mb-10" />
       <div className="grid md:grid-cols-2 gap-6">
         {PROJECTS.map((p) => (
-          <article key={p.id} className="rounded-3xl bg-white/[0.04] border border-white/10 p-5 flex flex-col gap-5">
+          <article key={p.id} className="rounded-3xl bg-white border border-slate-200 shadow-card-soft p-5 flex flex-col gap-5">
             <MockupFrame project={p} className="w-full aspect-[4/3]" />
-            <ProjectInfo project={p} compact />
+            <ProjectInfo project={p} play compact />
           </article>
         ))}
       </div>
@@ -931,7 +967,7 @@ const List: React.FC = () => (
         href={GITHUB_PROFILE}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-10 inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 hover:underline"
+        className="mt-10 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline"
       >
         <Github size={16} />
         Ver todos mis repositorios en GitHub
@@ -943,7 +979,11 @@ const List: React.FC = () => (
 export const ProjectsCorridor: React.FC = () => {
   const mode = useMode();
   return (
-    <section id="proyectos-destacados" aria-labelledby="pasillo-titulo" className="relative bg-[#0f172a] scroll-mt-20">
+    <section
+      id="proyectos-destacados"
+      aria-labelledby="pasillo-titulo"
+      className="relative bg-white border-y border-brand-border scroll-mt-20"
+    >
       {mode === 'corridor' && <Corridor />}
       {mode === 'carousel' && <Carousel />}
       {mode === 'list' && <List />}
