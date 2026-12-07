@@ -168,6 +168,8 @@ const netlifyHeaders = (): Plugin => ({
     // propios dominios: se permite de forma explícita. Es pública y no contiene datos.
     lines.push('', '/og-atlas.png', '  Cross-Origin-Resource-Policy: cross-origin', '  Cache-Control: public, max-age=86400');
     lines.push('', '/.well-known/security.txt', '  Content-Type: text/plain; charset=utf-8');
+    // Netlify entrega .webmanifest como binario; los navegadores esperan este tipo.
+    lines.push('', '/site.webmanifest', '  Content-Type: application/manifest+json; charset=utf-8');
     this.emitFile({ type: 'asset', fileName: '_headers', source: lines.join('\n') + '\n' });
   },
 });
