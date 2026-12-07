@@ -1,0 +1,26 @@
+# Revisión automática de dependencias (ISO/IEC 27001 A.8.8: gestión de vulnerabilidades técnicas).
+# Dependabot abre un pull request cuando hay una versión nueva o un parche de seguridad.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Las actualizaciones menores y de parche llegan juntas en un solo pull request.
+      menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

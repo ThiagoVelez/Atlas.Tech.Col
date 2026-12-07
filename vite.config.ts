@@ -13,8 +13,12 @@ const siteUrl = (fallback: string): Plugin => ({
   transformIndexHtml: (html) => html.split('%SITE_URL%').join((process.env.URL || fallback).replace(/\/$/, '')),
 });
 
+/** Correo para reportes de seguridad y política publicada (SECURITY.md del repositorio). */
+const SECURITY_CONTACT = 'atlastechcol@gmail.com';
+const SECURITY_POLICY_URL = 'https://github.com/ThiagoVelez/Atlas.Tech.Col/blob/main/SECURITY.md';
+
 /**
- * Genera robots.txt, sitemap.xml y _redirects (Netlify) al compilar. El sitemap necesita la URL pública del sitio
+ * Genera robots.txt, sitemap.xml, .well-known/security.txt y _redirects (Netlify) al compilar. El sitemap necesita la URL pública del sitio
  * (en Netlify llega en la variable URL); sin ella solo se genera robots.txt.
  */
 const seoFiles = (fallback: string): Plugin => ({
@@ -38,6 +42,17 @@ const seoFiles = (fallback: string): Plugin => ({
       this.warn('Sin URL del sitio (variable URL o SITE_URL): no se generó sitemap.xml.');
     }
     this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots.join('\n') + '\n' });
+
+    // security.txt (RFC 9116): a quién reportar una vulnerabilidad. Caduca un año después de cada publicación.
+    const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const securityTxt = [
+      `Contact: mailto:${SECURITY_CONTACT}`,
+      `Expires: ${expires}`,
+      'Preferred-Languages: es, en',
+      ...(base ? [`Canonical: ${base}/.well-known/security.txt`] : []),
+      `Policy: ${SECURITY_POLICY_URL}`,
+    ];
+    this.emitFile({ type: 'asset', fileName: '.well-known/security.txt', source: securityTxt.join('\n') + '\n' });
 
     // Aplicación de una sola página: cada página real carga index.html con estado 200.
     // Netlify lee _redirects antes que netlify.toml, donde queda la regla 404 para lo demás.
@@ -66,8 +81,8 @@ const analytics = (token: string): Plugin => ({
 
 /**
  * Política de seguridad de contenido: solo se ejecuta JavaScript del propio sitio (y el contador
- * de Cloudflare). Cada origen externo está justificado:
- * - fonts.googleapis.com / fonts.gstatic.com: tipografías.
+ * de Cloudflare). Las tipografías se sirven desde el propio sitio (@fontsource), sin Google Fonts.
+ * Cada origen externo está justificado:
  * - static.cloudflareinsights.com / cloudflareinsights.com: medición de visitas (si está activa).
  * - raw.githack.com → raw.githubusercontent.com (redirige): iluminación (HDR) del laboratorio
  *   de química 3D (@react-three/drei). Solo descarga datos; no permite ejecutar scripts.
@@ -75,15 +90,25 @@ const analytics = (token: string): Plugin => ({
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://static.cloudflareinsights.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
+  // Atributos onclick="..." y similares: nunca (React no los usa).
+  "script-src-attr 'none'",
+  // 'unsafe-inline' solo para estilos: React y three.js escriben atributos style. No permite ejecutar código.
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' data: blob:",
   "connect-src 'self' https://cloudflareinsights.com https://raw.githack.com https://raw.githubusercontent.com",
   "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "media-src 'self'",
+  // El sitio no incrusta páginas de otros (iframes) ni plugins.
+  "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
+  // El formulario de contacto solo se envía al propio sitio (Netlify Forms).
   "form-action 'self'",
   "frame-ancestors 'none'",
+  // Cualquier recurso pedido por http:// se pide por https://.
+  'upgrade-insecure-requests',
 ].join('; ');
 
 /** Cabeceras de seguridad para todas las páginas (Netlify y `npm run preview`). */
@@ -95,10 +120,36 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   // Al salir hacia otro sitio solo se comparte el dominio, no la ruta completa.
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  // El sitio no usa cámara, micrófono, ubicación ni pagos: se bloquean.
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  // El sitio no usa cámara, micrófono, ubicación, pagos ni sensores: se bloquean. La pantalla
+  // completa queda solo para el propio sitio (visores 3D).
+  'Permissions-Policy': [
+    'accelerometer=()',
+    'browsing-topics=()',
+    'camera=()',
+    'display-capture=()',
+    'fullscreen=(self)',
+    'geolocation=()',
+    'gyroscope=()',
+    'hid=()',
+    'magnetometer=()',
+    'microphone=()',
+    'midi=()',
+    'payment=()',
+    'publickey-credentials-get=()',
+    'serial=()',
+    'usb=()',
+    'xr-spatial-tracking=()',
+  ].join(', '),
   // Las ventanas abiertas desde otro sitio no pueden controlar esta pestaña.
   'Cross-Origin-Opener-Policy': 'same-origin',
+  // Otros sitios no pueden cargar los archivos de este (imágenes, scripts) desde sus páginas.
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  // La página corre aislada en su propio proceso del navegador.
+  'Origin-Agent-Cluster': '?1',
+  // Flash/PDF antiguos no pueden leer datos del sitio.
+  'X-Permitted-Cross-Domain-Policies': 'none',
+  // El filtro XSS antiguo de los navegadores causaba fallos; la protección real es la CSP.
+  'X-XSS-Protection': '0',
 };
 
 /** Genera dist/_headers para Netlify a partir de SECURITY_HEADERS (una sola fuente). */
@@ -112,6 +163,7 @@ const netlifyHeaders = (): Plugin => ({
     lines.push('  Strict-Transport-Security: max-age=31536000; includeSubDomains');
     // Los archivos de Vite llevan hash en el nombre: se pueden guardar en caché mucho tiempo.
     lines.push('', '/assets/*', '  Cache-Control: public, max-age=31536000, immutable');
+    lines.push('', '/.well-known/security.txt', '  Content-Type: text/plain; charset=utf-8');
     this.emitFile({ type: 'asset', fileName: '_headers', source: lines.join('\n') + '\n' });
   },
 });
