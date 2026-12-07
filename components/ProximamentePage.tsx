@@ -1,6 +1,6 @@
 import React from 'react';
 import Picture from './Picture';
-import { ArrowRight, BookOpen, Download, FolderGit2, Newspaper, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Bot, Globe, Layers, Mail, Newspaper, type LucideIcon } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 
@@ -68,11 +68,20 @@ export const NoticiasPage: React.FC = () => (
   />
 );
 
-export const DescargasPage: React.FC = () => (
+export const AplicacionWebPage: React.FC = () => (
   <ComingSoon
-    title="Descarga nuestras apps para PC"
-    text="Muy pronto podrás descargar aquí las aplicaciones de escritorio de Atlas Tech Col para instalarlas en tu computador."
-    badgeIcon={Download}
-    action={{ href: '/que-hacemos', label: 'Mientras tanto, mira nuestros proyectos', icon: FolderGit2 }}
+    title="Aplicación Web"
+    text="Estamos construyendo la aplicación web de Atlas Tech Col para que puedas usar nuestras herramientas directamente desde el navegador, sin instalar nada."
+    badgeIcon={Globe}
+    action={{ href: '/servicios', label: 'Mientras tanto, prueba los demos', icon: Layers }}
+  />
+);
+
+export const IAPage: React.FC = () => (
+  <ComingSoon
+    title="IA de AtlasTechCol"
+    text="Muy pronto tendrás aquí nuestro asistente de inteligencia artificial: podrás chatear con él, hacerle preguntas y pedirle ayuda con tus proyectos."
+    badgeIcon={Bot}
+    action={{ href: '/contacto', label: 'Mientras tanto, escríbenos', icon: Mail }}
   />
 );

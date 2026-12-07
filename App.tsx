@@ -27,6 +27,7 @@ const loaders = {
   servicio: () => import('./components/ServiceDetailPage'),
   blog: () => import('./components/BlogPages'),
   proximamente: () => import('./components/ProximamentePage'),
+  descargas: () => import('./components/DescargasPage'),
   noEncontrada: () => import('./components/NotFoundPage'),
 };
 
@@ -38,7 +39,9 @@ const ServiceDetailPage = lazy(loaders.servicio);
 const BlogIndexPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogIndexPage })));
 const BlogPostPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogPostPage })));
 const NoticiasPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.NoticiasPage })));
-const DescargasPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.DescargasPage })));
+const AplicacionWebPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.AplicacionWebPage })));
+const IAPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.IAPage })));
+const DescargasPage = lazy(loaders.descargas);
 const NotFoundPage = lazy(loaders.noEncontrada);
 
 /** Qué código descargar por adelantado para una ruta (null = inicio, ya incluido). */
@@ -49,7 +52,8 @@ const loaderFor = (path: string) => {
   if (path === '/nosotros') return loaders.nosotros;
   if (path === '/contacto') return loaders.contacto;
   if (path === '/blog' || path.startsWith('/blog/')) return loaders.blog;
-  if (path === '/noticias' || path === '/descargas') return loaders.proximamente;
+  if (['/noticias', '/aplicacion-web', '/ia'].includes(path)) return loaders.proximamente;
+  if (path === '/descargas') return loaders.descargas;
   return null;
 };
 
@@ -85,6 +89,8 @@ const renderPage = (path: string): React.ReactElement => {
   if (path === '/contacto') return <ContactoPage />;
   if (path === '/blog') return <BlogIndexPage />;
   if (path === '/noticias') return <NoticiasPage />;
+  if (path === '/aplicacion-web') return <AplicacionWebPage />;
+  if (path === '/ia') return <IAPage />;
   if (path === '/descargas') return <DescargasPage />;
   if (path.startsWith('/servicios/')) {
     const service = findService(path.slice('/servicios/'.length));

@@ -263,10 +263,17 @@ export const ServiciosPage: React.FC = () => {
             Nuestros Servicios &{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
               Herramientas Especializadas
+            </span>{' '}
+            <span className="inline-block align-middle -translate-y-1 sm:-translate-y-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-sm sm:text-lg font-bold tracking-wide">
+              Demos
             </span>
           </h1>
           <p className="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
             Accede al catálogo completo de aplicaciones e instrumentos tecnológicos diseñados para ingeniería, modelación molecular 3D, analítica de datos, gestión agropecuaria y finanzas corporativas.
+          </p>
+          <p className="max-w-2xl mx-auto text-sm text-amber-800 bg-amber-50/70 border border-amber-200 rounded-xl px-4 py-2.5">
+            Estas herramientas son <strong>versiones demo</strong> para que conozcas lo que hacemos. Si quieres una versión completa adaptada a tu empresa,{' '}
+            <a href="/contacto" className="font-bold underline underline-offset-2 hover:text-amber-900">escríbenos</a>.
           </p>
 
           {/* Barra de Búsqueda Interactiva */}
