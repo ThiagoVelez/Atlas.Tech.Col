@@ -21,7 +21,7 @@ const PAGE_META: Record<string, PageMeta> = {
     description: DEFAULT_DESCRIPTION,
   },
   '/servicios': {
-    title: `Servicios | ${SITE}`,
+    title: `Servicios y herramientas (demos) | ${SITE}`,
     description:
       'Páginas web, dashboards en Power BI, datos, IA y AgroTech. Además, herramientas gratis para probar en línea: QR, precios e IVA, cotizaciones en PDF y más.',
   },
@@ -43,10 +43,20 @@ const PAGE_META: Record<string, PageMeta> = {
     description: 'Muy pronto: novedades, lanzamientos y proyectos nuevos de Atlas Tech Col.',
     noIndex: true,
   },
+  '/aplicacion-web': {
+    title: `Aplicación Web | ${SITE}`,
+    description: 'Muy pronto: la aplicación web de Atlas Tech Col para usar desde el navegador.',
+    noIndex: true,
+  },
+  '/ia': {
+    title: `IA de AtlasTechCol | ${SITE}`,
+    description: 'Muy pronto: el asistente de inteligencia artificial de Atlas Tech Col para chatear y resolver tus dudas.',
+    noIndex: true,
+  },
   '/descargas': {
     title: `Descarga nuestras apps para PC | ${SITE}`,
-    description: 'Muy pronto: aplicaciones de escritorio de Atlas Tech Col para descargar e instalar en tu computador.',
-    noIndex: true,
+    description:
+      'Descarga gratis CoffeeWorks, la suite ofimática de Atlas Tech Col para Windows y Linux: documentos, hojas de cálculo, PDF, fotografía y más, sin internet.',
   },
   '/blog': {
     title: `Blog | ${SITE}`,

@@ -6,10 +6,10 @@ import { POSTS } from '../content/blog';
  * archivo _redirects de Netlify que se generan al compilar (las demás rutas responden 404).
  * Las páginas de servicio y del blog salen de content/servicios.ts y content/blog.ts.
  */
-export const STATIC_ROUTES = ['/', '/servicios', '/que-hacemos', '/nosotros', '/contacto', '/blog', '/noticias', '/descargas'] as const;
+export const STATIC_ROUTES = ['/', '/servicios', '/que-hacemos', '/nosotros', '/contacto', '/blog', '/noticias', '/aplicacion-web', '/ia', '/descargas'] as const;
 
 /** Rutas que existen pero aún no deben aparecer en Google (sin contenido todavía). */
-export const NOINDEX_ROUTES: readonly string[] = ['/noticias', '/descargas'];
+export const NOINDEX_ROUTES: readonly string[] = ['/noticias', '/aplicacion-web', '/ia'];
 
 export const INTERNAL_ROUTES: readonly string[] = [
   ...STATIC_ROUTES,
