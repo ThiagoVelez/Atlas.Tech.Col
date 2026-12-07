@@ -20,6 +20,9 @@ backend/data/*.log
 backend/data/*.tmp*
 !backend/data/.gitkeep
 
+# Páginas de muestra generadas para clientes (npm run muestra)
+muestras/
+
 # Production builds
 dist/
 dist-ssr/

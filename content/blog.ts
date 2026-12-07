@@ -62,7 +62,7 @@ Asegúrate de que **el dominio y el código queden a tu nombre**. Si cambias de 
 
 ## ¿Y entonces cuánto cuesta la mía?
 
-En nuestro [cotizador en línea](/servicios?app=cotizador) puedes elegir el tipo de proyecto y las funciones que necesitas, y enviarnos el resumen. Te respondemos con una cotización clara, por entregas y sin letra pequeña.`,
+En nuestro [cotizador en línea](/aplicacion-web?app=cotizador) puedes elegir el tipo de proyecto y las funciones que necesitas, y enviarnos el resumen. Te respondemos con una cotización clara, por entregas y sin letra pequeña.`,
   },
   {
     slug: 'power-bi-o-excel',
@@ -136,7 +136,7 @@ Las asociaciones y cooperativas pueden consolidar la información de varios prod
 
 ## ¿Por dónde empezar?
 
-Lo mejor es empezar pequeño: **registros y costos**. Cuando eso funciona, se agregan módulos. Puedes probar gratis [AgroTech 360](/servicios?app=agrotech), nuestra demostración con modelos de crecimiento y gestión ganadera, o conocer [AgroTech Valle](/servicios/agrotech), nuestra línea de software para el campo.`,
+Lo mejor es empezar pequeño: **registros y costos**. Cuando eso funciona, se agregan módulos. Puedes probar gratis [AgroTech 360](/aplicacion-web?app=agrotech), nuestra demostración con modelos de crecimiento y gestión ganadera, o conocer [AgroTech Valle](/servicios/agrotech), nuestra línea de software para el campo.`,
   },
 ];
 

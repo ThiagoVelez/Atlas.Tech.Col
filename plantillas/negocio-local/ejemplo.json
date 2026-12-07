@@ -1,0 +1,23 @@
+{
+  "nombre": "Panadería El Trigal",
+  "rubro": "Panadería y cafetería",
+  "eslogan": "Pan artesanal recién horneado desde las 5:00 a. m.",
+  "municipio": "La Unión, Valle del Cauca",
+  "direccion": "Calle 14 # 13-20, centro",
+  "telefono": "573000000000",
+  "mensajeWhatsApp": "Hola, vi su página y quiero hacer un pedido.",
+  "colorPrincipal": "#b45309",
+  "sobre": "Somos una panadería familiar con más de 15 años en La Unión. Horneamos todos los días con ingredientes de la región y atendemos pedidos para eventos.",
+  "servicios": [
+    { "nombre": "Pan del día", "detalle": "Pan blanco, integral, mantequilla y aliñado.", "precio": "Desde $500" },
+    { "nombre": "Desayunos", "detalle": "Huevos, chocolate, café y pan caliente.", "precio": "Desde $9.000" },
+    { "nombre": "Tortas por encargo", "detalle": "Cumpleaños, primeras comuniones y eventos.", "precio": "Cotiza por WhatsApp" },
+    { "nombre": "Pedidos para empresas", "detalle": "Refrigerios y desayunos para reuniones." }
+  ],
+  "horarios": [
+    { "dias": "Lunes a sábado", "horas": "5:00 a. m. – 8:00 p. m." },
+    { "dias": "Domingos y festivos", "horas": "6:00 a. m. – 1:00 p. m." }
+  ],
+  "fotos": [],
+  "instagram": ""
+}
