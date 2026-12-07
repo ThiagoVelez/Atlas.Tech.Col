@@ -180,6 +180,61 @@ section {
   .edu-cube { animation: none; transform: rotateX(-22deg) rotateY(35deg); }
 }
 
+/* ── Cinta de la oferta (marquee) ───────────────────────────────────────────
+   Cada pista lleva su contenido dos veces; al moverse -50% vuelve al inicio sin que se note. */
+@keyframes marqueeX {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeX var(--marquee-duration, 45s) linear infinite;
+}
+.marquee-track[data-reverse] { animation-direction: reverse; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+/* ── Split text + text mask (nombres de los proyectos) ──────────────────────
+   Cada letra se mueve sola (split text) y muestra su parte de un mismo fondo llamativo
+   (text mask). SplitMaskText mide la posición de cada letra en --x/--y y el tamaño del
+   título en --w/--h, así el degradado se ve continuo aunque las letras se muevan. */
+@keyframes maskFlow {
+  from { background-position: calc(var(--x, 0px) * -1) calc(var(--y, 0px) * -1); }
+  to { background-position: calc(var(--x, 0px) * -1 - var(--w, 10em) * 2) calc(var(--y, 0px) * -1); }
+}
+.split-char {
+  display: inline-block;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.8s ease, filter 0.8s ease;
+  transition-delay: calc(var(--i, 0) * 32ms);
+}
+[data-play='false'] .split-char {
+  opacity: 0.12;
+  transform: translateY(0.5em) rotate(8deg);
+  filter: blur(3px);
+  transition-delay: 0ms;
+}
+.text-mask .split-char {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-image: var(--mask);
+  background-size: calc(var(--w, 10em) * 2) var(--h, 1.2em);
+  background-repeat: repeat-x;
+  animation: maskFlow 7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+  .split-char,
+  [data-play='false'] .split-char { transition: none; opacity: 1; transform: none; filter: none; }
+  .text-mask .split-char { animation: none; }
+}
+
 /* ── Ventana de aplicación (Servicios) ──────────────────────────────────────
    Las herramientas se dibujan como capas "fixed" de pantalla completa. Dentro de la ventana,
    transform + contain hacen que esas capas (y sus ayudas internas) queden contenidas en ella. */

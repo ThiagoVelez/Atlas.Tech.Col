@@ -8,7 +8,8 @@ import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PageSkeleton } from './components/Skeletons';
-import { AgroTechBand, CaseStudies, LatestPosts, OfferBand, Packages, ServicesGrid } from './components/HomeSections';
+import { AgroTechBand, CaseStudies, LatestPosts, Packages, ServicesGrid } from './components/HomeSections';
+import OfferMarquee from './components/OfferMarquee';
 import { findService } from './content/servicios';
 import { findPost } from './content/blog';
 import { isInternalRoute, useCurrentPath, useInternalLinkInterceptor } from './utils/router';
@@ -141,7 +142,7 @@ const HomePage: React.FC = () => {
           <Hero />
         </section>
 
-        <OfferBand />
+        <OfferMarquee />
 
         <ServicesGrid />
         <CaseStudies />

@@ -30,32 +30,32 @@ const FileRow: React.FC<{ app: DesktopApp; file: DownloadFile; primary: boolean 
 const AppCard: React.FC<{ app: DesktopApp }> = ({ app }) => (
   <article className="rounded-3xl border border-brand-border bg-slate-50/60 shadow-card-soft overflow-hidden">
     <div className="grid lg:grid-cols-[1fr_1.1fr]">
-      <div className="p-6 sm:p-8 bg-[#17110d] text-[#f3e8dc] flex flex-col gap-5">
+      <div className="p-6 sm:p-8 bg-slate-900 text-slate-200 flex flex-col gap-5">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c08552] to-[#7a4a26] flex items-center justify-center shadow-lg shrink-0">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-glow-emerald shrink-0">
             <Coffee size={32} className="text-white" aria-hidden="true" />
           </div>
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-white">{app.name}</h2>
-            <p className="text-sm text-[#e9cfb4]">
+            <p className="text-sm text-slate-400">
               Versión {app.version}
               {app.stage ? ` ${app.stage}` : ''} · {app.releasedAt}
             </p>
           </div>
         </div>
         <p className="font-semibold text-white">{app.tagline}</p>
-        <p className="text-sm leading-relaxed text-[#e9dccd]">{app.description}</p>
+        <p className="text-sm leading-relaxed text-slate-300">{app.description}</p>
         <ul className="space-y-2 text-sm">
           {app.features.map((f) => (
             <li key={f} className="flex gap-2">
-              <CheckCircle2 size={16} className="text-[#f59e0b] shrink-0 mt-0.5" aria-hidden="true" />
+              <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{f}</span>
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap gap-1.5 mt-auto pt-2">
           {app.stack.map((s) => (
-            <span key={s} className="px-2.5 py-1 rounded-full bg-white/10 text-xs font-semibold">
+            <span key={s} className="px-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/20 text-emerald-200 text-xs font-semibold">
               {s}
             </span>
           ))}
