@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { AppWindow, ArrowRight, Check, ClipboardList, Code2, MessageSquare, Rocket, Sparkles } from 'lucide-react';
-import { OFFER, offerPrice } from '../content/oferta';
+import { OFFER } from '../content/oferta';
+import { GENERAL_MESSAGE } from '../content/mensaje';
 import { Packages, ServicesGrid } from './HomeSections';
 import { PageLayout, PRIMARY_BUTTON, SECONDARY_BUTTON } from './serviceUi';
 
@@ -19,54 +20,65 @@ const PROCESS = [
   { icon: Rocket, title: 'Publicamos y acompañamos', text: 'Lo dejamos funcionando, te explicamos cómo usarlo y seguimos disponibles.' },
 ];
 
-/** Oferta principal destacada al inicio de Servicios. */
-const FeaturedOffer: React.FC = () => {
-  const price = offerPrice();
-  return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
-      <a
-        href={`/${OFFER.slug}`}
-        className="group block rounded-3xl bg-slate-900 text-white overflow-hidden shadow-card-hover border border-slate-800 hover:border-brand-emerald transition-colors"
-      >
-        <div className="grid lg:grid-cols-[1.3fr_1fr]">
-          <div className="p-7 sm:p-10 space-y-5">
-            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-emerald/15 border border-brand-emerald/30 text-xs font-bold text-emerald-300 tracking-wide">
-              <Sparkles size={13} aria-hidden="true" />
-              OFERTA PARA NEGOCIOS LOCALES
-            </p>
-            <h2 className="text-2xl sm:text-4xl font-extrabold font-display tracking-tight">{OFFER.headline}</h2>
-            <p className="text-slate-300 leading-relaxed max-w-xl">{OFFER.intro}</p>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
-              <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm bg-brand-emerald text-white group-hover:bg-emerald-500 transition-colors">
-                Ver qué incluye
-                <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </span>
-              <span className="text-sm text-slate-300">
-                {price ? (
-                  <>
-                    Precio fijo: <strong className="text-white">{price}</strong>
-                  </>
-                ) : (
-                  'Precio fijo, sin sorpresas'
-                )}
-              </span>
-            </div>
+/**
+ * Tarjeta destacada al inicio de Servicios, sobre fondo claro como el resto del sitio.
+ * Muestra el mismo mensaje general que la cinta del inicio (content/mensaje.ts).
+ */
+const FeaturedMessage: React.FC = () => (
+  <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10" aria-labelledby="mensaje-titulo">
+    <div className="rounded-3xl bg-white border border-brand-border shadow-card-hover overflow-hidden">
+      <div className="grid lg:grid-cols-[1.3fr_1fr]">
+        <div className="p-7 sm:p-10 space-y-5">
+          <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 tracking-wide uppercase">
+            <Sparkles size={13} aria-hidden="true" />
+            {GENERAL_MESSAGE.eyebrow}
+          </p>
+          <h2 id="mensaje-titulo" className="text-2xl sm:text-4xl font-extrabold font-display tracking-tight text-slate-900">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
+              {GENERAL_MESSAGE.tagline}
+            </span>{' '}
+            para hacer crecer tu negocio
+          </h2>
+          <p className="text-slate-600 leading-relaxed max-w-xl">
+            Desde tu primera página web hasta software a la medida, tableros de datos e inteligencia artificial. Te decimos el
+            precio antes de empezar y seguimos contigo después de entregar.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <a href="/contacto" className={`${PRIMARY_BUTTON} gap-2`}>
+              Cotiza tu proyecto
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            <a href="/servicios#servicios-titulo" className={SECONDARY_BUTTON}>
+              Ver todos los servicios
+            </a>
           </div>
-          <ul className="p-7 sm:p-10 lg:border-l border-t lg:border-t-0 border-white/10 bg-white/[0.03] grid sm:grid-cols-2 lg:grid-cols-1 gap-3 content-center">
-            {OFFER.includes.slice(0, 5).map((item) => (
-              <li key={item.title} className="flex items-start gap-3 text-sm">
-                <span className="w-5 h-5 rounded-full bg-brand-emerald/20 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+        </div>
+        <div className="p-7 sm:p-10 lg:border-l border-t lg:border-t-0 border-brand-border bg-gradient-to-b from-emerald-50/60 to-white space-y-5 content-center">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+            {GENERAL_MESSAGE.services.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm">
+                <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
                   <Check size={13} aria-hidden="true" />
                 </span>
-                <span className="text-slate-200">{item.title}</span>
+                <span className="text-slate-800 font-medium">{item}</span>
+              </li>
+            ))}
+          </ul>
+          <ul className="flex flex-wrap gap-2 pt-1">
+            {GENERAL_MESSAGE.promises.map((item) => (
+              <li
+                key={item}
+                className="inline-flex items-center px-3 py-1.5 rounded-full border border-emerald-200 bg-white text-xs font-semibold text-emerald-800"
+              >
+                {item}
               </li>
             ))}
           </ul>
         </div>
-      </a>
-    </section>
-  );
-};
+      </div>
+    </div>
+  </section>
+);
 
 export const ServiciosPage: React.FC = () => {
   useLegacyAppRedirect();
@@ -97,7 +109,7 @@ export const ServiciosPage: React.FC = () => {
         </div>
       </section>
 
-      <FeaturedOffer />
+      <FeaturedMessage />
 
       <ServicesGrid />
 

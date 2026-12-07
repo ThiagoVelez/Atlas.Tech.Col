@@ -22,7 +22,7 @@ export const ServicesGrid: React.FC = () => (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="max-w-2xl mx-auto mb-12 space-y-3 text-center">
         <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Servicios</p>
-        <h2 id="servicios-titulo" className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">
+        <h2 id="servicios-titulo" className="scroll-mt-28 text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">
           Lo que podemos construir para ti
         </h2>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">Elige un servicio para ver qué incluye, para quién es y cómo trabajamos.</p>

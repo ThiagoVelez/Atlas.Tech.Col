@@ -1,22 +1,12 @@
 import React from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './serviceUi';
+import { GENERAL_MESSAGE } from '../content/mensaje';
 
-/** Frases de la cinta grande: un mensaje general, para cualquier tipo de negocio. */
-const HEADLINE = 'Tecnología a la medida de tu negocio';
-const TAGLINE = 'Páginas web, apps y datos';
-
-/** Lo que hacemos, en las píldoras de la cinta pequeña. */
-const ITEMS = [
-  'Páginas web',
-  'Apps y software a medida',
-  'Tableros de datos',
-  'Automatización',
-  'Inteligencia artificial',
-  'Soluciones AgroTech',
-  'Precio claro desde el inicio',
-  'Acompañamiento después de entregar',
-];
+/** Frases y píldoras de la cinta: el mensaje general compartido con la tarjeta de Servicios. */
+const HEADLINE = GENERAL_MESSAGE.headline;
+const TAGLINE = GENERAL_MESSAGE.tagline;
+const ITEMS = [...GENERAL_MESSAGE.services, ...GENERAL_MESSAGE.promises];
 
 /**
  * Cada pista se pinta en dos mitades iguales (la animación avanza una mitad y vuelve a empezar).
@@ -77,7 +67,7 @@ export const OfferMarquee: React.FC = () => (
     </div>
 
     <p className="text-center text-xs font-bold tracking-wider uppercase text-emerald-700 font-display mb-6 sm:mb-8" aria-hidden="true">
-      Para cualquier negocio
+      {GENERAL_MESSAGE.eyebrow}
     </p>
 
     <div aria-hidden="true" className="space-y-4 sm:space-y-6">
