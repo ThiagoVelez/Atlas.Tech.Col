@@ -2,11 +2,13 @@
  * Apps de escritorio que se pueden descargar en /descargas. Los instaladores no se guardan en este
  * repositorio: se publican en los Releases de GitHub de cada app y aquí solo se enlazan.
  *
- * Para publicar una versión nueva: cambia `version`, `releasedAt` y cada archivo de `files`
- * (nombre y tamaño aparecen en la página del Release en GitHub).
+ * La versión de CoffeeWorks se actualiza sola: el build y el navegador leen el último Release de
+ * GitHub (content/release.ts) y toman de ahí versión, fecha, nombre y tamaño de cada instalador.
+ * Los valores escritos abajo solo se usan si GitHub no responde; conviene ponerlos al día de vez en cuando.
  */
 
 import { COFFEEWORKS_APPS_AT_BUILD } from './estadisticas';
+import { formatReleaseDate, formatSize, type ReleaseInfo } from './release';
 
 export type DownloadFile = {
   /** Sistema para el que es el instalador. */
@@ -40,7 +42,8 @@ export const downloadUrl = (app: DesktopApp, file: DownloadFile) =>
 
 export const releasePageUrl = releaseUrl;
 
-export const DESKTOP_APPS: DesktopApp[] = [
+/** Datos escritos a mano: último valor conocido si GitHub no responde. */
+const BASE_APPS: DesktopApp[] = [
   {
     id: 'coffeeworks',
     name: 'CoffeeWorks',
@@ -75,3 +78,32 @@ export const DESKTOP_APPS: DesktopApp[] = [
     ],
   },
 ];
+
+/** Pone en una app los datos de su último Release (versión, fecha e instaladores). */
+export const withRelease = (app: DesktopApp, release: ReleaseInfo | null): DesktopApp => {
+  if (!release || app.id !== 'coffeeworks') return app;
+  const fromRelease = { Windows: release.windows, Linux: release.linux } as const;
+  return {
+    ...app,
+    version: release.version,
+    stage: release.stage ?? app.stage,
+    releasedAt: formatReleaseDate(release.publishedAt),
+    files: app.files.map((file) => ({
+      ...file,
+      fileName: fromRelease[file.os].fileName,
+      size: formatSize(fromRelease[file.os].bytes),
+    })),
+  };
+};
+
+declare const __COFFEEWORKS_RELEASE__: ReleaseInfo | null | undefined;
+
+/** Release que leyó el build (null si GitHub no respondió al compilar). */
+export const RELEASE_AT_BUILD: ReleaseInfo | null =
+  typeof __COFFEEWORKS_RELEASE__ === 'object' ? __COFFEEWORKS_RELEASE__ : null;
+
+/** Datos base, para aplicarles un Release más nuevo leído en el navegador. */
+export const BASE_APPS_FOR_REFRESH = BASE_APPS;
+
+/** Apps con los datos del Release leído al compilar. La página los refresca al abrirse (useDesktopApps). */
+export const DESKTOP_APPS: DesktopApp[] = BASE_APPS.map((app) => withRelease(app, RELEASE_AT_BUILD));

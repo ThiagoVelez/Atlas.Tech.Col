@@ -2,7 +2,8 @@ import React from 'react';
 import { CheckCircle2, Coffee, Download, ExternalLink, Github, Monitor, ShieldCheck } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import { DESKTOP_APPS, downloadUrl, releasePageUrl, type DesktopApp, type DownloadFile } from '../content/descargas';
+import { useDesktopApps } from '../utils/useDesktopApps';
+import { downloadUrl, releasePageUrl, type DesktopApp, type DownloadFile } from '../content/descargas';
 
 const FileRow: React.FC<{ app: DesktopApp; file: DownloadFile; primary: boolean }> = ({ app, file, primary }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-brand-border bg-white">
@@ -107,7 +108,10 @@ const AppCard: React.FC<{ app: DesktopApp }> = ({ app }) => (
   </article>
 );
 
-export const DescargasPage: React.FC = () => (
+export const DescargasPage: React.FC = () => {
+  // Versión, fecha e instaladores salen del último Release de GitHub (se actualizan solos).
+  const apps = useDesktopApps();
+  return (
   <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans overflow-x-clip">
     <Navbar />
 
@@ -128,7 +132,7 @@ export const DescargasPage: React.FC = () => (
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-        {DESKTOP_APPS.map((app) => (
+        {apps.map((app) => (
           <AppCard key={app.id} app={app} />
         ))}
         <p className="text-center text-sm text-slate-500">
@@ -139,6 +143,7 @@ export const DescargasPage: React.FC = () => (
 
     <Footer />
   </div>
-);
+  );
+};
 
 export default DescargasPage;

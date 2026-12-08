@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { INTERNAL_ROUTES, NOINDEX_ROUTES } from './utils/routes';
 import { COFFEEWORKS_CARGO_URL, countCoffeeWorksApps } from './content/estadisticas';
+import { COFFEEWORKS_RELEASES_URL, parseLatestRelease, type ReleaseInfo } from './content/release';
 
 /**
  * Completa %SITE_URL% en index.html (enlaces absolutos para la vista previa al compartir).
@@ -97,7 +98,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://cloudflareinsights.com https://raw.githack.com https://raw.githubusercontent.com",
+  "connect-src 'self' https://cloudflareinsights.com https://raw.githack.com https://raw.githubusercontent.com https://api.github.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "media-src 'self'",
@@ -192,12 +193,35 @@ const readCoffeeWorksApps = async (): Promise<number | null> => {
   }
 };
 
+/** Lee el último Release de CoffeeWorks al compilar, para que /descargas ya traiga la versión correcta. */
+const readCoffeeWorksRelease = async (): Promise<ReleaseInfo | null> => {
+  try {
+    const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'atlas-tech-col-build' };
+    // Opcional: con GITHUB_TOKEN en Netlify, GitHub permite muchas más consultas por hora.
+    if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    let response = await fetch(COFFEEWORKS_RELEASES_URL, { headers, signal: AbortSignal.timeout(10_000) });
+    // Un token vencido o sin permiso no debe impedir la consulta pública: se repite sin él.
+    if (response.status === 401 && headers.Authorization) {
+      delete headers.Authorization;
+      response = await fetch(COFFEEWORKS_RELEASES_URL, { headers, signal: AbortSignal.timeout(10_000) });
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const release = parseLatestRelease(await response.json());
+    console.log(`[descargas] Último Release de CoffeeWorks: ${release ? `v${release.version}` : 'ninguno con instaladores'}.`);
+    return release;
+  } catch (error) {
+    console.warn(`[descargas] No se pudo leer el Release de CoffeeWorks (${(error as Error).message}); se usan los datos de content/descargas.ts.`);
+    return null;
+  }
+};
+
 export default defineConfig(async ({ mode }) => {
     const env = loadEnv(mode, '.', '');
-    const coffeeWorksApps = await readCoffeeWorksApps();
+    const [coffeeWorksApps, coffeeWorksRelease] = await Promise.all([readCoffeeWorksApps(), readCoffeeWorksRelease()]);
     return {
       define: {
         __COFFEEWORKS_APPS__: JSON.stringify(coffeeWorksApps ?? 0),
+        __COFFEEWORKS_RELEASE__: JSON.stringify(coffeeWorksRelease),
       },
       server: {
         port: 3000,
