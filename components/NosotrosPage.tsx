@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Picture from './Picture';
 import {
   ShieldCheck,
@@ -12,7 +12,10 @@ import {
   Sparkles,
   Zap,
   TrendingUp,
-  Award
+  Award,
+  ChevronLeft,
+  ChevronRight,
+  Rocket
 } from 'lucide-react';
 import Navbar from './Navbar';
 
@@ -27,6 +30,9 @@ interface CityData {
   detailedInfo: string;
   points: string[];
 }
+
+const CAROUSEL_DELAY_MS = 5000;
+const CAROUSEL_RESUME_MS = 8000;
 
 export const NosotrosPage: React.FC = () => {
   const [selectedCityId, setSelectedCityId] = useState<string>('la-union');
@@ -108,10 +114,81 @@ export const NosotrosPage: React.FC = () => {
       description: 'Epicentro universitario con alta generación de conocimiento técnico y talento especializado.',
       detailedInfo: 'Manizales se destaca por su sólida tradición académica e investigativa. Fomentamos vínculos de transferencia técnica para el desarrollo de software seguro y arquitectura de datos con estándares internacionales.',
       points: ['Tradición universitaria destacada', 'Semillero de talento en ingeniería', 'Investigación y desarrollo aplicada']
+    },
+    {
+      id: 'cartagena',
+      name: 'Cartagena',
+      tag: 'Caribe',
+      role: 'Puerta del Caribe',
+      image: '/cartagena.webp',
+      title: 'Cartagena & Costa Caribe',
+      description: 'Ciudad amurallada y puerto clave del Caribe colombiano, con turismo, logística y comercio internacional.',
+      detailedInfo: 'Cartagena abre el camino de Atlas Tech Col hacia la Costa Caribe. Su actividad portuaria, turística y hotelera demanda plataformas de reservas, gestión logística y automatización que conecten a las empresas locales con el mundo.',
+      points: ['Puerto y logística internacional', 'Turismo y hotelería digital', 'Llegada a la Costa Caribe']
+    },
+    {
+      id: 'cocora',
+      name: 'Valle de Cócora',
+      tag: 'Salento, Quindío',
+      role: 'Paisaje Cultural Cafetero',
+      image: '/cocora.webp',
+      title: 'Valle de Cócora & Salento',
+      description: 'Hogar de la palma de cera, árbol nacional de Colombia, en el corazón del Paisaje Cultural Cafetero.',
+      detailedInfo: 'El Valle de Cócora y Salento reúnen turismo de naturaleza, café de origen y emprendimientos rurales. Llevamos herramientas digitales para que fincas, hospedajes y productores gestionen sus negocios y lleguen a más clientes.',
+      points: ['Turismo de naturaleza', 'Café de origen y agro', 'Tecnología para el campo']
     }
   ];
 
-  const activeCity = citiesData.find((c) => c.id === selectedCityId) || citiesData[0];
+  const activeIndex = Math.max(0, citiesData.findIndex((c) => c.id === selectedCityId));
+  const activeCity = citiesData[activeIndex];
+
+  // Carrusel automático: avanza solo y se pausa mientras la persona lo toca, pasa el mouse
+  // o navega con el teclado dentro de él. Con "reducir movimiento" no avanza solo.
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const resumeTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  const autoplay = !paused && !reducedMotion;
+
+  useEffect(() => {
+    if (!autoplay) return;
+    const timer = window.setTimeout(() => {
+      setSelectedCityId(citiesData[(activeIndex + 1) % citiesData.length].id);
+    }, CAROUSEL_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [autoplay, activeIndex, citiesData]);
+
+  // Mantiene visible la ciudad activa en la franja, sin mover la página.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const tile = strip?.children[activeIndex] as HTMLElement | undefined;
+    if (!strip || !tile) return;
+    const left = tile.offsetLeft - (strip.clientWidth - tile.offsetWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, [activeIndex, reducedMotion]);
+
+  useEffect(() => () => window.clearTimeout(resumeTimer.current), []);
+
+  /** Pausa el carrusel y lo reanuda unos segundos después de la última interacción. */
+  const pauseThenResume = useCallback(() => {
+    setPaused(true);
+    window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => setPaused(false), CAROUSEL_RESUME_MS);
+  }, []);
+
+  const goTo = (index: number) => {
+    setSelectedCityId(citiesData[(index + citiesData.length) % citiesData.length].id);
+    pauseThenResume();
+  };
 
   return (
     <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans selection:bg-brand-emerald/20 selection:text-brand-dark">
@@ -375,10 +452,11 @@ export const NosotrosPage: React.FC = () => {
       {/* BEGIN: ExpansionCiudadesSection (Sede Principal La Unión y Ciudades Meta) */}
       <section className="py-20 lg:py-28 bg-white relative border-t border-brand-border" id="expansion">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Badge y Título Principal */}
-          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 tracking-wider">
-              SEDE PRINCIPAL & EXPANSIÓN
+          {/* Mensaje de futuro (subordinado al título) y Título Principal */}
+          <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
+              <Rocket size={12} className="text-emerald-600" aria-hidden="true" />
+              AtlasTechCol llegará a toda Colombia
             </div>
             <h2 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900">
               Sede Principal & Ciudades <span className="text-brand-emerald">Meta</span>
@@ -388,54 +466,127 @@ export const NosotrosPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Selector de Ciudades en Grid con Tabs Reactivos */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mb-8">
-            {citiesData.map((city) => {
-              const isSelected = city.id === selectedCityId;
-              return (
-                <button
-                  key={city.id}
-                  onClick={() => setSelectedCityId(city.id)}
-                  className={`p-3.5 rounded-2xl text-left transition-all group ${
-                    isSelected
-                      ? 'bg-white border-2 border-brand-emerald shadow-md'
-                      : 'bg-slate-50 border border-brand-border hover:border-emerald-300'
-                  }`}
-                >
-                  <div className={`text-xs font-medium ${isSelected ? 'text-emerald-700 font-bold' : 'text-slate-500'}`}>
-                    {city.tag}
-                  </div>
-                  <div className={`text-base font-bold ${isSelected ? 'text-slate-900' : 'text-slate-800 group-hover:text-emerald-600'} transition-colors`}>
-                    {city.name}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          <div
+            role="region"
+            aria-roledescription="carrusel"
+            aria-label="Sede principal y ciudades meta"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
+            }}
+            onTouchStart={pauseThenResume}
+          >
+            {/* Franja de ciudades: se desplaza sola junto con la foto */}
+            <div
+              ref={stripRef}
+              className="flex gap-3 mb-6 overflow-x-auto snap-x snap-mandatory scroll-px-4 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {citiesData.map((city, index) => {
+                const isSelected = index === activeIndex;
+                return (
+                  <button
+                    key={city.id}
+                    type="button"
+                    onClick={() => goTo(index)}
+                    aria-current={isSelected ? 'true' : undefined}
+                    aria-label={`Ver ${city.name}`}
+                    className={`relative shrink-0 snap-start w-[46%] sm:w-[30%] lg:w-[calc((100%-3.75rem)/6)] p-3.5 rounded-2xl text-left transition-all overflow-hidden group ${
+                      isSelected
+                        ? 'bg-white border-2 border-brand-emerald shadow-md'
+                        : 'bg-slate-50 border border-brand-border hover:border-emerald-300'
+                    }`}
+                  >
+                    <div className={`text-xs font-medium truncate ${isSelected ? 'text-emerald-700 font-bold' : 'text-slate-500'}`}>
+                      {city.tag}
+                    </div>
+                    <div className={`text-base font-bold leading-snug ${isSelected ? 'text-slate-900' : 'text-slate-800 group-hover:text-emerald-600'} transition-colors`}>
+                      {city.name}
+                    </div>
+                    {isSelected && autoplay && (
+                      <span
+                        key={`${city.id}-progress`}
+                        aria-hidden="true"
+                        className="absolute left-0 bottom-0 h-1 bg-brand-emerald animate-carousel-progress"
+                        style={{ animationDuration: `${CAROUSEL_DELAY_MS}ms` }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
           {/* Ficha Visual Destacada (Imagen y Tarjeta Informativa) */}
           <div className="space-y-6">
-            {/* Imagen Panorámica con Gradiente */}
-            <div className="rounded-3xl overflow-hidden border border-brand-border bg-slate-900 shadow-card-soft relative max-h-[460px]">
-              <Picture
-                alt={`Conectividad en ${activeCity.name} - Atlas Tech Col`}
-                className="w-full h-full object-cover object-[center_35%] min-h-[320px] max-h-[460px]"
-                sizes="(min-width: 1280px) 640px, (min-width: 1024px) 50vw, 100vw"
-                src={activeCity.image}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent"></div>
-              <div className="absolute bottom-6 left-6 right-6">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md border border-emerald-200 text-xs font-bold text-emerald-800 mb-2">
-                  <MapPin size={12} className="text-emerald-600" />
-                  {activeCity.role}
-                </span>
-                <h3 className="text-2xl sm:text-4xl font-extrabold font-display text-white">
-                  {activeCity.title}
-                </h3>
-                <p className="text-slate-200 text-sm sm:text-base max-w-2xl mt-1 leading-relaxed">
-                  {activeCity.description}
-                </p>
-              </div>
+            {/* Fotos del carrusel: se cruzan con un fundido */}
+            <div className="rounded-3xl overflow-hidden border border-brand-border bg-black shadow-card-soft relative h-[340px] sm:h-[420px] lg:h-[460px]">
+              {citiesData.map((city, index) => {
+                const isSelected = index === activeIndex;
+                return (
+                  <div
+                    key={city.id}
+                    aria-hidden={!isSelected}
+                    className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                      isSelected ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    <Picture
+                      alt={`${city.name} - Atlas Tech Col`}
+                      className="w-full h-full object-cover object-[center_35%]"
+                      sizes="(min-width: 1280px) 1216px, 100vw"
+                      src={city.image}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
+                    <div className="absolute bottom-6 left-6 right-6 sm:right-24">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md border border-emerald-200 text-xs font-bold text-emerald-800 mb-2">
+                        <MapPin size={12} className="text-emerald-600" />
+                        {city.role}
+                      </span>
+                      <h3 className="text-2xl sm:text-4xl font-extrabold font-display text-white">
+                        {city.title}
+                      </h3>
+                      <p className="text-white/85 text-sm sm:text-base max-w-2xl mt-1 leading-relaxed">
+                        {city.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Flechas */}
+              <button
+                type="button"
+                onClick={() => goTo(activeIndex - 1)}
+                aria-label="Ciudad anterior"
+                className="absolute left-3 top-3 sm:top-1/2 sm:-translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-colors"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                type="button"
+                onClick={() => goTo(activeIndex + 1)}
+                aria-label="Ciudad siguiente"
+                className="absolute right-3 top-3 sm:top-1/2 sm:-translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-colors"
+              >
+                <ChevronRight size={20} />
+              </button>
+            </div>
+
+            {/* Puntos indicadores */}
+            <div className="flex justify-center gap-2">
+              {citiesData.map((city, index) => (
+                <button
+                  key={city.id}
+                  type="button"
+                  onClick={() => goTo(index)}
+                  aria-label={`Ir a ${city.name}`}
+                  aria-current={index === activeIndex ? 'true' : undefined}
+                  className={`h-2.5 rounded-full transition-all ${
+                    index === activeIndex ? 'w-8 bg-brand-emerald' : 'w-2.5 bg-slate-300 hover:bg-slate-400'
+                  }`}
+                />
+              ))}
             </div>
 
             {/* Ficha de Información Detallada de Ciudad Seleccionada */}
@@ -467,6 +618,7 @@ export const NosotrosPage: React.FC = () => {
                 ))}
               </div>
             </div>
+          </div>
           </div>
         </div>
       </section>

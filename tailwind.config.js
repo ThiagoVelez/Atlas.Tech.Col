@@ -56,8 +56,13 @@ export default {
         liquid: 'liquid 20s linear infinite',
         'fade-in-up': 'fadeInUp 0.8s ease-out forwards',
         'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'carousel-progress': 'carouselProgress 5s linear forwards',
       },
       keyframes: {
+        carouselProgress: {
+          '0%': { width: '0%' },
+          '100%': { width: '100%' },
+        },
         gridDrift: {
           '0%': { backgroundPosition: '0 0' },
           '100%': { backgroundPosition: '80px 80px' },

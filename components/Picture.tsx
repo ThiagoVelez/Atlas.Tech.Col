@@ -32,6 +32,18 @@ const IMAGE_SETS: Record<string, ImageSet> = {
   '/pereira.webp': city('pereira'),
   '/armenia.webp': city('armenia'),
   '/manizales.webp': city('manizales'),
+  '/cartagena.webp': {
+    width: 1024,
+    height: 679,
+    avif: '/cartagena-640.avif 640w, /cartagena.avif 1024w',
+    webp: '/cartagena-640.webp 640w, /cartagena.webp 1024w',
+  },
+  '/cocora.webp': {
+    width: 680,
+    height: 451,
+    avif: '/cocora-480.avif 480w, /cocora.avif 680w',
+    webp: '/cocora-480.webp 480w, /cocora.webp 680w',
+  },
   '/logo-simbolo.png': { width: 256, height: 256, avif: '/logo-simbolo-128.avif 128w', webp: '/logo-simbolo-128.webp 128w' },
   '/instagram-icon.png': { width: 255, height: 257, avif: '/instagram-icon-96.avif 96w', webp: '/instagram-icon-96.webp 96w' },
 };

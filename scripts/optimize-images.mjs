@@ -23,6 +23,8 @@ const IMAGES = [
   { file: 'pereira.webp', widths: [640] },
   { file: 'armenia.webp', widths: [640] },
   { file: 'manizales.webp', widths: [640] },
+  { file: 'cartagena.webp', widths: [640] },
+  { file: 'cocora.webp', widths: [480] },
   { file: 'logo-simbolo.png', widths: [128], fullAvif: false },
   { file: 'instagram-icon.png', widths: [96], fullAvif: false },
 ];
