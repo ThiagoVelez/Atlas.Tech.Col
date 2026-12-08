@@ -19,7 +19,7 @@ import Navbar from './Navbar';
 import { takeContactDraft } from '../utils/contactDraft';
 import { fetchOnce } from '../utils/http';
 import { PRIVACY_POLICY_VERSION } from '../content/legal';
-import { downloadRequestPdf } from '../utils/requestPdf';
+import { downloadRequestPdf, preloadRequestPdfLogo } from '../utils/requestPdf';
 
 /** Nombre del formulario registrado en Netlify Forms (debe coincidir con el formulario oculto de index.html). */
 const NETLIFY_FORM_NAME = 'contacto';
@@ -158,6 +158,11 @@ export const ContactoPage: React.FC = () => {
       requestAnimationFrame(() => document.querySelector('#root form')?.scrollIntoView({ block: 'start' }));
     }
   }, []);
+
+  // Con la confirmación en pantalla, el logo del PDF se prepara antes del toque en "Descargar".
+  useEffect(() => {
+    if (submittedData) void preloadRequestPdfLogo();
+  }, [submittedData]);
 
   const handleCopyTicket = (ticket: string) => {
     navigator.clipboard.writeText(ticket);

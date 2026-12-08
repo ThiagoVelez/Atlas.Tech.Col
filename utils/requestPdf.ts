@@ -260,15 +260,34 @@ const loadLogo = async (src = '/logo-simbolo.png', size = 256): Promise<PdfImage
   }
 };
 
-/** Descarga la copia en PDF con un nombre de archivo que incluye el código de referencia. */
+let logoPromise: Promise<PdfImage | null> | null = null;
+
+/**
+ * Prepara el logo antes de que la persona toque el botón. Así la descarga sale en el mismo toque:
+ * Safari en iPhone puede bloquear una descarga que llega mucho después del toque.
+ */
+export const preloadRequestPdfLogo = () => {
+  logoPromise ??= loadLogo();
+  return logoPromise;
+};
+
+/**
+ * Descarga la copia en PDF con un nombre de archivo que incluye el código de referencia.
+ * El archivo se entrega como binario genérico (application/octet-stream) y no como application/pdf:
+ * con el tipo PDF, Safari en iPhone y iPad abre el visor en lugar de descargar, aunque el enlace
+ * pida descargar. Con el binario, todos los navegadores lo guardan en Descargas con su nombre .pdf.
+ */
 export const downloadRequestPdf = async (data: RequestCopy) => {
-  const blob = buildRequestPdf(data, await loadLogo());
+  const pdf = buildRequestPdf(data, await preloadRequestPdfLogo());
+  const blob = new Blob([pdf], { type: 'application/octet-stream' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = `solicitud-${data.ticketId.replace(/[^A-Za-z0-9-]/g, '')}.pdf`;
+  a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  // En iPhone la descarga empieza unos segundos después del clic: el enlace temporal vive un minuto.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
