@@ -79,11 +79,12 @@ const wrap = (text: string, size: number, maxWidth: number, bold = false): strin
 };
 
 type Rgb = [number, number, number];
-const DARK: Rgb = [0.059, 0.09, 0.165];
-const MUTED: Rgb = [0.392, 0.455, 0.545];
-const BODY: Rgb = [0.118, 0.161, 0.231];
+// Paleta de AtlasTechCol: blanco, verde y negro, con grises neutros (sin tonos azulados).
+const DARK: Rgb = [0.039, 0.039, 0.039]; // #0a0a0a
+const MUTED: Rgb = [0.451, 0.451, 0.451]; // #737373
+const BODY: Rgb = [0.149, 0.149, 0.149]; // #262626
 const EMERALD: Rgb = [0, 0.824, 0.416];
-const BORDER: Rgb = [0.886, 0.91, 0.941];
+const BORDER: Rgb = [0.898, 0.898, 0.898]; // #e5e5e5
 
 const rgb = (c: Rgb) => c.map((n) => n.toFixed(3)).join(' ');
 
@@ -129,26 +130,27 @@ export const buildRequestPdf = (data: RequestCopy, logo: PdfImage | null = null,
   };
 
   // Encabezado
-  rect(0, PAGE_H, PAGE_W, 118, DARK);
+  // Fondo blanco (el de la página) con la franja verde de la marca debajo.
   rect(0, PAGE_H - 118, PAGE_W, 4, EMERALD);
-  // Logo sobre un cuadro blanco redondeado, como en la barra del sitio.
+  // Logo en un cuadro blanco redondeado con borde gris, como en la barra del sitio.
   const badge = 60;
   const badgeY = PAGE_H - 29 - badge;
-  ops().push(`1 1 1 rg ${roundedRect(MARGIN, badgeY, badge, badge, 14)}`);
+  ops().push(`${rgb(BORDER)} rg ${roundedRect(MARGIN, badgeY, badge, badge, 14)}`);
+  ops().push(`1 1 1 rg ${roundedRect(MARGIN + 1, badgeY + 1, badge - 2, badge - 2, 13)}`);
   if (logo) {
     const inner = badge - 14;
     ops().push(`q ${inner} 0 0 ${inner} ${MARGIN + 7} ${(badgeY + 7).toFixed(2)} cm /Logo Do Q`);
   }
   const textX = MARGIN + badge + 16;
-  // Nombre con los colores de la marca: Atlas y Col en blanco, Tech en verde (Tj avanza solo).
+  // Nombre con los colores de la marca: Atlas y Col en negro, Tech en verde (Tj avanza solo).
   ops().push(
-    `BT /F2 24 Tf ${textX} ${(PAGE_H - 54).toFixed(2)} Td 1 1 1 rg (Atlas) Tj ${rgb(EMERALD)} rg (Tech) Tj 1 1 1 rg (Col) Tj ET`,
+    `BT /F2 24 Tf ${textX} ${(PAGE_H - 54).toFixed(2)} Td ${rgb(DARK)} rg (Atlas) Tj ${rgb(EMERALD)} rg (Tech) Tj ${rgb(DARK)} rg (Col) Tj ET`,
   );
   y = PAGE_H - 73;
-  text('Copia de tu solicitud de contacto', textX, 11, [0.8, 0.84, 0.88]);
+  text('Copia de tu solicitud de contacto', textX, 11, [0.322, 0.322, 0.322]);
   const fecha = issuedAt.toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
   y -= 15;
-  text(fecha, textX, 9, [0.6, 0.65, 0.72]);
+  text(fecha, textX, 9, MUTED);
 
   // Código de referencia
   y = PAGE_H - 160;
