@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Github, MoveHorizontal, RotateCcw } from 'lucide-react';
 import SplitMaskText from './SplitMaskText';
+import { COFFEEWORKS_APPS_AT_BUILD, GITHUB_PROJECTS } from '../content/estadisticas';
+import { useCoffeeWorksApps } from '../utils/useCoffeeWorksApps';
 
 /* ------------------------------------------------------------------ */
 /*  Datos: tomados de los README y del código de cada repositorio.     */
@@ -49,7 +51,9 @@ const COFFEE_APPS: { name: string; desc: string; color: string; letter: string }
   { name: 'CoffeeLatex', desc: 'LaTeX', color: '#64748b', letter: 'L' },
 ];
 
-const CoffeeWorksMockup: React.FC = () => (
+const CoffeeWorksMockup: React.FC = () => {
+  const coffeeWorksApps = useCoffeeWorksApps();
+  return (
   <div className="h-full flex flex-col bg-[#0f172a] text-slate-200">
     <div className="flex items-center justify-between px-[1em] py-[0.55em] bg-[#020617] border-b border-white/5">
       <span className="flex items-center gap-[0.5em] text-[0.8em] font-semibold">
@@ -72,7 +76,7 @@ const CoffeeWorksMockup: React.FC = () => (
       <div className="flex-1 min-w-0 p-[1em] flex flex-col gap-[0.8em] overflow-hidden">
         <div>
           <p className="font-bold text-[1.05em] leading-tight">Buenos días, listo para crear</p>
-          <p className="text-[0.7em] text-white/50">22 aplicaciones, todas sin conexión</p>
+          <p className="text-[0.7em] text-white/50">{coffeeWorksApps} aplicaciones, todas sin conexión</p>
         </div>
         <div className="grid grid-cols-3 gap-[0.55em] flex-1 min-h-0 content-start">
           {COFFEE_APPS.map((app) => (
@@ -91,7 +95,8 @@ const CoffeeWorksMockup: React.FC = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 const TRIAGE = [
   { color: '#dc2626', level: 'Inmediato', time: '0 min', who: 'Pac. 0418' },
@@ -348,14 +353,14 @@ const PROJECTS: Project[] = [
     name: 'CoffeeWorks',
     kind: 'Suite de escritorio para Windows',
     summary:
-      'Una suite ofimática de código abierto que funciona sin internet. Un launcher instala y gestiona veintidós aplicaciones de oficina, multimedia, desarrollo e ilustración.',
+      `Una suite ofimática de código abierto que funciona sin internet. Un launcher instala y gestiona ${COFFEEWORKS_APPS_AT_BUILD} aplicaciones de oficina, multimedia, desarrollo e ilustración.`,
     highlights: [
       'Cada aplicación es un programa propio hecho con Tauri 2: Rust por dentro, React y TypeScript en la interfaz.',
       'Corrector ortográfico compartido en español e inglés que revisa en segundo plano sin frenar la escritura.',
       'Se instala completa con un solo asistente para Windows.',
     ],
     stack: ['Rust', 'Tauri 2', 'React', 'TypeScript'],
-    repo: 'https://github.com/ThiagoVelez/CoffeWorks',
+    repo: GITHUB_PROJECTS.coffeeworks,
     accent: '#10b981',
     ink: '#047857',
     mask: 'linear-gradient(100deg,#059669,#0d9488,#0284c7,#16a34a,#059669)',
@@ -374,7 +379,7 @@ const PROJECTS: Project[] = [
     ],
     stack: ['Go', 'GoFiber', 'React', 'MySQL', 'PWA'],
     note: 'Proyecto final en equipo de Ingeniería de Software II (COTECNOVA). Mi rol: líder técnico y arquitecto de software.',
-    repo: 'https://github.com/ThiagoVelez/Proyecto_felipe',
+    repo: GITHUB_PROJECTS.felipe,
     accent: '#60a5fa',
     ink: '#1d4ed8',
     mask: 'linear-gradient(100deg,#2563eb,#0891b2,#7c3aed,#db2777,#2563eb)',
@@ -392,7 +397,7 @@ const PROJECTS: Project[] = [
       'Visores y laboratorios en 3D con Three.js y React Three Fiber.',
     ],
     stack: ['React', 'Three.js', 'Node.js', 'Express', 'MySQL'],
-    repo: 'https://github.com/ThiagoVelez/escuela3D',
+    repo: GITHUB_PROJECTS.escuela3d,
     accent: '#facc15',
     ink: '#a16207',
     mask: 'linear-gradient(100deg,#a16207,#ea580c,#db2777,#4f46e5,#a16207)',
@@ -410,7 +415,7 @@ const PROJECTS: Project[] = [
       'Arranca solo al encender el computador y se reinicia si se cae.',
     ],
     stack: ['React', 'TypeScript', 'Node.js', 'Fastify', 'WebSockets'],
-    repo: 'https://github.com/ThiagoVelez/gourmet_restaurant',
+    repo: GITHUB_PROJECTS.gourmet,
     accent: '#f87171',
     ink: '#b91c1c',
     mask: 'linear-gradient(100deg,#dc2626,#ea580c,#be185d,#9333ea,#dc2626)',
@@ -428,7 +433,7 @@ const PROJECTS: Project[] = [
       'API HTTP para encolar tareas y escalar workers, con panel en tiempo real.',
     ],
     stack: ['Go', 'Goroutines', 'API HTTP'],
-    repo: 'https://github.com/ThiagoVelez/proyecto-go',
+    repo: GITHUB_PROJECTS.go,
     accent: '#22c3e6',
     ink: '#0e7490',
     mask: 'linear-gradient(100deg,#0891b2,#0d9488,#2563eb,#7c3aed,#0891b2)',
@@ -447,7 +452,7 @@ const PROJECTS: Project[] = [
     ],
     stack: ['PHP', 'Laravel', 'SOAP', 'MySQL'],
     note: 'Proyecto académico, entrega del segundo corte.',
-    repo: 'https://github.com/ThiagoVelez/proyecto_yenny',
+    repo: GITHUB_PROJECTS.yenny,
     accent: '#a78bfa',
     ink: '#6d28d9',
     mask: 'linear-gradient(100deg,#7c3aed,#c026d3,#e11d48,#4f46e5,#7c3aed)',

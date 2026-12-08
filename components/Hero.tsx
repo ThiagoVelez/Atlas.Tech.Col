@@ -3,6 +3,8 @@ import Picture from './Picture';
 import PixelMascot from './PixelMascot';
 import ScrambleText from './ScrambleText';
 import { Zap, ArrowRight, X, Share2, ExternalLink } from 'lucide-react';
+import { PROJECTS_COUNT, TOOLS_COUNT } from '../content/estadisticas';
+import { useCoffeeWorksApps } from '../utils/useCoffeeWorksApps';
 
 const HERO_ANSWERS = [
   'Desarrolladora de software a medida.',
@@ -15,6 +17,8 @@ const HERO_ANSWERS = [
 
 const Hero: React.FC = () => {
   const [showSocialModal, setShowSocialModal] = useState(false);
+  // Las cifras se calculan solas (ver content/estadisticas.ts); las apps de CoffeeWorks se leen de GitHub.
+  const coffeeWorksApps = useCoffeeWorksApps();
   return (
     <>
       <section
@@ -95,18 +99,18 @@ const Hero: React.FC = () => {
               <a
                 href="/que-hacemos"
                 className="group grid grid-cols-3 gap-6 pt-6 border-t border-slate-200/90 w-full max-w-md"
-                aria-label="Ver proyectos: 6 proyectos con código en GitHub, 11 herramientas para probar en este sitio y 22 aplicaciones en CoffeeWorks"
+                aria-label={`Ver proyectos: ${PROJECTS_COUNT} proyectos con código en GitHub, ${TOOLS_COUNT} herramientas para probar en este sitio y ${coffeeWorksApps} aplicaciones en CoffeeWorks`}
               >
                 <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">6</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">{PROJECTS_COUNT}</p>
                   <p className="text-xs text-slate-500 font-medium">Proyectos con código en GitHub</p>
                 </div>
                 <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-emerald-600">11</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-emerald-600">{TOOLS_COUNT}</p>
                   <p className="text-xs text-slate-500 font-medium">Herramientas para probar aquí</p>
                 </div>
                 <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">22</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">{coffeeWorksApps}</p>
                   <p className="text-xs text-slate-500 font-medium group-hover:text-brand-emeraldDark">Apps en la suite CoffeeWorks</p>
                 </div>
               </a>

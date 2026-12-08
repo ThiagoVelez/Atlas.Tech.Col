@@ -24,6 +24,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import ErrorBoundary from './ErrorBoundary';
 import AppWindow, { AppBootScreen } from './AppWindow';
+import { TOOL_ACTIONS, type ToolAction } from '../content/estadisticas';
 
 // Lazy loading de las herramientas interactivas
 const CPUSchedulerCalculator = lazy(() => import('./CPUSchedulerCalculator'));
@@ -38,8 +39,7 @@ const ImageCompressorTool = lazy(() => import('./tools/ImageCompressorTool'));
 const ProjectQuoteTool = lazy(() => import('./tools/ProjectQuoteTool'));
 const QuotePdfTool = lazy(() => import('./tools/QuotePdfTool'));
 
-const TOOL_ACTIONS = ['agrotech', 'calculator', 'etl', 'admin', 'scientific', 'chemistry', 'qr', 'precios', 'webp', 'cotizador', 'cotizacion'] as const;
-type ToolAction = typeof TOOL_ACTIONS[number];
+// La lista de herramientas vive en content/estadisticas.ts: de ahí sale también el contador del inicio.
 
 const readToolFromUrl = (): ToolAction | null => {
   const app = new URLSearchParams(window.location.search).get('app');

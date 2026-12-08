@@ -6,6 +6,8 @@
  * (nombre y tamaño aparecen en la página del Release en GitHub).
  */
 
+import { COFFEEWORKS_APPS_AT_BUILD } from './estadisticas';
+
 export type DownloadFile = {
   /** Sistema para el que es el instalador. */
   os: 'Windows' | 'Linux';
@@ -44,7 +46,7 @@ export const DESKTOP_APPS: DesktopApp[] = [
     name: 'CoffeeWorks',
     tagline: 'Suite ofimática de código abierto que funciona sin internet',
     description:
-      'Un launcher instala y gestiona veintidós aplicaciones de oficina, multimedia, desarrollo e ilustración: documentos, hojas de cálculo, presentaciones, PDF, fotografía, audio, diagramas y más.',
+      `Un launcher instala y gestiona ${COFFEEWORKS_APPS_AT_BUILD} aplicaciones de oficina, multimedia, desarrollo e ilustración: documentos, hojas de cálculo, presentaciones, PDF, fotografía, audio, diagramas y más.`,
     features: [
       'Funciona sin conexión: tus archivos se quedan en tu computador.',
       'Corrector ortográfico en español e inglés que revisa mientras escribes.',

@@ -3,6 +3,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { INTERNAL_ROUTES, NOINDEX_ROUTES } from './utils/routes';
+import { COFFEEWORKS_CARGO_URL, countCoffeeWorksApps } from './content/estadisticas';
 
 /**
  * Completa %SITE_URL% en index.html (enlaces absolutos para la vista previa al compartir).
@@ -174,9 +175,30 @@ const netlifyHeaders = (): Plugin => ({
   },
 });
 
-export default defineConfig(({ mode }) => {
+/**
+ * Cuenta las apps de CoffeeWorks leyendo su Cargo.toml en GitHub al compilar, para que el HTML
+ * publicado ya traiga el número correcto. Si GitHub no responde, el sitio usa el último valor conocido.
+ */
+const readCoffeeWorksApps = async (): Promise<number | null> => {
+  try {
+    const response = await fetch(COFFEEWORKS_CARGO_URL, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const count = countCoffeeWorksApps(await response.text());
+    console.log(`[estadisticas] CoffeeWorks tiene ${count ?? '?'} apps (leído de GitHub).`);
+    return count;
+  } catch (error) {
+    console.warn(`[estadisticas] No se pudo leer CoffeeWorks en GitHub (${(error as Error).message}); se usa el último valor conocido.`);
+    return null;
+  }
+};
+
+export default defineConfig(async ({ mode }) => {
     const env = loadEnv(mode, '.', '');
+    const coffeeWorksApps = await readCoffeeWorksApps();
     return {
+      define: {
+        __COFFEEWORKS_APPS__: JSON.stringify(coffeeWorksApps ?? 0),
+      },
       server: {
         port: 3000,
         // Solo este computador. Para probar desde el celular en la misma red: DEV_HOST=0.0.0.0 npm run dev
