@@ -14,8 +14,7 @@ import {
   TrendingUp,
   Award,
   ChevronLeft,
-  ChevronRight,
-  Rocket
+  ChevronRight
 } from 'lucide-react';
 import Navbar from './Navbar';
 
@@ -454,10 +453,9 @@ export const NosotrosPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Mensaje de futuro (subordinado al título) y Título Principal */}
           <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
-              <Rocket size={12} className="text-emerald-600" aria-hidden="true" />
+            <p className="text-slate-600 text-sm sm:text-base font-normal">
               AtlasTechCol llegará a toda Colombia
-            </div>
+            </p>
             <h2 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900">
               Sede Principal & Ciudades <span className="text-brand-emerald">Meta</span>
             </h2>
