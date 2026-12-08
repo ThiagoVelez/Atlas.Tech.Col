@@ -453,12 +453,12 @@ export const NosotrosPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Mensaje de futuro (subordinado al título) y Título Principal */}
           <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-            <p className="text-slate-600 text-sm sm:text-base font-normal">
-              AtlasTechCol llegará a toda Colombia
-            </p>
             <h2 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900">
               Sede Principal & Ciudades <span className="text-brand-emerald">Meta</span>
             </h2>
+            <h3 className="text-lg sm:text-2xl font-bold font-display text-slate-800">
+              AtlasTechCol llegará a <span className="text-brand-emerald">toda Colombia</span>
+            </h3>
             <p className="text-slate-600 text-sm sm:text-base font-normal">
               Con base operativa en La Unión, Valle del Cauca, llevando la transformación digital a toda Colombia
             </p>
