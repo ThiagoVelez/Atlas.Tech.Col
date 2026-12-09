@@ -8,7 +8,9 @@ export const MAX_CHARS = 4000;
 export const MAX_ASSISTANT_CHARS = 12_000;
 
 // Ambos lados declaran los dos campos: el proyecto no usa modo estricto y así se pueden leer sin estrecharlos.
-type Result = { ok: true; messages: ChatMessage[]; error?: undefined } | { ok: false; error: string; messages?: undefined };
+type Result =
+  | { ok: true; messages: ChatMessage[]; search: boolean; error?: undefined }
+  | { ok: false; error: string; messages?: undefined; search?: undefined };
 
 const fail = (error: string): Result => ({ ok: false, error });
 
@@ -37,5 +39,6 @@ export const validateBody = (raw: unknown): Result => {
   if (!messages.length || messages[messages.length - 1].role !== 'user') {
     return fail('Escribe un mensaje antes de enviarlo.');
   }
-  return { ok: true, messages };
+  // Búsqueda en internet: solo con true exacto (el servidor decide además si la ruta la permite).
+  return { ok: true, messages, search: (raw as { search?: unknown }).search === true };
 };

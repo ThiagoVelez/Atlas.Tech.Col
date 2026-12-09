@@ -66,7 +66,8 @@ export const PrivacidadPage: React.FC = () => (
           </p>
           <p>
             <strong>Esmeralda, la IA de AtlasTechCol.</strong> Lo que le escribes en el chat (/ia) se envía al modelo de IA solo para
-            responderte; no guardamos las conversaciones y se borran al recargar la página. En el Filtro ATS, la IA es opcional: solo si
+            responderte; no guardamos las conversaciones y se borran al recargar la página. Si activas la búsqueda en
+            internet (botón + del chat), tu pregunta también se envía a un buscador para encontrar fuentes. En el Filtro ATS, la IA es opcional: solo si
             la autorizas enviamos el texto de tu hoja de vida <strong>sin tu nombre, correo, teléfono, enlaces, documento ni otros datos
             personales</strong>, junto con las opciones que elegiste, para generar sugerencias de mejora. Antes de enviarlo puedes ver
             exactamente qué se envía. En Química 3D, si pides la ficha técnica o el análisis, solo se envían los datos de la
@@ -87,6 +88,10 @@ export const PrivacidadPage: React.FC = () => (
             <li>
               <strong>OpenRouter</strong> y el proveedor del modelo de IA que usa: procesan los mensajes a Esmeralda y, si lo autorizas,
               el texto de tu hoja de vida sin datos personales. Con los modelos gratuitos, el proveedor puede registrar lo que recibe.
+            </li>
+            <li>
+              <strong>Tavily</strong> y <strong>Wikipedia</strong>: reciben tu pregunta a Esmeralda solo si activas la búsqueda en
+              internet, para devolver resultados y fuentes.
             </li>
             <li><strong>GitHub</strong>: aloja los instaladores de la sección de descargas.</li>
           </ul>

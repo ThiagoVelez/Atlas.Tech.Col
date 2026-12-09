@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, RotateCcw, SquarePen, Square } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUp, Check, Globe, Plus, RotateCcw, SquarePen, Square, X } from 'lucide-react';
 import Navbar from './Navbar';
+import EsmeraldaSidebar from './EsmeraldaSidebar';
+import EsmeraldaSources from './EsmeraldaSources';
 import { streamChat, type ChatMessage } from '../utils/ia/chatClient';
 import { renderText } from '../utils/ia/renderText';
 
@@ -10,7 +12,11 @@ const SUGGESTIONS = [
   'Explícame qué es un ATS',
 ];
 
-type Phase = 'idle' | 'thinking' | 'writing';
+type Phase = 'idle' | 'searching' | 'thinking' | 'writing';
+
+type Sources = { provider: 'tavily' | 'wikipedia' | 'none'; items: { title: string; url: string }[] };
+/** Un mensaje de la página: lo que va al servidor más las fuentes, que solo se muestran. */
+type UIMessage = ChatMessage & { sources?: Sources };
 
 /** Ícono de Esmeralda. `glowing` lo hace brillar mientras piensa (se apaga si se pide menos movimiento). */
 const EsmeraldaIcon: React.FC<{ size: number; glowing?: boolean; className?: string }> = ({ size, glowing, className = '' }) => (
@@ -37,7 +43,7 @@ const EsmeraldaIcon: React.FC<{ size: number; glowing?: boolean; className?: str
 
 /** Chat con Esmeralda, la IA de AtlasTechCol. La conversación vive solo en memoria: se borra al recargar. */
 const IAChatPage: React.FC = () => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<UIMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +53,16 @@ const IAChatPage: React.FC = () => {
   const followRef = useRef(true);
   // Altura real de la barra de navegación: la barra de Esmeralda se pega justo debajo.
   const [navHeight, setNavHeight] = useState(64);
+  // Menú lateral: en escritorio arranca abierto; en celular, cerrado hasta que se pida.
+  const [menuOpen, setMenuOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Identifica la conversación actual en el historial; cambia con cada conversación nueva.
+  const [conversationId, setConversationId] = useState(() => String(Date.now()));
+  // Botón +: modo de búsqueda en internet (dura toda la conversación hasta quitarlo).
+  const [searchMode, setSearchMode] = useState(false);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const plusRef = useRef<HTMLDivElement>(null);
+  const searchItemRef = useRef<HTMLButtonElement>(null);
 
   const busy = phase !== 'idle';
   const empty = messages.length === 0;
@@ -83,23 +99,46 @@ const IAChatPage: React.FC = () => {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const run = async (conversation: ChatMessage[]) => {
+  // El menú del + se cierra con Escape o con un clic afuera; al abrirlo, el foco va a su opción.
+  useEffect(() => {
+    if (!plusOpen) return;
+    searchItemRef.current?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!plusRef.current?.contains(e.target as Node)) setPlusOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPlusOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [plusOpen]);
+
+  const run = async (conversation: UIMessage[]) => {
     setError(null);
-    setPhase('thinking');
+    setPhase(searchMode ? 'searching' : 'thinking');
     followRef.current = true;
     const controller = new AbortController();
     abortRef.current = controller;
     let answer = '';
+    let sources: Sources | undefined;
 
     await streamChat(conversation, {
       signal: controller.signal,
+      search: searchMode,
       onEvent: (event) => {
-        if (event.type === 'reasoning') {
+        if (event.type === 'sources') {
+          sources = { provider: event.provider, items: event.items };
+          if (!answer) setPhase('thinking');
+        } else if (event.type === 'reasoning') {
           if (!answer) setPhase('thinking');
         } else if (event.type === 'content') {
           answer += event.text;
           setPhase('writing');
-          setMessages([...conversation, { role: 'assistant', content: answer }]);
+          setMessages([...conversation, { role: 'assistant', content: answer, ...(sources ? { sources } : {}) }]);
         } else if (event.type === 'error') {
           setError(event.message);
         }
@@ -114,7 +153,7 @@ const IAChatPage: React.FC = () => {
   const send = (text: string) => {
     const content = text.trim();
     if (!content || busy) return;
-    const conversation: ChatMessage[] = [...messages, { role: 'user', content }];
+    const conversation: UIMessage[] = [...messages, { role: 'user', content }];
     setMessages(conversation);
     setDraft('');
     void run(conversation);
@@ -131,13 +170,24 @@ const IAChatPage: React.FC = () => {
 
   const stop = () => abortRef.current?.abort();
 
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+
   const reset = () => {
     abortRef.current?.abort();
     setMessages([]);
     setError(null);
     setDraft('');
+    setSearchMode(false);
+    setPlusOpen(false);
+    setConversationId(String(Date.now()));
     inputRef.current?.focus();
   };
+
+  // El título de la conversación es el comienzo de la primera pregunta.
+  const firstQuestion = messages.find((m) => m.role === 'user')?.content.trim();
+  const conversations = firstQuestion
+    ? [{ id: conversationId, title: firstQuestion.length > 60 ? `${firstQuestion.slice(0, 60)}…` : firstQuestion }]
+    : [];
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -149,7 +199,7 @@ const IAChatPage: React.FC = () => {
   const composer = (
     <div className="w-full">
       <form
-        className="rounded-[28px] border border-brand-border bg-brand-surfaceSubtle px-3 pt-2 pb-2 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] transition-colors focus-within:border-brand-emeraldDark/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-emerald/20"
+        className="flex items-end gap-2 rounded-[28px] border border-brand-border bg-brand-surfaceSubtle py-2 pl-2 pr-2 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] transition-colors focus-within:border-brand-emeraldDark/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-emerald/20"
         onSubmit={(e) => {
           e.preventDefault();
           send(draft);
@@ -158,6 +208,60 @@ const IAChatPage: React.FC = () => {
         <label htmlFor="ia-mensaje" className="sr-only">
           Escribe tu mensaje para Esmeralda
         </label>
+        {/* Botón + con las funciones extra; por ahora, la búsqueda en internet. */}
+        <div ref={plusRef} className="relative flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPlusOpen((v) => !v)}
+            aria-label="Más opciones"
+            aria-haspopup="menu"
+            aria-expanded={plusOpen}
+            aria-controls="ia-mas-opciones"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-brand-body hover:bg-white hover:text-brand-heading transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+          >
+            <Plus size={20} aria-hidden="true" />
+          </button>
+          {plusOpen && (
+            <div
+              id="ia-mas-opciones"
+              role="menu"
+              aria-label="Más opciones"
+              className="absolute bottom-full left-0 z-40 mb-2 w-64 rounded-2xl border border-brand-border bg-white p-1.5 shadow-xl"
+            >
+              <button
+                ref={searchItemRef}
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={searchMode}
+                onClick={() => {
+                  setSearchMode((v) => !v);
+                  setPlusOpen(false);
+                  inputRef.current?.focus();
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-brand-heading hover:bg-brand-surfaceSubtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+              >
+                <Globe size={18} aria-hidden="true" className="shrink-0 text-brand-emeraldDark" />
+                <span className="flex-1">Búsqueda en internet</span>
+                {searchMode && <Check size={16} aria-hidden="true" className="shrink-0 text-brand-emeraldDark" />}
+              </button>
+            </div>
+          )}
+          {searchMode && (
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-emeraldLight pl-2.5 pr-1 text-sm font-semibold text-emerald-800">
+              <Globe size={14} aria-hidden="true" />
+              {/* En celular solo el globo, para dejarle espacio al texto. */}
+              <span className="hidden sm:inline">Búsqueda</span>
+              <button
+                type="button"
+                onClick={() => setSearchMode(false)}
+                aria-label="Quitar búsqueda en internet"
+                className="rounded-full p-1 hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </span>
+          )}
+        </div>
         <textarea
           id="ia-mensaje"
           ref={inputRef}
@@ -167,9 +271,10 @@ const IAChatPage: React.FC = () => {
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Pregúntale a Esmeralda"
-          className="block w-full resize-none border-0 bg-transparent px-3 py-3 text-[16px] leading-relaxed text-brand-heading placeholder:text-brand-muted focus:outline-none focus:ring-0"
+          className="block min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-[16px] leading-relaxed text-brand-heading placeholder:text-brand-muted focus:outline-none focus:ring-0"
         />
-        <div className="flex items-center justify-end">
+        {/* El botón va en la misma fila que el texto y baja con él cuando el mensaje crece. */}
+        <div className="shrink-0">
           {busy ? (
             <button
               type="button"
@@ -201,7 +306,19 @@ const IAChatPage: React.FC = () => {
     <div className="min-h-screen bg-white text-brand-heading flex flex-col font-sans overflow-x-clip">
       <Navbar />
 
-      <main className="relative flex-grow flex flex-col">
+      <main className="relative flex-grow flex">
+        <EsmeraldaSidebar
+          open={menuOpen}
+          onToggle={() => setMenuOpen((v) => !v)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={closeMobileMenu}
+          top={navHeight}
+          onNewChat={reset}
+          conversations={conversations}
+          activeId={conversations.length ? conversationId : null}
+        />
+
+        <div className="relative flex min-w-0 flex-grow flex-col">
         {/* El brillo de la gema: un resplandor esmeralda detrás del contenido, como el de Gemini pero verde y sobre blanco. */}
         <div
           aria-hidden="true"
@@ -209,25 +326,28 @@ const IAChatPage: React.FC = () => {
           style={{ background: 'radial-gradient(60% 50% at 50% 45%, rgba(0,210,106,0.12), rgba(255,255,255,0) 70%)' }}
         />
 
-        {!empty && (
-          <div className="z-30 sticky bg-white border-b border-brand-border" style={{ top: navHeight }}>
-            <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <EsmeraldaIcon size={28} />
-                <span className="font-display font-bold text-brand-heading">Esmeralda</span>
-                <span className="hidden sm:inline text-xs text-brand-muted">Versión de prueba</span>
-              </div>
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-brand-heading hover:bg-brand-surfaceSubtle transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
-              >
-                <SquarePen size={16} aria-hidden="true" />
-                Nueva conversación
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Celular y tableta: el menú de Esmeralda se abre desde aquí; en escritorio ya está a la izquierda. */}
+        <div className="z-30 sticky flex h-12 items-center justify-between px-2 lg:hidden" style={{ top: navHeight }}>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Abrir menú de Esmeralda"
+            aria-expanded={mobileMenuOpen}
+            className="rounded-full p-2.5 text-brand-body bg-white/80 backdrop-blur hover:bg-brand-surfaceSubtle hover:text-brand-heading transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+          >
+            <EsmeraldaIcon size={24} />
+          </button>
+          {!empty && (
+            <button
+              type="button"
+              onClick={reset}
+              aria-label="Nueva conversación"
+              className="rounded-full p-2.5 text-brand-body bg-white/80 backdrop-blur hover:bg-brand-surfaceSubtle hover:text-brand-heading transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+            >
+              <SquarePen size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
 
         {empty ? (
           <section className="relative z-10 flex-grow flex flex-col items-center justify-center px-4 sm:px-6 py-12">
@@ -265,17 +385,20 @@ const IAChatPage: React.FC = () => {
                 ) : (
                   <div key={i} className="flex gap-4">
                     <EsmeraldaIcon size={32} glowing={phase !== 'idle' && i === messages.length - 1} className="mt-0.5" />
-                    <div className="min-w-0 flex-1 break-words leading-relaxed text-brand-body space-y-4 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-brand-heading [&_h3]:pt-1 [&_hr]:border-brand-border [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li]:mt-1.5 [&_li::marker]:text-brand-emeraldDark [&_strong]:text-brand-heading [&_code]:rounded-md [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_code]:text-emerald-800 [&_a]:text-brand-emeraldDark [&_a]:font-semibold [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-emerald-800">
-                      {renderText(m.content)}
+                    <div className="min-w-0 flex-1 space-y-4">
+                      <div className="min-w-0 flex-1 break-words leading-relaxed text-brand-body space-y-4 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-brand-heading [&_h3]:pt-1 [&_hr]:border-brand-border [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li]:mt-1.5 [&_li::marker]:text-brand-emeraldDark [&_strong]:text-brand-heading [&_code]:rounded-md [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_code]:text-emerald-800 [&_a]:text-brand-emeraldDark [&_a]:font-semibold [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-emerald-800">
+                        {renderText(m.content, m.sources ? { allowedLinks: m.sources.items.map((item) => item.url) } : {})}
+                      </div>
+                      {m.sources && <EsmeraldaSources provider={m.sources.provider} items={m.sources.items} />}
                     </div>
                   </div>
                 ),
               )}
 
-              {phase === 'thinking' && (
+              {(phase === 'thinking' || phase === 'searching') && (
                 <div className="flex items-center gap-4">
                   <EsmeraldaIcon size={32} glowing />
-                  <span className="text-sm text-brand-muted">Pensando…</span>
+                  <span className="text-sm text-brand-muted">{phase === 'searching' ? 'Buscando en internet…' : 'Pensando…'}</span>
                 </div>
               )}
 
@@ -298,6 +421,7 @@ const IAChatPage: React.FC = () => {
             <div className="sticky bottom-0 pb-4 pt-6 bg-gradient-to-t from-white via-white to-transparent">{composer}</div>
           </section>
         )}
+        </div>
       </main>
     </div>
   );

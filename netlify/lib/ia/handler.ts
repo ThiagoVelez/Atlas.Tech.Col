@@ -3,17 +3,22 @@
  * en el servidor, y solo viaja en la cabecera Authorization hacia AI_BASE_URL.
  */
 import { allowedOrigins, readConfig } from './config';
+import { buildSearchPrompt, searchWeb, type SearchResult } from './search';
 import { encodeEvent, TIMEOUT_MESSAGE, translateStream, type ChatEvent } from './stream';
 import { validateBody, type ChatMessage } from './validate';
 
 /** Lo que cambia entre usos de la IA (chat, Filtro ATS): instrucciones, validación y tamaño de respuesta. */
 export type AIRoute = {
   systemPrompt: string;
-  validate: (raw: unknown) => { ok: true; messages: ChatMessage[]; error?: undefined } | { ok: false; error: string; messages?: undefined };
+  validate: (
+    raw: unknown,
+  ) => { ok: true; messages: ChatMessage[]; search?: boolean; error?: undefined } | { ok: false; error: string; messages?: undefined };
   maxTokens: number;
   reasoning: boolean;
   /** Límite de tiempo propio de la ruta (si no, el de deps o 55 s). */
   timeoutMs?: number;
+  /** Si puede buscar en internet antes de responder (solo el chat). */
+  allowSearch?: boolean;
 };
 
 export const SYSTEM_PROMPT = [
@@ -40,6 +45,8 @@ export type ChatDeps = {
   allowGlobal: (key: string, now: number) => boolean;
   now: () => number;
   timeoutMs?: number;
+  /** Freno de la búsqueda en internet (por visitante y global). Sin él, no se busca. */
+  allowSearch?: (key: string, now: number) => boolean;
 };
 
 const SECURITY_HEADERS = {
@@ -111,7 +118,16 @@ const readLimited = async (req: Request, maxBytes: number): Promise<string | nul
   return new TextDecoder().decode(bytes);
 };
 
-export const CHAT_ROUTE: AIRoute = { systemPrompt: SYSTEM_PROMPT, validate: validateBody, maxTokens: MAX_TOKENS, reasoning: false };
+export const CHAT_ROUTE: AIRoute = {
+  systemPrompt: SYSTEM_PROMPT,
+  validate: validateBody,
+  maxTokens: MAX_TOKENS,
+  reasoning: false,
+  allowSearch: true,
+};
+
+/** Si dan más de esto para el modelo después de buscar, se le dejan igual unos segundos. */
+const MIN_MODEL_TIMEOUT_MS = 1000;
 
 export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = CHAT_ROUTE): Promise<Response> => {
   if (req.method !== 'POST') return jsonError(405, 'Método no permitido.');
@@ -146,14 +162,30 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
   const body = route.validate(parsed);
   if (!body.ok) return jsonError(400, body.error);
 
+  // Búsqueda en internet: antes de llamar al modelo, y su tiempo se descuenta del límite del modelo.
+  let search: SearchResult | null = null;
+  let searchMs = 0;
+  if (route.allowSearch && body.search && deps.allowSearch) {
+    if (deps.allowSearch(clientIp(req), now)) {
+      const lastQuestion = body.messages[body.messages.length - 1].content;
+      search = await searchWeb(lastQuestion, { env: deps.env, fetchImpl: deps.fetchImpl });
+      searchMs = Math.max(0, deps.now() - now);
+    } else {
+      search = { provider: 'none', items: [] };
+    }
+  }
+
   const controller = new AbortController();
   let timedOut = false;
+  const baseTimeout = deps.timeoutMs ?? route.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, deps.timeoutMs ?? route.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  }, Math.max(baseTimeout - searchMs, MIN_MODEL_TIMEOUT_MS));
   const siteUrl = deps.env.SITE_URL || deps.env.URL;
 
+  /** Llama al modelo: devuelve el stream ya traducido o el mensaje de error para el visitante. */
+  const callModel = async (): Promise<{ stream: ReadableStream<Uint8Array> } | { error: string }> => {
   let upstream: Response;
   try {
     upstream = await deps.fetchImpl(`${config.baseUrl}/chat/completions`, {
@@ -168,7 +200,11 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
       body: JSON.stringify({
         model: config.model,
         ...(config.fallbacks.length ? { models: [config.model, ...config.fallbacks] } : {}),
-        messages: [{ role: 'system', content: route.systemPrompt }, ...body.messages],
+        messages: [
+          { role: 'system', content: route.systemPrompt },
+          ...(search ? [{ role: 'system', content: buildSearchPrompt(search) }] : []),
+          ...body.messages,
+        ],
         stream: true,
         max_tokens: route.maxTokens,
         reasoning: { enabled: route.reasoning },
@@ -178,7 +214,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
     clearTimeout(timer);
     // Nunca se registra el error original: podría incluir datos de la petición.
     console.warn(controller.signal.aborted ? '[ia] el proveedor tardó demasiado' : '[ia] no se pudo contactar al proveedor');
-    return errorStream(TIMEOUT_MESSAGE);
+    return { error: TIMEOUT_MESSAGE };
   }
 
   if (!upstream.ok || !upstream.body) {
@@ -189,7 +225,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
         ? `[ia] el proveedor rechazó la key (${upstream.status}): key inválida o revocada`
         : `[ia] el proveedor respondió ${upstream.status}`,
     );
-    return errorStream(providerMessage(upstream.status));
+    return { error: providerMessage(upstream.status) };
   }
 
   // El límite de tiempo deja de correr cuando la respuesta termina.
@@ -202,5 +238,55 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
       controller.abort();
     },
   });
-  return ndjson(translated.pipeThrough(stopTimer));
+  return { stream: translated.pipeThrough(stopTimer) };
+  };
+
+  if (!search) {
+    const result = await callModel();
+    return 'error' in result ? errorStream(result.error) : ndjson(result.stream);
+  }
+
+  // Con búsqueda, las fuentes (solo título y enlace) salen de inmediato, mientras el modelo empieza:
+  // así la página deja de decir "Buscando en internet…" apenas termina la búsqueda.
+  const sources = encodeEvent({
+    type: 'sources',
+    provider: search.provider,
+    items: search.items.map(({ title, url }) => ({ title, url })),
+  });
+  const model = callModel();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  let finished = false;
+  return ndjson(
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(sources);
+      },
+      async pull(c) {
+        if (!reader) {
+          const result = await model;
+          if (finished) return;
+          if ('error' in result) {
+            c.enqueue(encodeEvent({ type: 'error', message: result.error }));
+            c.enqueue(encodeEvent({ type: 'done' }));
+            finished = true;
+            c.close();
+            return;
+          }
+          reader = result.stream.getReader();
+        }
+        const { value, done } = await reader.read();
+        if (done) {
+          finished = true;
+          c.close();
+        } else c.enqueue(value);
+      },
+      cancel(reason) {
+        finished = true;
+        // Si el visitante corta antes de que el modelo responda, se cancela la llamada y el reloj.
+        clearTimeout(timer);
+        controller.abort();
+        return reader?.cancel(reason);
+      },
+    }),
+  );
 };

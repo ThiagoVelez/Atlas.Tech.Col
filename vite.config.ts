@@ -11,7 +11,7 @@ import { findSecrets } from './scripts/secret-patterns.mjs';
 /**
  * Guardia del build: detiene la publicación si una key de IA podría terminar en la página.
  * 1. Ninguna variable VITE_* (las únicas que llegan al navegador) puede contener una key.
- * 2. Al terminar, revisa cada archivo de dist/ buscando keys y el valor exacto de AI_API_KEY.
+ * 2. Al terminar, revisa cada archivo de dist/ buscando keys y el valor exacto de AI_API_KEY y SEARCH_API_KEY.
  */
 const secretGuard = (env: Record<string, string>): Plugin => {
   let outDir = 'dist';
@@ -21,7 +21,7 @@ const secretGuard = (env: Record<string, string>): Plugin => {
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
       for (const [name, value] of Object.entries(env)) {
-        if (name.startsWith('VITE_') && findSecrets(value, [env.AI_API_KEY]).length) {
+        if (name.startsWith('VITE_') && findSecrets(value, [env.AI_API_KEY, env.SEARCH_API_KEY]).length) {
           throw new Error(`[secretos] La variable ${name} contiene una key y llegaría al navegador. Quítala.`);
         }
       }
@@ -33,7 +33,7 @@ const secretGuard = (env: Record<string, string>): Plugin => {
           const full = path.join(dir, entry.name);
           if (entry.isDirectory()) walk(full);
           else if (!/\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|pdf|zip|glb)$/i.test(entry.name)) {
-            for (const kind of findSecrets(readFileSync(full, 'utf8'), [env.AI_API_KEY])) {
+            for (const kind of findSecrets(readFileSync(full, 'utf8'), [env.AI_API_KEY, env.SEARCH_API_KEY])) {
               hits.push(`${path.relative(outDir, full)} → ${kind}`);
             }
           }
@@ -66,7 +66,8 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
   apply: 'serve',
   configureServer(server) {
     const devEnv = { ...env, AI_ALLOW_LOCALHOST: '1' };
-    type Limiters = { allow: (k: string, n: number) => boolean; allowGlobal: (k: string, n: number) => boolean };
+    type Limit = (k: string, n: number) => boolean;
+    type Limiters = { allow: Limit; allowGlobal: Limit; allowSearch?: Limit };
     const limiters: Record<string, Limiters> = {};
 
     // Middleware directo (no devuelto) para que corra antes del proxy /api. /api/ats-ia es Esmeralda en el Filtro ATS.
@@ -85,7 +86,16 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
             ? { allow: createRateLimiter(3, 10 * 60_000), allowGlobal: createRateLimiter(20, 60_000) }
             : path === '/api/quimica-ia'
               ? { allow: createRateLimiter(5, 60_000), allowGlobal: createRateLimiter(30, 60_000) }
-              : { allow: createRateLimiter(6, 60_000), allowGlobal: createRateLimiter(60, 60_000) };
+              : (() => {
+                  // Igual que netlify/functions/chat.mts, con el freno de la búsqueda en internet.
+                  const searchPerIp = createRateLimiter(3, 60_000);
+                  const searchGlobal = createRateLimiter(20, 60_000);
+                  return {
+                    allow: createRateLimiter(6, 60_000),
+                    allowGlobal: createRateLimiter(60, 60_000),
+                    allowSearch: (k: string, n: number) => searchPerIp(k, n) && searchGlobal('global', n),
+                  };
+                })();
         }
 
         const chunks: Buffer[] = [];

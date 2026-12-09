@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { DEFAULT_TIMEOUT_MS, handleChat, SYSTEM_PROMPT, type ChatDeps } from '../../netlify/lib/ia/handler';
+import { CHAT_ROUTE, DEFAULT_TIMEOUT_MS, handleChat, SYSTEM_PROMPT, type ChatDeps } from '../../netlify/lib/ia/handler';
 import { readEvents, streamFrom } from './helpers';
 
 // No tiene forma de key real a propósito, para que el guardia del repositorio no la marque.
@@ -213,5 +213,142 @@ describe('handleChat: correcciones de la revisión', () => {
     expect(SYSTEM_PROMPT).toContain('Esmeralda');
     expect(SYSTEM_PROMPT).toMatch(/200 palabras/);
     expect(SYSTEM_PROMPT).toMatch(/emojis/);
+  });
+});
+
+describe('handleChat: búsqueda en internet', () => {
+  const TAVILY = 'https://api.tavily.com/search';
+  const searchEnv = { ...env, SEARCH_API_KEY: 'clave-de-buscador-de-prueba' };
+  const searchBody = { ...valid, search: true };
+  const tavilyJson = () =>
+    new Response(
+      JSON.stringify({ results: [{ title: 'Fotosíntesis', url: 'https://ejemplo.com/foto', content: 'Proceso de las plantas.' }] }),
+      { status: 200 },
+    );
+  /** fetch que responde a Tavily con un resultado y al modelo con "Hola". */
+  const routed = () =>
+    vi.fn(async (url: string | URL | Request, _init?: RequestInit) => (String(url).startsWith(TAVILY) ? tavilyJson() : okStream()));
+  const modelCall = (fetchImpl: ReturnType<typeof routed>) =>
+    fetchImpl.mock.calls.find(([url]) => String(url).endsWith('/chat/completions'))!;
+
+  test('con search y CHAT_ROUTE busca y envía sources antes del texto', async () => {
+    const fetchImpl = routed();
+    const res = await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true }));
+    const events = await readEvents(res.body!);
+    expect(events[0]).toEqual({
+      type: 'sources',
+      provider: 'tavily',
+      items: [{ title: 'Fotosíntesis', url: 'https://ejemplo.com/foto' }],
+    });
+    expect(events.slice(1)).toEqual([{ type: 'content', text: 'Hola' }, { type: 'done' }]);
+    const body = JSON.parse(modelCall(fetchImpl)[1]!.body as string);
+    expect(body.messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT });
+    expect(body.messages[1].role).toBe('system');
+    expect(body.messages[1].content).toContain('<<<RESULTADOS');
+    expect(body.messages[1].content).toContain('Proceso de las plantas.');
+    expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'hola' });
+  });
+
+  test('sin search no llama al buscador', async () => {
+    const fetchImpl = routed();
+    const events = await readEvents((await handleChat(post(valid), deps({ env: searchEnv, fetchImpl, allowSearch: () => true }))).body!);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(events.some((e) => e.type === 'sources')).toBe(false);
+  });
+
+  test('una ruta sin allowSearch (Filtro ATS, Química) ignora search', async () => {
+    const fetchImpl = routed();
+    const route = { ...CHAT_ROUTE, allowSearch: undefined };
+    await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true }), route);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('sin freno de búsqueda configurado no busca', async () => {
+    const fetchImpl = routed();
+    await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl }));
+    expect(fetchImpl.mock.calls.some(([url]) => String(url).startsWith(TAVILY))).toBe(false);
+  });
+
+  test('pasado el freno de búsqueda responde sin buscar y avisa con provider none', async () => {
+    const fetchImpl = routed();
+    const events = await readEvents((await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => false }))).body!);
+    expect(events[0]).toEqual({ type: 'sources', provider: 'none', items: [] });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(modelCall(fetchImpl)[1]!.body as string);
+    expect(body.messages[1].content).toContain('No se pudo buscar en internet');
+  });
+
+  test('las fuentes llegan antes de que el modelo responda', async () => {
+    let release!: () => void;
+    const modelReady = new Promise<void>((r) => (release = r));
+    const fetchImpl = vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
+      if (String(url).startsWith(TAVILY)) return tavilyJson();
+      await modelReady;
+      return okStream();
+    });
+    const res = await Promise.race([
+      handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true })),
+      new Promise<null>((r) => setTimeout(() => r(null), 200)),
+    ]);
+    expect(res).not.toBeNull();
+    const reader = res!.body!.getReader();
+    const first = JSON.parse(new TextDecoder().decode((await reader.read()).value).trim());
+    expect(first).toMatchObject({ type: 'sources', provider: 'tavily' });
+    release();
+    let rest = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      rest += new TextDecoder().decode(value);
+    }
+    expect(rest).toContain('"type":"content"');
+  });
+
+  test('si el modelo falla después de buscar, avisa en el mismo stream', async () => {
+    const fetchImpl = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+      String(url).startsWith(TAVILY) ? tavilyJson() : new Response('limit', { status: 429 }),
+    );
+    const events = await readEvents((await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true }))).body!);
+    expect(events[0].type).toBe('sources');
+    expect(events[1]).toEqual({ type: 'error', message: expect.stringContaining('unos minutos') });
+    expect(events.at(-1)).toEqual({ type: 'done' });
+  });
+
+  test('si el visitante corta mientras espera al modelo, se cancela la llamada', async () => {
+    let signal: AbortSignal | undefined;
+    const fetchImpl = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).startsWith(TAVILY)) return Promise.resolve(tavilyJson());
+      signal = init!.signal!;
+      return new Promise<Response>((_, reject) => signal!.addEventListener('abort', () => reject(new DOMException('a', 'AbortError'))));
+    });
+    const res = await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true }));
+    const reader = res.body!.getReader();
+    await reader.read(); // fuentes
+    await reader.cancel();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  test('el tiempo de búsqueda se descuenta del límite del modelo', async () => {
+    vi.useFakeTimers();
+    try {
+      let signal: AbortSignal | undefined;
+      const fetchImpl = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+        if (String(url).startsWith(TAVILY)) return Promise.resolve(tavilyJson());
+        signal = init!.signal!;
+        return new Promise<Response>((_, reject) =>
+          signal!.addEventListener('abort', () => reject(new DOMException('abortado', 'AbortError'))),
+        );
+      });
+      // La búsqueda "tarda" 10 s: el modelo debe quedar con 15 - 10 = 5 s.
+      const now = vi.fn().mockReturnValueOnce(0).mockReturnValue(10_000);
+      const pending = handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, now, timeoutMs: 15_000, allowSearch: () => true }));
+      await vi.advanceTimersByTimeAsync(4_900);
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(signal?.aborted).toBe(true);
+      await pending;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

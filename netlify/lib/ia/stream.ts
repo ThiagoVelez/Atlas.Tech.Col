@@ -6,6 +6,8 @@ export type ChatEvent =
   | { type: 'reasoning' }
   | { type: 'content'; text: string }
   | { type: 'error'; message: string }
+  /** Fuentes de la búsqueda en internet; llega antes del texto. */
+  | { type: 'sources'; provider: 'tavily' | 'wikipedia' | 'none'; items: { title: string; url: string }[] }
   | { type: 'done' };
 
 export const MODEL_ERROR_MESSAGE = 'El modelo tuvo un problema. Intenta de nuevo.';

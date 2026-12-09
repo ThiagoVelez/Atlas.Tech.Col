@@ -5,6 +5,7 @@
 const PATTERNS = [
   { name: 'key de OpenRouter', regex: /sk-or-v1-[a-f0-9]{32,}/g },
   { name: 'key estilo sk- (OpenAI y otros)', regex: /(?<![A-Za-z0-9_-])sk-(?!or-v1-[a-f0-9]{32})[A-Za-z0-9_-]{32,}/g },
+  { name: 'key de Tavily (buscador)', regex: /(?<![A-Za-z0-9_-])tvly-[A-Za-z0-9_-]{20,}/g },
 ];
 
 const MIN_KNOWN_LENGTH = 16;

@@ -6,6 +6,14 @@ import { renderText } from '../../utils/ia/renderText';
 const html = (text: string) => renderToStaticMarkup(createElement(Fragment, null, renderText(text)));
 
 describe('renderText', () => {
+  test('con allowedLinks, solo enlaza las direcciones de esa lista', () => {
+    const text = 'Mira [la fuente](https://ok.example/a) y [esto](https://evil.example/b).';
+    const out = renderToStaticMarkup(createElement(Fragment, null, renderText(text, { allowedLinks: ['https://ok.example/a'] })));
+    expect(out).toContain('href="https://ok.example/a"');
+    expect(out).not.toContain('evil.example');
+    expect(out).toContain('esto');
+  });
+
   test('negritas', () => {
     expect(html('Hola **mundo**')).toBe('<p>Hola <strong>mundo</strong></p>');
   });
