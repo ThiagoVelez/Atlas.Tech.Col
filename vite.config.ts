@@ -70,15 +70,22 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
     const limiters: Record<string, Limiters> = {};
 
     // Middleware directo (no devuelto) para que corra antes del proxy /api. /api/ats-ia es Esmeralda en el Filtro ATS.
-    const mount = (path: '/api/chat' | '/api/ats-ia') => server.middlewares.use(path, async (req, res) => {
+    const mount = (path: '/api/chat' | '/api/ats-ia' | '/api/quimica-ia') => server.middlewares.use(path, async (req, res) => {
       try {
         const { handleChat } = await server.ssrLoadModule('/netlify/lib/ia/handler.ts');
-        const route = path === '/api/ats-ia' ? (await server.ssrLoadModule('/netlify/lib/ia/ats.ts')).ATS_ROUTE : undefined;
+        const route =
+          path === '/api/ats-ia'
+            ? (await server.ssrLoadModule('/netlify/lib/ia/ats.ts')).ATS_ROUTE
+            : path === '/api/quimica-ia'
+              ? (await server.ssrLoadModule('/netlify/lib/ia/quimica.ts')).QUIMICA_ROUTE
+              : undefined;
         if (!limiters[path]) {
           const { createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
           limiters[path] = path === '/api/ats-ia'
             ? { allow: createRateLimiter(3, 10 * 60_000), allowGlobal: createRateLimiter(20, 60_000) }
-            : { allow: createRateLimiter(6, 60_000), allowGlobal: createRateLimiter(60, 60_000) };
+            : path === '/api/quimica-ia'
+              ? { allow: createRateLimiter(5, 60_000), allowGlobal: createRateLimiter(30, 60_000) }
+              : { allow: createRateLimiter(6, 60_000), allowGlobal: createRateLimiter(60, 60_000) };
         }
 
         const chunks: Buffer[] = [];
@@ -119,6 +126,7 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
     });
     mount('/api/chat');
     mount('/api/ats-ia');
+    mount('/api/quimica-ia');
   },
 });
 

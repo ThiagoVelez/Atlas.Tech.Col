@@ -115,7 +115,8 @@ describe('handleChat: llamada al proveedor', () => {
     const headers = init!.headers as Record<string, string>;
     expect(headers.Authorization).toBe(`Bearer ${KEY}`);
     const body = JSON.parse(init!.body as string);
-    expect(body.model).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
+    expect(body.model).toBe('google/gemma-4-26b-a4b-it:free');
+    expect(body.models).toEqual(['google/gemma-4-26b-a4b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free', 'openrouter/free']);
     expect(body.messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT });
     expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'hola' });
     expect(body.stream).toBe(true);
@@ -123,16 +124,6 @@ describe('handleChat: llamada al proveedor', () => {
     // Sin razonamiento: responde más rápido y cabe en el límite de 30 s de Netlify.
     expect(body.reasoning).toEqual({ enabled: false });
     expect(init!.body as string).not.toContain(KEY);
-    // Con un solo modelo no se manda la lista: sirve igual con servidores que no son OpenRouter.
-    expect(body.models).toBeUndefined();
-  });
-
-  test('con modelos de respaldo, OpenRouter recibe la lista completa en orden', async () => {
-    const d = deps({ env: { ...env, AI_MODEL: 'google/gemma:free,nvidia/nemotron:free' } });
-    await handleChat(post(valid), d);
-    const body = JSON.parse(d.fetchImpl.mock.calls[0][1]!.body as string);
-    expect(body.model).toBe('google/gemma:free');
-    expect(body.models).toEqual(['google/gemma:free', 'nvidia/nemotron:free']);
   });
 
   test('éxito → NDJSON con content y done', async () => {

@@ -6,12 +6,12 @@ describe('readConfig', () => {
     expect(readConfig({})).toBeNull();
   });
 
-  test('usa OpenRouter y Nemotron por defecto', () => {
+  test('usa OpenRouter y Gemma por defecto, con modelos de respaldo', () => {
     expect(readConfig({ AI_API_KEY: 'k' })).toEqual({
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: 'k',
-      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-      fallbacks: [],
+      model: 'google/gemma-4-26b-a4b-it:free',
+      fallbacks: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'openrouter/free'],
     });
   });
 
@@ -24,22 +24,10 @@ describe('readConfig', () => {
     });
   });
 
-  test('AI_MODEL con comas: el primero es el principal y el resto, respaldos en orden', () => {
-    expect(readConfig({ AI_API_KEY: 'k', AI_MODEL: 'google/gemma:free, google/gemma-31b:free ,nvidia/nemotron:free' })).toMatchObject({
-      model: 'google/gemma:free',
-      fallbacks: ['google/gemma-31b:free', 'nvidia/nemotron:free'],
-    });
-  });
-
-  test('ignora huecos y repetidos en la lista', () => {
-    expect(readConfig({ AI_API_KEY: 'k', AI_MODEL: ' ,a:free,, a:free ,b:free,' })).toMatchObject({ model: 'a:free', fallbacks: ['b:free'] });
-  });
-
-  test('una lista vacía usa el modelo por defecto', () => {
-    expect(readConfig({ AI_API_KEY: 'k', AI_MODEL: ' , ' })).toMatchObject({
-      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-      fallbacks: [],
-    });
+  test('los respaldos se configuran, no repiten el principal y son máximo 2', () => {
+    const env = { AI_API_KEY: 'k', AI_MODEL: 'a:free', AI_FALLBACK_MODELS: ' a:free, b:free ,c:free,d:free' };
+    expect(readConfig(env)?.fallbacks).toEqual(['b:free', 'c:free']);
+    expect(readConfig({ AI_API_KEY: 'k', AI_FALLBACK_MODELS: 'none' })?.fallbacks).toEqual([]);
   });
 });
 
