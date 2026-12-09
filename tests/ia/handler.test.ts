@@ -115,7 +115,7 @@ describe('handleChat: llamada al proveedor', () => {
     const headers = init!.headers as Record<string, string>;
     expect(headers.Authorization).toBe(`Bearer ${KEY}`);
     const body = JSON.parse(init!.body as string);
-    expect(body.model).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
+    expect(body.model).toBe('google/gemma-4-26b-a4b-it:free');
     expect(body.messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT });
     expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'hola' });
     expect(body.stream).toBe(true);

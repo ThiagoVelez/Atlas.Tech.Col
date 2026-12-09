@@ -5,7 +5,8 @@
 export type AIConfig = { baseUrl: string; apiKey: string; model: string };
 
 export const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
-export const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+// Gemma 4 26B A4B (Google, abierto): rápido (≈3,8 B parámetros activos), bueno en español y se puede alojar en un servidor propio.
+export const DEFAULT_MODEL = 'google/gemma-4-26b-a4b-it:free';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 

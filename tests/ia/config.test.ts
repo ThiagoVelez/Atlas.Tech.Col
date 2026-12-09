@@ -10,7 +10,7 @@ describe('readConfig', () => {
     expect(readConfig({ AI_API_KEY: 'k' })).toEqual({
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: 'k',
-      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+      model: 'google/gemma-4-26b-a4b-it:free',
     });
   });
 
