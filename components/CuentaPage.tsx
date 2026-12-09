@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, LogOut, UserRound } from 'lucide-react';
+import { Eye, EyeOff, History, Loader2, LogOut, Lock, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import Picture from './Picture';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
 import { signOutAndClear } from '../utils/auth';
@@ -27,6 +28,29 @@ const friendlyError = (message: string) => {
   return 'No pudimos completar la solicitud. Intenta de nuevo en un momento.';
 };
 
+/** Fuerza orientativa de 0 a 4 para la barra del registro. La regla que decide es passwordProblem. */
+const passwordStrength = (password: string, email: string) => {
+  if (!password) return 0;
+  if (passwordProblem(password, email)) return 1;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length;
+  return 2 + Number(password.length >= 16) + Number(kinds >= 3);
+};
+const STRENGTH = [
+  { label: '', bar: 'bg-slate-200' },
+  { label: 'Débil', bar: 'bg-rose-500' },
+  { label: 'Aceptable', bar: 'bg-amber-500' },
+  { label: 'Buena', bar: 'bg-emerald-500' },
+  { label: 'Excelente', bar: 'bg-emerald-600' },
+];
+
+/** Lo que dice la mascota en cada pantalla. */
+const GREETING: Record<Mode, string> = {
+  login: '¡HOLA DE NUEVO!',
+  register: '¡BIENVENIDO!',
+  forgot: 'TE AYUDO',
+  recovery: 'CLAVE NUEVA',
+};
+
 /** Cuenta de usuario: registro, inicio y cierre de sesión, y recuperar contraseña (Supabase Auth). */
 export const CuentaPage: React.FC = () => {
   const { user, loading } = useAuth();
@@ -41,6 +65,7 @@ export const CuentaPage: React.FC = () => {
   const lock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   // El enlace del correo de "recuperar contraseña" trae a esta página con una sesión temporal.
   useEffect(() => {
@@ -66,6 +91,7 @@ export const CuentaPage: React.FC = () => {
     setError(null);
     setNotice(null);
     setPassword('');
+    setShowPassword(false);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -137,23 +163,62 @@ export const CuentaPage: React.FC = () => {
   };
   const needsEmail = mode !== 'recovery';
   const needsPassword = mode !== 'forgot';
+  const showStrength = mode === 'register' || mode === 'recovery';
+  const strength = showStrength ? passwordStrength(password, mode === 'recovery' ? (user?.email ?? '') : email) : 0;
   const link = 'font-semibold text-brand-emeraldDark underline underline-offset-2 hover:text-emerald-800';
+  const signedIn = Boolean(user) && mode !== 'recovery';
 
   return (
     <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans overflow-x-clip">
       <Navbar />
-      <main className="flex-grow">
-        <div className="max-w-md mx-auto px-4 sm:px-6 py-14 space-y-6">
-          <div className="space-y-2 text-center">
-            <p className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide font-display">
-              <UserRound size={14} aria-hidden="true" />
-              TU CUENTA
-            </p>
-            <h1 className="text-3xl font-extrabold font-display text-slate-900 tracking-tight">
-              {user && mode !== 'recovery' ? 'Tu sesión' : titles[mode]}
-            </h1>
-            <p className="text-sm text-slate-600">Con una cuenta, Esmeralda guarda tus conversaciones para que las retomes.</p>
-          </div>
+      <main className="flex-grow bg-gradient-to-b from-emerald-50/60 via-white to-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div className="grid overflow-hidden rounded-3xl border border-brand-border bg-white shadow-xl shadow-emerald-900/5 md:grid-cols-[1fr_1.1fr]">
+            {/* Panel de la mascota: arriba en celular, a la izquierda en PC. */}
+            <aside className="relative flex flex-col items-center justify-center gap-5 overflow-hidden border-b border-brand-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 px-6 py-8 text-center text-slate-900 md:border-b-0 md:border-r md:py-12">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_1px_1px,rgba(16,185,129,0.35)_1px,transparent_0)] [background-size:22px_22px]"
+              />
+              <div className="relative w-32 sm:w-40 md:w-56">
+                <Picture src="/mascota-atlas.webp" sizes="(min-width: 768px) 224px, 160px" alt="" className="w-full h-auto mix-blend-multiply mascot-bob" />
+                <span aria-hidden="true" className="pixel-chip absolute -top-2 -right-6 z-10 bg-white px-2 py-1 font-pixel text-xs text-brand-emeraldDark">
+                  {signedIn ? '¡A CHATEAR!' : GREETING[mode]}
+                </span>
+              </div>
+              <div className="relative space-y-2">
+                <p className="font-display text-xl font-extrabold tracking-tight md:text-2xl">Tu cuenta Atlas Tech Col</p>
+                <ul className="mx-auto hidden max-w-xs space-y-2 text-left text-sm text-slate-600 md:block">
+                  <li className="flex items-start gap-2">
+                    <Sparkles size={16} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
+                    Chatea con Esmeralda, nuestra IA.
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <History size={16} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
+                    Tus conversaciones quedan guardadas para retomarlas.
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <ShieldCheck size={16} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
+                    Solo tú puedes ver tu historial.
+                  </li>
+                </ul>
+              </div>
+            </aside>
+
+            {/* Formulario */}
+            <section className="space-y-6 px-5 py-8 sm:px-8 md:px-10 md:py-12">
+              <div className="space-y-2">
+                <p className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide font-display">
+                  <UserRound size={14} aria-hidden="true" />
+                  TU CUENTA
+                </p>
+                <h1 className="text-3xl font-extrabold font-display text-slate-900 tracking-tight">{signedIn ? 'Tu sesión' : titles[mode]}</h1>
+                <p className="text-sm text-slate-600">
+                  {mode === 'register'
+                    ? 'Crea tu cuenta gratis para hablar con Esmeralda.'
+                    : 'Con una cuenta, Esmeralda guarda tus conversaciones para que las retomes.'}
+                </p>
+              </div>
 
           {!supabase ? (
             <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -164,7 +229,7 @@ export const CuentaPage: React.FC = () => {
               <Loader2 className="animate-spin text-brand-emerald" aria-hidden="true" />
             </p>
           ) : user && mode !== 'recovery' ? (
-            <div className="space-y-4 rounded-2xl border border-brand-border p-6 text-center">
+            <div className="space-y-4 rounded-2xl border border-brand-border bg-slate-50/60 p-6 text-center">
               <p className="text-sm">
                 Sesión iniciada como <strong className="break-all text-slate-900">{user.email}</strong>
               </p>
@@ -181,7 +246,7 @@ export const CuentaPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <form onSubmit={submit} className="space-y-4 rounded-2xl border border-brand-border p-6">
+            <form onSubmit={submit} className="space-y-4">
               <h2 className="sr-only">{titles[mode]}</h2>
               {mode === 'forgot' && <p className="text-sm">Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.</p>}
               {needsEmail && (
@@ -206,17 +271,38 @@ export const CuentaPage: React.FC = () => {
                   <label htmlFor="cuenta-clave" className="mb-1 block text-sm font-semibold text-slate-900">
                     {mode === 'recovery' ? 'Contraseña nueva' : 'Contraseña'}
                   </label>
-                  <input
-                    id="cuenta-clave"
-                    type="password"
-                    required
-                    minLength={mode === 'login' ? undefined : MIN_PASSWORD}
-                    maxLength={MAX_PASSWORD}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={inputClass}
-                  />
+                  <div className="relative">
+                    <input
+                      id="cuenta-clave"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={mode === 'login' ? undefined : MIN_PASSWORD}
+                      maxLength={MAX_PASSWORD}
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className={`${inputClass} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-pressed={showPassword}
+                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-800"
+                    >
+                      {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                    </button>
+                  </div>
+                  {showStrength && password && (
+                    <div className="mt-2 flex items-center gap-2" aria-live="polite">
+                      <div className="flex flex-1 gap-1" aria-hidden="true">
+                        {[1, 2, 3, 4].map((i) => (
+                          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= strength ? STRENGTH[strength].bar : 'bg-slate-200'}`} />
+                        ))}
+                      </div>
+                      <span className="w-20 text-right text-xs font-semibold text-slate-600">{STRENGTH[strength].label}</span>
+                    </div>
+                  )}
                   {mode !== 'login' && (
                     <p className="mt-1 text-xs text-slate-500">
                       Mínimo {MIN_PASSWORD} caracteres. Mejor una frase larga; evita contraseñas comunes o que incluyan tu correo.
@@ -239,7 +325,7 @@ export const CuentaPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-dark px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-emeraldDark px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition-colors hover:bg-emerald-700 disabled:opacity-60"
               >
                 {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
                 {titles[mode]}
@@ -271,8 +357,17 @@ export const CuentaPage: React.FC = () => {
                   .
                 </p>
               )}
+              <p className="flex items-start gap-2 border-t border-brand-border pt-4 text-xs text-slate-500">
+                <Lock size={14} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
+                <span>
+                  Conexión cifrada (HTTPS). El inicio de sesión usa PKCE con SHA-256 y tu contraseña se guarda solo como hash bcrypt:
+                  nadie, ni nosotros, puede leerla.
+                </span>
+              </p>
             </form>
           )}
+            </section>
+          </div>
         </div>
       </main>
       <Footer />
