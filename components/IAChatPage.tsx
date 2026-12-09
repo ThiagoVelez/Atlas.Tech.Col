@@ -18,7 +18,7 @@ const EsmeraldaIcon: React.FC<{ size: number; glowing?: boolean; className?: str
     {glowing && (
       <span
         aria-hidden="true"
-        className="absolute -inset-1 rounded-full bg-[#2ee59d]/35 blur-md animate-pulse motion-reduce:animate-none"
+        className="absolute -inset-1 rounded-full bg-brand-emerald/25 blur-md animate-pulse motion-reduce:animate-none"
       />
     )}
     <picture className="relative">
@@ -149,7 +149,7 @@ const IAChatPage: React.FC = () => {
   const composer = (
     <div className="w-full">
       <form
-        className="rounded-[28px] border border-[#1f2b26] bg-[#111a16] px-3 pt-2 pb-2 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)] transition-colors focus-within:border-[#2ee59d]/60 focus-within:ring-2 focus-within:ring-[#2ee59d]/25"
+        className="rounded-[28px] border border-brand-border bg-brand-surfaceSubtle px-3 pt-2 pb-2 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] transition-colors focus-within:border-brand-emeraldDark/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-emerald/20"
         onSubmit={(e) => {
           e.preventDefault();
           send(draft);
@@ -167,7 +167,7 @@ const IAChatPage: React.FC = () => {
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Pregúntale a Esmeralda"
-          className="block w-full resize-none border-0 bg-transparent px-3 py-3 text-[16px] leading-relaxed text-[#e6f2ec] placeholder:text-[#8aa197] focus:outline-none focus:ring-0"
+          className="block w-full resize-none border-0 bg-transparent px-3 py-3 text-[16px] leading-relaxed text-brand-heading placeholder:text-brand-muted focus:outline-none focus:ring-0"
         />
         <div className="flex items-center justify-end">
           {busy ? (
@@ -175,7 +175,7 @@ const IAChatPage: React.FC = () => {
               type="button"
               onClick={stop}
               aria-label="Detener respuesta"
-              className="w-10 h-10 rounded-full bg-[#e6f2ec] text-[#050d0a] flex items-center justify-center hover:bg-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2ee59d]"
+              className="w-10 h-10 rounded-full bg-brand-heading text-white flex items-center justify-center hover:bg-brand-dark transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-emeraldDark"
             >
               <Square size={14} fill="currentColor" aria-hidden="true" />
             </button>
@@ -184,43 +184,43 @@ const IAChatPage: React.FC = () => {
               type="submit"
               disabled={!draft.trim()}
               aria-label="Enviar mensaje"
-              className="w-10 h-10 rounded-full bg-[#2ee59d] text-[#04261a] flex items-center justify-center hover:bg-[#5cf0b6] disabled:bg-[#1c2622] disabled:text-[#5b6f66] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2ee59d]"
+              className="w-10 h-10 rounded-full bg-brand-emeraldDark text-white flex items-center justify-center hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-emeraldDark"
             >
               <ArrowUp size={20} aria-hidden="true" />
             </button>
           )}
         </div>
       </form>
-      <p className="mt-3 text-center text-xs text-[#8aa197]">
+      <p className="mt-3 text-center text-xs text-brand-muted">
         Esmeralda está en prueba y usa modelos gratuitos de terceros. No escribas datos personales.
       </p>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#050d0a] text-[#e6f2ec] flex flex-col font-sans overflow-x-clip">
+    <div className="min-h-screen bg-white text-brand-heading flex flex-col font-sans overflow-x-clip">
       <Navbar />
 
       <main className="relative flex-grow flex flex-col">
-        {/* El brillo de la gema: un resplandor esmeralda detrás del contenido, como el de Gemini pero verde. */}
+        {/* El brillo de la gema: un resplandor esmeralda detrás del contenido, como el de Gemini pero verde y sobre blanco. */}
         <div
           aria-hidden="true"
           className={`pointer-events-none fixed inset-0 transition-opacity duration-700 ${empty ? 'opacity-100' : 'opacity-40'}`}
-          style={{ background: 'radial-gradient(60% 50% at 50% 45%, rgba(46,229,157,0.16), rgba(5,13,10,0) 70%)' }}
+          style={{ background: 'radial-gradient(60% 50% at 50% 45%, rgba(0,210,106,0.12), rgba(255,255,255,0) 70%)' }}
         />
 
         {!empty && (
-          <div className="z-10 sticky bg-[#050d0a] border-b border-[#1f2b26]" style={{ top: navHeight }}>
+          <div className="z-10 sticky bg-white border-b border-brand-border" style={{ top: navHeight }}>
             <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <EsmeraldaIcon size={28} />
-                <span className="font-display font-bold text-[#e6f2ec]">Esmeralda</span>
-                <span className="text-xs text-[#8aa197]">Versión de prueba</span>
+                <span className="font-display font-bold text-brand-heading">Esmeralda</span>
+                <span className="hidden sm:inline text-xs text-brand-muted">Versión de prueba</span>
               </div>
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-[#e6f2ec] hover:bg-[#111a16] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2ee59d]"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-brand-heading hover:bg-brand-surfaceSubtle transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
               >
                 <SquarePen size={16} aria-hidden="true" />
                 Nueva conversación
@@ -233,8 +233,8 @@ const IAChatPage: React.FC = () => {
           <section className="relative z-10 flex-grow flex flex-col items-center justify-center px-4 sm:px-6 py-12">
             <div className="w-full max-w-3xl flex flex-col items-center text-center">
               <EsmeraldaIcon size={96} />
-              <p className="mt-5 text-base sm:text-lg text-[#8aa197]">Hola, soy Esmeralda, la IA de AtlasTechCol.</p>
-              <h1 className="mt-2 font-display text-4xl sm:text-5xl font-medium tracking-tight text-[#e6f2ec]">
+              <p className="mt-5 text-base sm:text-lg text-brand-muted">Hola, soy Esmeralda, la IA de AtlasTechCol.</p>
+              <h1 className="mt-2 font-display text-4xl sm:text-5xl font-medium tracking-tight text-brand-heading">
                 ¿Por dónde empezamos?
               </h1>
               <div className="mt-10 w-full">{composer}</div>
@@ -244,7 +244,7 @@ const IAChatPage: React.FC = () => {
                     key={s}
                     type="button"
                     onClick={() => send(s)}
-                    className="rounded-full border border-[#1f2b26] bg-[#0c1511] px-4 py-2 text-sm text-[#cfe3d9] hover:border-[#2ee59d]/50 hover:bg-[#111a16] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2ee59d]"
+                    className="rounded-full border border-brand-border bg-white px-4 py-2 text-sm text-brand-body hover:border-brand-emeraldDark/40 hover:bg-brand-emeraldLight hover:text-brand-heading transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
                   >
                     {s}
                   </button>
@@ -258,14 +258,14 @@ const IAChatPage: React.FC = () => {
               {messages.map((m, i) =>
                 m.role === 'user' ? (
                   <div key={i} className="flex justify-end">
-                    <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-lg bg-[#1a2621] px-5 py-3 text-[#e6f2ec]">
+                    <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-lg bg-brand-emeraldLight px-5 py-3 text-brand-heading">
                       {m.content}
                     </p>
                   </div>
                 ) : (
                   <div key={i} className="flex gap-4">
                     <EsmeraldaIcon size={32} glowing={phase !== 'idle' && i === messages.length - 1} className="mt-0.5" />
-                    <div className="min-w-0 flex-1 break-words leading-relaxed text-[#d7e8df] space-y-4 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-white [&_h3]:pt-1 [&_hr]:border-[#1f2b26] [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li]:mt-1.5 [&_li::marker]:text-[#2ee59d] [&_strong]:text-white [&_code]:rounded-md [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_code]:text-[#a7f3d0] [&_a]:text-[#5cf0b6] [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-white">
+                    <div className="min-w-0 flex-1 break-words leading-relaxed text-brand-body space-y-4 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-brand-heading [&_h3]:pt-1 [&_hr]:border-brand-border [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li]:mt-1.5 [&_li::marker]:text-brand-emeraldDark [&_strong]:text-brand-heading [&_code]:rounded-md [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_code]:text-emerald-800 [&_a]:text-brand-emeraldDark [&_a]:font-semibold [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-emerald-800">
                       {renderText(m.content)}
                     </div>
                   </div>
@@ -275,17 +275,17 @@ const IAChatPage: React.FC = () => {
               {phase === 'thinking' && (
                 <div className="flex items-center gap-4">
                   <EsmeraldaIcon size={32} glowing />
-                  <span className="text-sm text-[#8aa197]">Pensando…</span>
+                  <span className="text-sm text-brand-muted">Pensando…</span>
                 </div>
               )}
 
               {error && !busy && (
-                <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+                <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
                   <span className="flex-1 min-w-[12rem]">{error}</span>
                   <button
                     type="button"
                     onClick={retry}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/40 px-3 py-1.5 font-semibold text-rose-50 hover:bg-rose-500/20 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-300"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-3 py-1.5 font-semibold text-rose-700 hover:bg-rose-100 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-400"
                   >
                     <RotateCcw size={14} aria-hidden="true" />
                     Reintentar
@@ -295,7 +295,7 @@ const IAChatPage: React.FC = () => {
               <div ref={endRef} />
             </div>
 
-            <div className="sticky bottom-0 pb-4 pt-6 bg-gradient-to-t from-[#050d0a] via-[#050d0a] to-transparent">{composer}</div>
+            <div className="sticky bottom-0 pb-4 pt-6 bg-gradient-to-t from-white via-white to-transparent">{composer}</div>
           </section>
         )}
       </main>
