@@ -4,6 +4,8 @@ import { MoleculeSandbox3D } from './MoleculeSandbox3D';
 import { useMoleculeStore, BondType, ModelType } from '../store/moleculeStore';
 import { PeriodicTableSelector } from './PeriodicTableSelector';
 import { MoleculeLibraryPanel } from './MoleculeLibraryPanel';
+import { EsmeraldaAnswer, EsmeraldaIcon } from './EsmeraldaPanel';
+import { useAIStream } from '../utils/ia/useAIStream';
 import { recognizeMolecule, getReadableFormula } from '../utils/moleculeRecognizer';
 import { ELEMENTS_BY_SYMBOL } from '../utils/elementDatabase';
 
@@ -76,80 +78,27 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
   const moleculeInfo = useMemo(() => recognizeMolecule(atoms), [atoms]);
   const formula = useMemo(() => getReadableFormula(atoms), [atoms]);
 
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiInsight, setAiInsight] = useState<string | null>(null);
-  const [cardAiLoading, setCardAiLoading] = useState(false);
-  const [cardAiInfo, setCardAiInfo] = useState<{queHace: string, dondeSeEncuentra: string, datoCurioso: string} | null>(null);
-
-  useEffect(() => { setCardAiInfo(null); }, [moleculeInfo?.name]);
-
-  const fetchCardAiInfo = (name: string, fml: string) => {
-    setCardAiLoading(true);
-    const MOLECULE_INSIGHTS: Record<string, { queHace: string; dondeSeEncuentra: string; datoCurioso: string }> = {
-      'Agua': {
-        queHace: 'Solvente universal polar esencial para todos los procesos biológicos y reacciones celulares.',
-        dondeSeEncuentra: 'Océanos, atmósfera, células vivas e hidrosfera terrestre.',
-        datoCurioso: 'Es una de las pocas sustancias cuya forma sólida (hielo) es menos densa que su forma líquida.'
-      },
-      'Dióxido de Carbono': {
-        queHace: 'Gas inorgánico lineal fijado por plantas en la fotosíntesis y subproducto de la respiración celular.',
-        dondeSeEncuentra: 'Atmósfera terrestre, bebidas carbonatadas y emisiones industriales.',
-        datoCurioso: 'Pasa directamente de estado sólido (hielo seco) a gaseoso a -78.5 °C sin pasar por líquido.'
-      },
-      'Metano': {
-        queHace: 'Hidrocarburo alcano simple utilizado como principal componente del gas natural combustible.',
-        dondeSeEncuentra: 'Yacimientos de gas, tracto digestivo de rumiantes y humedales.',
-        datoCurioso: 'Es un gas de efecto invernadero 28 veces más potente que el CO2 en un horizonte de 100 años.'
-      },
-      'Etanol': {
-        queHace: 'Alcohol primario utilizado como desinfectante antiséptico, solvente industrial y biocombustible.',
-        dondeSeEncuentra: 'Fermentación de azúcares, bebidas alcohólicas y mezclas de combustible.',
-        datoCurioso: 'Cruza fácilmente la barrera hematoencefálica y es metabolizado por la enzima alcohol deshidrogenasa.'
-      },
-      'Oxígeno': {
-        queHace: 'Molécula diatómica comburente indispensable para la respiración celular aeróbica.',
-        dondeSeEncuentra: '21% del volumen de la atmósfera terrestre.',
-        datoCurioso: 'El oxígeno líquido tiene un tono azul pálido y presenta notable paramagnetismo.'
-      }
-    };
-
-    const known = MOLECULE_INSIGHTS[name];
-    if (known) {
-      setCardAiInfo(known);
-    } else {
-      setCardAiInfo({
-        queHace: `Estructura molecular con fórmula química ${fml}. Participa en reacciones estequiométricas según su configuración electrónica.`,
-        dondeSeEncuentra: 'Compuestos químicos de laboratorio o procesos biológicos.',
-        datoCurioso: `Su masa molar y distribución tridimensional de enlaces determinan sus propiedades químicas.`
-      });
-    }
-    setCardAiLoading(false);
-  };
-
-  const handleAIAnalysis = () => {
+  // Esmeralda (IA): ficha técnica de la molécula reconocida y análisis de cualquier estructura.
+  // Solo viajan datos químicos (fórmula, átomos y enlaces), nunca texto libre ni datos personales.
+  const atomCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const a of atoms) counts[a.type] = (counts[a.type] ?? 0) + 1;
+    return counts;
+  }, [atoms]);
+  const bondCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const b of bonds) counts[b.type] = (counts[b.type] ?? 0) + 1;
+    return counts;
+  }, [bonds]);
+  const structureKey = `${formula}|${Object.entries(bondCounts).sort().map(([t, n]) => `${t}${n}`).join(',')}`;
+  const ficha = useAIStream('/api/quimica-ia', moleculeInfo ? `ficha:${moleculeInfo.name}` : null);
+  const analisis = useAIStream('/api/quimica-ia', atoms.length ? `analisis:${structureKey}` : null);
+  const pedirFicha = () =>
+    moleculeInfo && ficha.run({ mode: 'ficha', name: moleculeInfo.name, formula, atoms: atomCounts, bonds: bondCounts });
+  const pedirAnalisis = () => {
     if (!formula || atoms.length === 0) return;
-    setAiLoading(true);
-    setAiInsight(null);
     setSidebarSection('analysis');
-
-    const totalWeight = atoms.reduce((acc, a) => acc + (ELEMENTS_BY_SYMBOL[a.type]?.mass || 0), 0).toFixed(2);
-
-    const insight = moleculeInfo
-      ? `**Molécula identificada:** ${moleculeInfo.name} (${formula})\n\n` +
-        `• **Masa Molar:** ~${totalWeight} g/mol\n` +
-        `• **Enlaces configurados:** ${bonds.length} enlace(s) activos.\n` +
-        `• **Aplicación:** Empleada en procesos químicos industriales y docencia científica.\n` +
-        `• **Seguridad:** Manejar con indumentaria reglamentaria y campana extractora si aplica.`
-      : `**Estructura Personalizada:** (${formula})\n\n` +
-        `• **Masa Molar estimada:** ~${totalWeight} g/mol\n` +
-        `• **Número de átomos:** ${atoms.length} en el espacio 3D.\n` +
-        `• **Enlaces formados:** ${bonds.length} enlace(s).\n` +
-        `• **Estado:** Geometría molecular calculada exitosamente.`;
-
-    setTimeout(() => {
-      setAiInsight(insight);
-      setAiLoading(false);
-    }, 200);
+    analisis.run({ mode: 'analisis', name: moleculeInfo?.name ?? '', formula, atoms: atomCounts, bonds: bondCounts });
   };
 
   useEffect(() => {
@@ -169,7 +118,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
   const activeElementData = ELEMENTS_BY_SYMBOL[activeElement];
 
   // ── Shared analysis panel content ──────────────────────────────────────────
-  const AnalysisContent = ({ compact = false }: { compact?: boolean }) => (
+  const renderAnalysis = (compact = false) => (
     <div className={compact ? 'space-y-2' : 'space-y-3'}>
       {!compact && <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Análisis en Tiempo Real</p>}
       {atoms.length === 0 ? (
@@ -258,21 +207,21 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
 
           <div className={compact ? '' : 'mt-4 border-t border-slate-200 pt-4'}>
             <button
-              onClick={handleAIAnalysis}
-              disabled={aiLoading || atoms.length === 0}
+              onClick={pedirAnalisis}
+              disabled={analisis.busy || atoms.length === 0}
               className={`w-full flex items-center justify-center gap-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${compact ? 'py-2 text-sm' : 'py-3 shadow-[0_0_15px_rgba(16,185,129,0.2)]'}`}
               style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff' }}
             >
-              {aiLoading ? <Loader2 size={compact ? 16 : 18} className="animate-spin" /> : <Sparkles size={compact ? 16 : 18} />}
-              {aiLoading ? 'Analizando...' : 'Análisis Estructural'}
+              {analisis.busy ? <Loader2 size={compact ? 16 : 18} className="animate-spin" /> : <Sparkles size={compact ? 16 : 18} />}
+              {analisis.busy ? 'Esmeralda está analizando...' : 'Analizar con Esmeralda (IA)'}
             </button>
-            {aiInsight && (
-              <div className={`bg-emerald-50 rounded-xl border border-emerald-200 text-slate-600 leading-relaxed ${compact ? 'mt-2 p-3 text-xs' : 'mt-3 p-4 text-sm shadow-lg'}`}>
+            {(analisis.text || analisis.busy || analisis.error) && (
+              <div className={`bg-emerald-50 rounded-xl border border-emerald-200 ${compact ? 'mt-2 p-3' : 'mt-3 p-4 shadow-lg'}`}>
                 <div className="flex items-center gap-1.5 mb-1.5">
-                  <Sparkles size={compact ? 12 : 14} className="text-emerald-700" />
-                  <span className="font-bold text-emerald-700 text-[10px] uppercase tracking-wider">Reporte Químico</span>
+                  <EsmeraldaIcon size={compact ? 16 : 18} glowing={analisis.busy} />
+                  <span className="font-bold text-emerald-700 text-[10px] uppercase tracking-wider">Análisis de Esmeralda</span>
                 </div>
-                <p className="whitespace-pre-line">{aiInsight}</p>
+                <EsmeraldaAnswer {...analisis} compact={compact} loadingLabel="Esmeralda está revisando tu estructura..." onRetry={pedirAnalisis} />
               </div>
             )}
           </div>
@@ -389,7 +338,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
               </div>
             )}
 
-            {sidebarSection === 'analysis' && <AnalysisContent />}
+            {sidebarSection === 'analysis' && renderAnalysis()}
           </div>
 
           <div className="p-4 border-t border-slate-200">
@@ -440,37 +389,18 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                       </div>
                       <p className="text-slate-600 text-xs leading-relaxed">{info.description}</p>
                       <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200 flex flex-col gap-2">
-                        <div className="flex justify-between items-center">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
-                            <Sparkles size={12} /> Ficha Técnica
+                        <div className="flex justify-between items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                            <EsmeraldaIcon size={16} glowing={ficha.busy} /> Ficha técnica · IA
                           </span>
-                          {!cardAiInfo && !cardAiLoading && (
-                            <button onClick={() => fetchCardAiInfo(info.name, info.formula)}
-                              className="text-[10px] bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-1 rounded transition-colors">
-                              Cargar
+                          {!ficha.text && !ficha.busy && (
+                            <button onClick={pedirFicha}
+                              className="text-[10px] bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-1 rounded transition-colors font-semibold">
+                              Pedir a Esmeralda
                             </button>
                           )}
                         </div>
-                        {cardAiLoading ? (
-                          <div className="flex items-center gap-2 text-slate-500 text-xs py-2">
-                            <Loader2 size={14} className="animate-spin" /> Consultando ficha técnica...
-                          </div>
-                        ) : cardAiInfo ? (
-                          <div className="flex flex-col gap-2 text-xs">
-                            <div>
-                              <span className="text-slate-500 font-bold">¿Qué hace?</span>
-                              <p className="text-slate-900 mt-0.5 leading-relaxed">{cardAiInfo.queHace}</p>
-                            </div>
-                            <div className="border-t border-slate-100 pt-2">
-                              <span className="text-slate-500 font-bold">¿Dónde se encuentra?</span>
-                              <p className="text-slate-900 mt-0.5 leading-relaxed">{cardAiInfo.dondeSeEncuentra}</p>
-                            </div>
-                            <div className="border-t border-slate-100 pt-2">
-                              <span className="text-slate-500 font-bold">Dato curioso</span>
-                              <p className="text-emerald-700 mt-0.5 leading-relaxed italic">{cardAiInfo.datoCurioso}</p>
-                            </div>
-                          </div>
-                        ) : null}
+                        <EsmeraldaAnswer {...ficha} loadingLabel="Esmeralda está preparando la ficha..." onRetry={pedirFicha} />
                       </div>
                     </div>
                   ) : (
@@ -603,43 +533,24 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                         </div>
                       </div>
                       <p className="text-slate-600 text-xs leading-relaxed">{moleculeInfo.description}</p>
-                      {/* AI card info for mobile */}
+                      {/* Ficha técnica de Esmeralda (celular) */}
                       <div className="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
-                        <div className="flex justify-between items-center mb-1.5">
+                        <div className="flex justify-between items-center gap-2 mb-1.5">
                           <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
-                            <Sparkles size={10} /> Ficha Técnica
+                            <EsmeraldaIcon size={14} glowing={ficha.busy} /> Ficha técnica · IA
                           </span>
-                          {!cardAiInfo && !cardAiLoading && (
+                          {!ficha.text && !ficha.busy && (
                             <button
-                              onClick={() => fetchCardAiInfo(moleculeInfo.name, moleculeInfo.formula)}
-                              className="text-[9px] bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-0.5 rounded transition-colors"
-                            >Cargar</button>
+                              onClick={pedirFicha}
+                              className="text-[9px] bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-0.5 rounded transition-colors font-semibold"
+                            >Pedir a Esmeralda</button>
                           )}
                         </div>
-                        {cardAiLoading ? (
-                          <div className="flex items-center gap-2 text-slate-500 text-xs py-1">
-                            <Loader2 size={12} className="animate-spin" /> Consultando ficha técnica...
-                          </div>
-                        ) : cardAiInfo ? (
-                          <div className="flex flex-col gap-1.5 text-xs">
-                            <div>
-                              <span className="text-slate-500 font-bold">¿Qué hace?</span>
-                              <p className="text-slate-900 mt-0.5 leading-relaxed">{cardAiInfo.queHace}</p>
-                            </div>
-                            <div className="border-t border-slate-100 pt-1.5">
-                              <span className="text-slate-500 font-bold">¿Dónde se encuentra?</span>
-                              <p className="text-slate-900 mt-0.5 leading-relaxed">{cardAiInfo.dondeSeEncuentra}</p>
-                            </div>
-                            <div className="border-t border-slate-100 pt-1.5">
-                              <span className="text-slate-500 font-bold">Dato curioso</span>
-                              <p className="text-emerald-700 mt-0.5 leading-relaxed italic">{cardAiInfo.datoCurioso}</p>
-                            </div>
-                          </div>
-                        ) : null}
+                        <EsmeraldaAnswer {...ficha} compact loadingLabel="Esmeralda está preparando la ficha..." onRetry={pedirFicha} />
                       </div>
                     </div>
                   )}
-                  <AnalysisContent compact={true} />
+                  {renderAnalysis(true)}
                 </div>
               )}
             </div>

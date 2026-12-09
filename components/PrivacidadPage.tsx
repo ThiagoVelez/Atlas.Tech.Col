@@ -69,7 +69,8 @@ export const PrivacidadPage: React.FC = () => (
             responderte; no guardamos las conversaciones y se borran al recargar la página. En el Filtro ATS, la IA es opcional: solo si
             la autorizas enviamos el texto de tu hoja de vida <strong>sin tu nombre, correo, teléfono, enlaces, documento ni otros datos
             personales</strong>, junto con las opciones que elegiste, para generar sugerencias de mejora. Antes de enviarlo puedes ver
-            exactamente qué se envía. No escribas en la IA contraseñas ni datos sensibles.
+            exactamente qué se envía. En Química 3D, si pides la ficha técnica o el análisis, solo se envían los datos de la
+            molécula (fórmula, átomos y enlaces). No escribas en la IA contraseñas ni datos sensibles.
           </p>
           <p>El sitio no usa cookies de publicidad ni de seguimiento.</p>
         </Section>
