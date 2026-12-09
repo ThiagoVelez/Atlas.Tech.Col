@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { MessageSquare, PanelLeftClose, Settings, SquarePen, X } from 'lucide-react';
+import { LogIn, LogOut, MessageSquare, PanelLeftClose, Settings, SquarePen, Trash2, X } from 'lucide-react';
 import { EsmeraldaIcon } from './EsmeraldaPanel';
 
 /** Una conversación de la lista. Hoy solo existe la actual; cuando se guarde el historial, llegarán más. */
@@ -17,6 +17,12 @@ type Props = {
   onNewChat: () => void;
   conversations: ConversationSummary[];
   activeId: string | null;
+  /** Abrir una conversación guardada (solo con sesión). */
+  onSelect?: (id: string) => void;
+  /** Borrar una conversación guardada (solo con sesión). */
+  onDelete?: (id: string) => void;
+  /** Cuentas: null = no están activadas en el sitio; email null = visitante sin sesión. */
+  account?: { email: string | null; onSignOut: () => void } | null;
   /** Celular: a dónde vuelve el foco al cerrar el menú (el botón que lo abrió). */
   returnFocusTo?: React.RefObject<HTMLElement | null>;
 };
@@ -37,6 +43,9 @@ const EsmeraldaSidebar: React.FC<Props> = ({
   onNewChat,
   conversations,
   activeId,
+  onSelect,
+  onDelete,
+  account,
   returnFocusTo,
 }) => {
   const settingsRef = useRef<HTMLDialogElement>(null);
@@ -144,27 +153,89 @@ const EsmeraldaSidebar: React.FC<Props> = ({
           <h2 className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-brand-muted">Historial</h2>
           {conversations.length > 0 && (
             <ul className="space-y-0.5">
-              {conversations.map((c) => (
-                <li key={c.id}>
-                  <span
-                    aria-current={c.id === activeId ? 'true' : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${
-                      c.id === activeId ? 'bg-brand-emeraldLight font-semibold text-brand-heading' : 'text-brand-body'
-                    }`}
-                  >
+              {conversations.map((c) => {
+                const current = c.id === activeId;
+                const rowClass = `flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 text-sm ${
+                  current ? 'bg-brand-emeraldLight font-semibold text-brand-heading' : 'text-brand-body'
+                }`;
+                const label = (
+                  <>
                     <MessageSquare size={16} aria-hidden="true" className="shrink-0 text-brand-emeraldDark" />
                     <span className="truncate">{c.title}</span>
-                  </span>
-                </li>
-              ))}
+                  </>
+                );
+                return (
+                  <li key={c.id} className="group flex items-center gap-0.5">
+                    {onSelect ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelect(c.id);
+                          onCloseMobile();
+                        }}
+                        aria-current={current ? 'true' : undefined}
+                        className={`${rowClass} text-left hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark`}
+                      >
+                        {label}
+                      </button>
+                    ) : (
+                      <span aria-current={current ? 'true' : undefined} className={rowClass}>
+                        {label}
+                      </span>
+                    )}
+                    {onDelete && (
+                      <button
+                        type="button"
+                        onClick={() => onDelete(c.id)}
+                        aria-label={`Borrar la conversación: ${c.title}`}
+                        className="shrink-0 rounded-full p-2 text-brand-muted hover:bg-white hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
           <p className="px-3 pt-2 text-xs leading-relaxed text-brand-muted">
-            Por ahora las conversaciones no se guardan: se borran al recargar la página.
+            {account?.email
+              ? 'Tus conversaciones se guardan en tu cuenta.'
+              : account
+                ? 'Sin cuenta las conversaciones se borran al recargar. Inicia sesión para guardarlas.'
+                : 'Por ahora las conversaciones no se guardan: se borran al recargar la página.'}
           </p>
         </nav>
       )}
       {!expanded && <div className="flex-1" />}
+
+      {account && (
+        account.email ? (
+          <div className="space-y-0.5">
+            {expanded && <p className="truncate px-3 text-xs text-brand-muted" title={account.email}>{account.email}</p>}
+            <button
+              type="button"
+              onClick={account.onSignOut}
+              title={expanded ? undefined : 'Cerrar sesión'}
+              aria-label={expanded ? undefined : 'Cerrar sesión'}
+              className={`${itemBase} ${expanded ? '' : 'justify-center px-0'}`}
+            >
+              <LogOut size={18} aria-hidden="true" className="shrink-0" />
+              {expanded && 'Cerrar sesión'}
+            </button>
+          </div>
+        ) : (
+          <a
+            href="/cuenta"
+            title={expanded ? undefined : 'Iniciar sesión'}
+            aria-label={expanded ? undefined : 'Iniciar sesión'}
+            className={`${itemBase} ${expanded ? '' : 'justify-center px-0'}`}
+          >
+            <LogIn size={18} aria-hidden="true" className="shrink-0" />
+            {expanded && 'Iniciar sesión'}
+          </a>
+        )
+      )}
 
       <button
         type="button"
@@ -245,8 +316,10 @@ const EsmeraldaSidebar: React.FC<Props> = ({
             <div className="rounded-2xl bg-brand-surfaceSubtle p-4">
               <dt className="font-semibold text-brand-heading">Privacidad</dt>
               <dd className="mt-1">
-                Este sitio no guarda tus conversaciones: viven en esta pestaña y se borran al recargar. Para
-                responder, tus mensajes se envían a un modelo de IA de un tercero, por eso no escribas datos
+                {account?.email
+                  ? 'Como tienes sesión iniciada, tus conversaciones se guardan en tu cuenta y solo tú puedes verlas; puedes borrarlas desde el historial. '
+                  : 'Sin sesión, este sitio no guarda tus conversaciones: viven en esta pestaña y se borran al recargar. '}
+                Para responder, tus mensajes se envían a un modelo de IA de un tercero, por eso no escribas datos
                 personales. Si activas la búsqueda en internet, tu pregunta también se envía al buscador (Tavily o
                 Wikipedia).
               </dd>

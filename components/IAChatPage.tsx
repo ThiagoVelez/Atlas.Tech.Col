@@ -5,6 +5,17 @@ import EsmeraldaSidebar from './EsmeraldaSidebar';
 import EsmeraldaSources from './EsmeraldaSources';
 import { streamChat, type ChatMessage } from '../utils/ia/chatClient';
 import { renderText } from '../utils/ia/renderText';
+import { supabase } from '../utils/supabase';
+import { useAuth } from '../utils/useAuth';
+import {
+  deleteConversation,
+  listConversations,
+  loadConversation,
+  newConversationId,
+  saveConversation,
+  titleFrom,
+  type ConversationSummary,
+} from '../utils/ia/conversations';
 
 const SUGGESTIONS = [
   '¿Qué servicios ofrece Atlas Tech Col?',
@@ -41,7 +52,10 @@ const EsmeraldaIcon: React.FC<{ size: number; glowing?: boolean; className?: str
   </span>
 );
 
-/** Chat con Esmeralda, la IA de AtlasTechCol. La conversación vive solo en memoria: se borra al recargar. */
+/**
+ * Chat con Esmeralda, la IA de AtlasTechCol. Sin sesión, la conversación vive solo en memoria y se borra al
+ * recargar; con sesión (Supabase) se guarda en la cuenta y el menú lateral muestra el historial.
+ */
 const IAChatPage: React.FC = () => {
   const [messages, setMessages] = useState<UIMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -57,7 +71,12 @@ const IAChatPage: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // Identifica la conversación actual en el historial; cambia con cada conversación nueva.
-  const [conversationId, setConversationId] = useState(() => String(Date.now()));
+  const [conversationId, setConversationId] = useState(newConversationId);
+  // Historial guardado (solo con sesión). Sin sesión, la lista se arma con la conversación actual.
+  const { user } = useAuth();
+  const [saved, setSaved] = useState<ConversationSummary[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const userId = user?.id ?? null;
   // Botón +: modo de búsqueda en internet (dura toda la conversación hasta quitarlo).
   const [searchMode, setSearchMode] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
@@ -65,6 +84,31 @@ const IAChatPage: React.FC = () => {
   const searchItemRef = useRef<HTMLButtonElement>(null);
   const plusButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Al iniciar o cerrar sesión se carga o se limpia el historial de esa cuenta.
+  useEffect(() => {
+    setSaved([]);
+    if (!supabase || !userId) return;
+    let active = true;
+    listConversations(supabase)
+      .then((list) => active && setSaved(list))
+      .catch(() => active && setNotice('No pudimos cargar tu historial.'));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  /** Guarda la conversación en la cuenta; si falla, la conversación sigue en pantalla y se avisa. */
+  const persist = async (id: string, conversation: UIMessage[]) => {
+    if (!supabase || !userId || !conversation.length) return;
+    try {
+      await saveConversation(supabase, id, conversation);
+      const title = titleFrom(conversation);
+      setSaved((list) => [{ id, title }, ...list.filter((c) => c.id !== id)]);
+    } catch {
+      setNotice('No pudimos guardar esta conversación en tu cuenta.');
+    }
+  };
 
   const busy = phase !== 'idle';
   const empty = messages.length === 0;
@@ -125,6 +169,8 @@ const IAChatPage: React.FC = () => {
 
   const run = async (conversation: UIMessage[]) => {
     setError(null);
+    setNotice(null);
+    const id = conversationId;
     setPhase(searchMode ? 'searching' : 'thinking');
     followRef.current = true;
     const controller = new AbortController();
@@ -154,6 +200,8 @@ const IAChatPage: React.FC = () => {
     abortRef.current = null;
     setPhase('idle');
     inputRef.current?.focus();
+    // Con sesión, se guarda la pregunta y la respuesta (aunque la respuesta haya quedado incompleta).
+    if (userId) void persist(id, answer ? [...conversation, { role: 'assistant', content: answer, ...(sources ? { sources } : {}) }] : conversation);
   };
 
   const send = (text: string) => {
@@ -185,15 +233,49 @@ const IAChatPage: React.FC = () => {
     setDraft('');
     setSearchMode(false);
     setPlusOpen(false);
-    setConversationId(String(Date.now()));
+    setNotice(null);
+    setConversationId(newConversationId());
     inputRef.current?.focus();
+  };
+
+  const openSaved = async (id: string) => {
+    if (!supabase || busy || id === conversationId) return;
+    abortRef.current?.abort();
+    try {
+      const loaded = await loadConversation(supabase, id);
+      setMessages(loaded);
+      setConversationId(id);
+      setError(null);
+      setNotice(null);
+      setDraft('');
+      setSearchMode(false);
+      followRef.current = true;
+    } catch {
+      setNotice('No pudimos abrir esa conversación.');
+    }
+  };
+
+  const removeSaved = async (id: string) => {
+    if (!supabase || busy) return;
+    try {
+      await deleteConversation(supabase, id);
+      setSaved((list) => list.filter((c) => c.id !== id));
+      if (id === conversationId) reset();
+    } catch {
+      setNotice('No pudimos borrar esa conversación.');
+    }
+  };
+
+  const signOut = async () => {
+    await supabase?.auth.signOut();
+    reset();
   };
 
   // El título de la conversación es el comienzo de la primera pregunta.
   const firstQuestion = messages.find((m) => m.role === 'user')?.content.trim();
-  const conversations = firstQuestion
-    ? [{ id: conversationId, title: firstQuestion.length > 60 ? `${firstQuestion.slice(0, 60)}…` : firstQuestion }]
-    : [];
+  const current: ConversationSummary[] = firstQuestion ? [{ id: conversationId, title: titleFrom(messages) }] : [];
+  // Con sesión: lo guardado, más la conversación actual si aún no se guardó.
+  const conversations = userId ? [...current.filter((c) => !saved.some((s) => s.id === c.id)), ...saved] : current;
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -330,7 +412,10 @@ const IAChatPage: React.FC = () => {
           top={navHeight}
           onNewChat={reset}
           conversations={conversations}
-          activeId={conversations.length ? conversationId : null}
+          activeId={conversations.some((c) => c.id === conversationId) ? conversationId : null}
+          onSelect={userId ? openSaved : undefined}
+          onDelete={userId ? removeSaved : undefined}
+          account={supabase ? { email: user?.email ?? null, onSignOut: signOut } : null}
         />
 
         <div className="relative flex min-w-0 flex-grow flex-col">
@@ -416,6 +501,12 @@ const IAChatPage: React.FC = () => {
                   <EsmeraldaIcon size={32} glowing />
                   <span className="text-sm text-brand-muted">{phase === 'searching' ? 'Buscando en internet…' : 'Pensando…'}</span>
                 </div>
+              )}
+
+              {notice && (
+                <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                  {notice}
+                </p>
               )}
 
               {error && !busy && (

@@ -13,6 +13,14 @@ import { findSecrets } from './scripts/secret-patterns.mjs';
  * 1. Ninguna variable VITE_* (las únicas que llegan al navegador) puede contener una key.
  * 2. Al terminar, revisa cada archivo de dist/ buscando keys y el valor exacto de AI_API_KEY y SEARCH_API_KEY.
  */
+/** Valores exactos de las variables secretas que no deben aparecer en el navegador. */
+const SECRET_ENV = (env: Record<string, string>) => [
+  env.AI_API_KEY,
+  env.SEARCH_API_KEY,
+  env.RESEND_API_KEY,
+  env.SUPABASE_SECRET_KEY,
+];
+
 const secretGuard = (env: Record<string, string>): Plugin => {
   let outDir = 'dist';
   return {
@@ -21,7 +29,7 @@ const secretGuard = (env: Record<string, string>): Plugin => {
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
       for (const [name, value] of Object.entries(env)) {
-        if (name.startsWith('VITE_') && findSecrets(value, [env.AI_API_KEY, env.SEARCH_API_KEY]).length) {
+        if (name.startsWith('VITE_') && findSecrets(value, SECRET_ENV(env)).length) {
           throw new Error(`[secretos] La variable ${name} contiene una key y llegaría al navegador. Quítala.`);
         }
       }
@@ -33,7 +41,7 @@ const secretGuard = (env: Record<string, string>): Plugin => {
           const full = path.join(dir, entry.name);
           if (entry.isDirectory()) walk(full);
           else if (!/\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|pdf|zip|glb)$/i.test(entry.name)) {
-            for (const kind of findSecrets(readFileSync(full, 'utf8'), [env.AI_API_KEY, env.SEARCH_API_KEY])) {
+            for (const kind of findSecrets(readFileSync(full, 'utf8'), SECRET_ENV(env))) {
               hits.push(`${path.relative(outDir, full)} → ${kind}`);
             }
           }
@@ -142,6 +150,55 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
   },
 });
 
+/**
+ * En `npm run dev`, monta la función de Netlify del formulario de contacto (/api/contact) dentro del
+ * servidor de Vite, antes del proxy /api. Las claves (Resend, Supabase) salen de .env.local.
+ */
+const contactDevFunction = (env: Record<string, string>): Plugin => ({
+  name: 'atlas-contact-dev-function',
+  apply: 'serve',
+  configureServer(server) {
+    let allow: ((k: string, n: number) => boolean) | undefined;
+    let allowGlobal: ((k: string, n: number) => boolean) | undefined;
+    server.middlewares.use('/api/contact', async (req, res) => {
+      try {
+        const { handleContact } = await server.ssrLoadModule('/netlify/lib/contact/handler.ts');
+        if (!allow || !allowGlobal) {
+          const { createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
+          allow = createRateLimiter(3, 10 * 60_000);
+          allowGlobal = createRateLimiter(30, 10 * 60_000);
+        }
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) chunks.push(chunk as Buffer);
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(req.headers)) {
+          if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+        }
+        headers.set('x-forwarded-for', req.socket.remoteAddress ?? 'local');
+        const method = req.method ?? 'GET';
+        const request = new Request('http://localhost/api/contact', {
+          method,
+          headers,
+          body: method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks),
+        });
+        const response: Response = await handleContact(request, {
+          env: { ...env, AI_ALLOW_LOCALHOST: '1' },
+          fetchImpl: fetch,
+          allow,
+          allowGlobal,
+          now: Date.now,
+        });
+        res.statusCode = response.status;
+        response.headers.forEach((value, name) => res.setHeader(name, value));
+        res.end(Buffer.from(await response.arrayBuffer()));
+      } catch {
+        if (!res.headersSent) res.statusCode = 500;
+        res.end();
+      }
+    });
+  },
+});
+
 /** Correo para reportes de seguridad y política publicada (SECURITY.md del repositorio). */
 const SECURITY_CONTACT = 'atlastechcol@gmail.com';
 const SECURITY_POLICY_URL = 'https://github.com/ThiagoVelez/Atlas.Tech.Col/blob/main/SECURITY.md';
@@ -225,7 +282,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://cloudflareinsights.com https://raw.githack.com https://raw.githubusercontent.com https://api.github.com",
+  "connect-src 'self' https://qrstzvppoudgqetjahpt.supabase.co https://cloudflareinsights.com https://raw.githack.com https://raw.githubusercontent.com https://api.github.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "media-src 'self'",
@@ -233,7 +290,7 @@ const CSP = [
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  // El formulario de contacto solo se envía al propio sitio (Netlify Forms).
+  // Los formularios solo se envían al propio sitio.
   "form-action 'self'",
   "frame-ancestors 'none'",
   // Cualquier recurso pedido por http:// se pide por https://.
@@ -368,6 +425,7 @@ export default defineConfig(async ({ mode }) => {
       plugins: [
         react(),
         iaDevFunction(env),
+        contactDevFunction(env),
         secretGuard(env),
         siteUrl(env.SITE_URL || ''),
         seoFiles(env.SITE_URL || ''),
