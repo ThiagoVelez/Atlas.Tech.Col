@@ -18,7 +18,9 @@ import {
   Percent,
   ImageDown,
   ClipboardList,
-  FileText
+  FileText,
+  FileSearch,
+  BadgeCheck
 } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -38,6 +40,7 @@ const PriceCalculatorTool = lazy(() => import('./tools/PriceCalculatorTool'));
 const ImageCompressorTool = lazy(() => import('./tools/ImageCompressorTool'));
 const ProjectQuoteTool = lazy(() => import('./tools/ProjectQuoteTool'));
 const QuotePdfTool = lazy(() => import('./tools/QuotePdfTool'));
+const ATSFilterTool = lazy(() => import('./tools/ATSFilterTool'));
 
 // La lista de herramientas vive en content/estadisticas.ts: de ahí sale también el contador del inicio.
 
@@ -52,7 +55,9 @@ const PAGE_PATH = '/aplicacion-web';
 interface ServiceItem {
   id: string;
   title: string;
-  category: 'ingenieria' | 'agro' | 'admin' | 'ciencia' | 'lite';
+  category: 'productos' | 'ingenieria' | 'agro' | 'admin' | 'ciencia' | 'lite';
+  /** true: producto completo listo para usar; false/undefined: demo. */
+  product?: boolean;
   categoryLabel: string;
   badge?: string;
   description: string;
@@ -63,6 +68,19 @@ interface ServiceItem {
 }
 
 const SERVICES_DATA: ServiceItem[] = [
+  {
+    id: 'filtro-ats',
+    title: 'Filtro ATS para hojas de vida',
+    category: 'productos',
+    categoryLabel: 'Productos completos',
+    product: true,
+    badge: 'Empleo',
+    description: 'Sube tu hoja de vida y descubre si pasaría los filtros ATS que usan las empresas. Recibe un puntaje de 0 a 100 explicado, gráficas de tus puntos débiles y consejos concretos para mejorarla.',
+    features: ['PDF, Word o texto', 'Puntaje honesto por categoría', 'Gráfica de barras y de radar', 'Tu CV no sale de tu dispositivo'],
+    icon: FileSearch,
+    color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
+    action: 'ats'
+  },
   {
     id: 'quimica-3d',
     title: 'Química 3D - Simulador Molecular',
@@ -245,6 +263,7 @@ export const AplicacionWebPage: React.FC = () => {
 
   const categories = [
     { id: 'todos', label: 'Todas las apps' },
+    { id: 'productos', label: 'Productos completos' },
     { id: 'ingenieria', label: 'Ingeniería & Datos' },
     { id: 'agro', label: 'Agropecuaria' },
     { id: 'admin', label: 'Gestión & Negocios' },
@@ -268,17 +287,23 @@ export const AplicacionWebPage: React.FC = () => {
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">
               aplicaciones en línea
             </span>{' '}
-            <span className="inline-block align-middle -translate-y-1 sm:-translate-y-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-sm sm:text-lg font-bold tracking-wide">
-              Demos
-            </span>
           </h1>
           <p className="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
-            Once aplicaciones que funcionan directamente en tu navegador, sin instalar nada: herramientas para tu negocio, analítica de datos, gestión agropecuaria, ingeniería y modelación molecular 3D.
+            {SERVICES_DATA.length} aplicaciones que funcionan directamente en tu navegador, sin instalar nada: herramientas para tu negocio, analítica de datos, gestión agropecuaria, ingeniería y modelación molecular 3D.
           </p>
-          <p className="max-w-2xl mx-auto text-sm text-amber-800 bg-amber-50/70 border border-amber-200 rounded-xl px-4 py-2.5">
-            Son <strong>versiones demo</strong> para que conozcas lo que hacemos. Si quieres una versión completa adaptada a tu empresa, mira nuestros{' '}
-            <a href="/servicios" className="font-bold underline underline-offset-2 hover:text-amber-900">servicios</a>.
-          </p>
+          <div className="max-w-2xl mx-auto grid sm:grid-cols-2 gap-2.5 text-left text-sm">
+            <p className="flex items-start gap-2.5 rounded-xl border-2 border-brand-emerald bg-white px-4 py-3 text-neutral-700">
+              <span className="shrink-0 px-2 py-0.5 rounded-md bg-neutral-900 text-white text-[11px] font-bold uppercase tracking-wider">Producto</span>
+              <span>Completo y listo para usar de verdad, gratis.</span>
+            </p>
+            <p className="flex items-start gap-2.5 rounded-xl border border-brand-border bg-white px-4 py-3 text-neutral-700">
+              <span className="shrink-0 px-2 py-0.5 rounded-md bg-neutral-100 border border-neutral-200 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">Demo</span>
+              <span>
+                Versión de muestra. ¿La quieres completa para tu empresa? Mira nuestros{' '}
+                <a href="/servicios" className="font-bold text-emerald-700 underline underline-offset-2">servicios</a>.
+              </span>
+            </p>
+          </div>
 
           {/* Barra de Búsqueda Interactiva */}
           <div className="max-w-xl mx-auto relative pt-4">
@@ -343,6 +368,7 @@ export const AplicacionWebPage: React.FC = () => {
           {activeTool === 'webp' && <ImageCompressorTool onClose={handleCloseTool} />}
           {activeTool === 'cotizador' && <ProjectQuoteTool onClose={handleCloseTool} />}
           {activeTool === 'cotizacion' && <QuotePdfTool onClose={handleCloseTool} />}
+          {activeTool === 'ats' && <ATSFilterTool onClose={handleCloseTool} />}
               </Suspense>
             </ErrorBoundary>
           </AppWindow>
@@ -383,16 +409,28 @@ export const AplicacionWebPage: React.FC = () => {
               return (
                 <div
                   key={service.id}
-                  className={`bg-white rounded-3xl border ${activeTool === service.action ? 'border-brand-emerald ring-2 ring-brand-emerald/25' : 'border-brand-border'} hover:border-brand-emerald p-6 sm:p-8 flex flex-col justify-between shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 relative overflow-hidden group`}
+                  className={`bg-white rounded-3xl ${service.product ? 'border-2 border-brand-emerald' : 'border'} ${activeTool === service.action ? 'border-brand-emerald ring-2 ring-brand-emerald/25' : service.product ? '' : 'border-brand-border'} hover:border-brand-emerald p-6 sm:p-8 flex flex-col justify-between shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 relative overflow-hidden group`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-4 mb-5">
                       <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-transform group-hover:scale-105 duration-300 shadow-sm ${service.color}`}>
                         <IconComp size={28} />
                       </div>
-                      <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-50 text-slate-700 border border-brand-border">
-                        {service.badge || service.categoryLabel}
-                      </span>
+                      <div className="flex flex-col items-end gap-1.5">
+                        {service.product ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-neutral-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                            <BadgeCheck size={13} className="text-brand-emerald" aria-hidden="true" />
+                            Producto · 100% funcional
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-md bg-neutral-100 border border-neutral-200 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">
+                            Demo
+                          </span>
+                        )}
+                        <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-50 text-slate-700 border border-brand-border">
+                          {service.badge || service.categoryLabel}
+                        </span>
+                      </div>
                     </div>
 
                     <h3 className="text-xl font-bold font-display text-slate-900 mb-2.5 group-hover:text-brand-emerald transition-colors">
@@ -422,7 +460,7 @@ export const AplicacionWebPage: React.FC = () => {
                     onClick={() => (activeTool === service.action ? document.querySelector<HTMLElement>('.app-window')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : handleOpenTool(service.action))}
                     className="w-full py-3.5 px-4 bg-brand-emerald text-white hover:bg-emerald-600 font-bold text-sm rounded-xl shadow-glow-emerald hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 group-hover:translate-y-[-1px]"
                   >
-                    <span>{activeTool === service.action ? 'Ir a la ventana' : 'Abrir app'}</span>
+                    <span>{activeTool === service.action ? 'Ir a la ventana' : service.product ? 'Usar app' : 'Abrir demo'}</span>
                     <AppWindowIcon size={16} />
                   </button>
                 </div>

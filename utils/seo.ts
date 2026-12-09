@@ -43,9 +43,9 @@ const PAGE_META: Record<string, PageMeta> = {
     description: 'Novedades, lanzamientos, eventos y mensajes de Atlas Tech Col.',
   },
   '/aplicacion-web': {
-    title: `Aplicación Web: apps demo en línea | ${SITE}`,
+    title: `Aplicación Web: Filtro ATS y apps en línea | ${SITE}`,
     description:
-      'Prueba gratis en tu navegador: cotizaciones en PDF, códigos QR, precios e IVA, compresor de imágenes, ETL de datos, AgroTech 360, Química 3D y más.',
+      'Gratis en tu navegador: Filtro ATS para hojas de vida con puntaje y consejos, cotizaciones en PDF, códigos QR, precios e IVA, compresor de imágenes, ETL de datos, AgroTech 360, Química 3D y más.',
   },
   '/negocio-en-linea': {
     title: `Tu negocio en Google y WhatsApp en 7 días | ${SITE}`,

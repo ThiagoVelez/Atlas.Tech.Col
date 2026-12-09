@@ -29,6 +29,7 @@ export const TOOL_ACTIONS = [
   'webp',
   'cotizador',
   'cotizacion',
+  'ats',
 ] as const;
 export type ToolAction = (typeof TOOL_ACTIONS)[number];
 

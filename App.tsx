@@ -184,7 +184,7 @@ const HomePage: React.FC = () => {
                     <ArrowUpRight size={18} className="text-slate-400 group-hover:text-brand-emerald group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
-                    Once apps demo para probar en el navegador: cotizaciones en PDF, códigos QR, precios e IVA, AgroTech 360, ETL de datos, Química 3D y más.
+                    El nuevo Filtro ATS para hojas de vida y apps demo para probar en el navegador: cotizaciones en PDF, códigos QR, precios e IVA, ETL de datos, Química 3D y más.
                   </p>
                 </div>
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
