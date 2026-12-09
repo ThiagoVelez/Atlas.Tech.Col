@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MapPin } from 'lucide-react';
 
 interface City {
   name: string;
@@ -227,7 +228,7 @@ const CitiesCarousel: React.FC = () => {
               >
                 <div className="flex items-start gap-4 mb-6">
                   <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0">
-                    <span className="text-3xl">📍</span>
+                    <MapPin size={30} className="text-emerald-700" aria-hidden="true" />
                   </div>
                   <div className="flex-1">
                     <h4 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">

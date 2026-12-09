@@ -1,15 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import {
-  X, Plus, RefreshCw, BookOpen, BarChart3,
-  Link, Undo2, Tag, ChevronDown, AtomIcon, Sparkles, Loader2
-} from 'lucide-react';
+import { Atom, AtomIcon, BarChart3, BookOpen, ChevronDown, Circle, CircleDot, FlaskConical, Link, Link2, Loader2, Plus, RefreshCw, Scale, Share2, Sparkles, Tag, Undo2, X } from 'lucide-react';
 import { MoleculeSandbox3D } from './MoleculeSandbox3D';
 import { useMoleculeStore, BondType, ModelType } from '../store/moleculeStore';
 import { PeriodicTableSelector } from './PeriodicTableSelector';
 import { MoleculeLibraryPanel } from './MoleculeLibraryPanel';
 import { recognizeMolecule, getReadableFormula } from '../utils/moleculeRecognizer';
 import { ELEMENTS_BY_SYMBOL } from '../utils/elementDatabase';
-import { FlaskConical } from 'lucide-react';
 
 interface Chemistry3DToolProps {
   isOpen: boolean;
@@ -26,10 +22,10 @@ const BOND_TYPES: { type: BondType; label: string; symbol: string; color: string
   { type: 'coordinate', label: 'Coordinado', symbol: '→', color: '#10b981', desc: 'Un átomo dona ambos electrones (dativo)' },
 ];
 
-const MODEL_TYPES: { type: ModelType; label: string; icon: string; desc: string }[] = [
-  { type: 'ballAndStick', label: 'Bolas y palos',    icon: '⚫─', desc: 'Modelo clásico educativo' },
-  { type: 'spaceFilling', label: 'Relleno espacial', icon: '⚫⚫', desc: 'Esferas de Van der Waals (CPK)' },
-  { type: 'wireframe',    label: 'Esqueleto',        icon: '○─○', desc: 'Solo estructura sin relleno' },
+const MODEL_TYPES: { type: ModelType; label: string; icon: React.ComponentType<{ size?: number; className?: string }>; desc: string }[] = [
+  { type: 'ballAndStick', label: 'Bolas y palos',    icon: CircleDot, desc: 'Modelo clásico educativo' },
+  { type: 'spaceFilling', label: 'Relleno espacial', icon: Circle, desc: 'Esferas de Van der Waals (CPK)' },
+  { type: 'wireframe',    label: 'Esqueleto',        icon: Share2, desc: 'Solo estructura sin relleno' },
 ];
 
 /** Texto oscuro sobre colores claros del elemento (H, He, S...) y blanco sobre los oscuros. */
@@ -191,7 +187,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
               </div>
               {moleculeInfo && (
                 <div className="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center gap-2 flex-1">
-                  <span className="text-2xl">{moleculeInfo.emoji}</span>
+                  <FlaskConical size={24} className="shrink-0 text-emerald-700" aria-hidden="true" />
                   <div>
                     <p className="text-slate-900 font-bold text-xs">{moleculeInfo.name}</p>
                     <p className="text-slate-500 text-[10px]">{moleculeInfo.formula}</p>
@@ -208,7 +204,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
               {moleculeInfo && (
                 <div className="rounded-xl p-3 border-2" style={{ borderColor: '#10b981', backgroundColor: '#10b98120' }}>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-2xl">{moleculeInfo.emoji}</span>
+                    <FlaskConical size={24} className="shrink-0 text-emerald-700" aria-hidden="true" />
                     <div>
                       <p className="text-slate-900 font-bold text-sm">{moleculeInfo.name}</p>
                       <p className="text-emerald-700 font-mono text-xs">{moleculeInfo.formula}</p>
@@ -223,13 +219,13 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
           {analysis && (
             <div className={`grid gap-1.5 ${compact ? 'grid-cols-4' : 'grid-cols-2'}`}>
               {[
-                { label: compact ? 'Átomos' : 'Átomos', value: analysis.atomCount, icon: '⚛️' },
-                { label: 'Enlaces', value: analysis.bondCount, icon: '🔗' },
-                { label: compact ? 'Masa' : 'Masa (g/mol)', value: analysis.mass, icon: '⚖️' },
-                { label: compact ? 'DoU' : 'Grado insaturación', value: analysis.DoU !== null ? (analysis.DoU % 1 === 0 ? analysis.DoU : '—') : '—', icon: '🔄' },
+                { label: compact ? 'Átomos' : 'Átomos', value: analysis.atomCount, icon: Atom },
+                { label: 'Enlaces', value: analysis.bondCount, icon: Link2 },
+                { label: compact ? 'Masa' : 'Masa (g/mol)', value: analysis.mass, icon: Scale },
+                { label: compact ? 'DoU' : 'Grado insaturación', value: analysis.DoU !== null ? (analysis.DoU % 1 === 0 ? analysis.DoU : '—') : '—', icon: RefreshCw },
               ].map(stat => (
                 <div key={stat.label} className={`bg-white rounded-xl border border-slate-200 ${compact ? 'p-2 text-center' : 'p-2.5'}`}>
-                  <div className={compact ? 'text-base' : 'text-lg'}>{stat.icon}</div>
+                  <stat.icon size={compact ? 16 : 18} className={`text-emerald-700 ${compact ? 'mx-auto' : ''}`} />
                   <div className={`text-slate-900 font-black ${compact ? 'text-sm' : 'text-lg'}`}>{stat.value}</div>
                   <div className={`text-slate-500 ${compact ? 'text-[9px]' : 'text-[10px]'}`}>{stat.label}</div>
                 </div>
@@ -364,7 +360,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                       <button key={mt.type} onClick={() => setModelType(mt.type)}
                         className={`flex items-center gap-3 p-2.5 rounded-xl border-2 transition-all
                           ${modelType === mt.type ? 'border-primary bg-emerald-50 text-slate-900' : 'border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}>
-                        <span className="text-lg w-8 text-center">{mt.icon}</span>
+                        <mt.icon size={18} className="w-8 shrink-0" />
                         <div className="text-left">
                           <p className="font-bold text-xs">{mt.label}</p>
                           <p className="text-slate-500 text-[10px]">{mt.desc}</p>
@@ -420,8 +416,8 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
             {/* Stats overlay */}
             <div className="absolute top-3 left-3 z-10 pointer-events-none">
               <div className="bg-white/90 backdrop-blur border border-slate-200 shadow-sm px-3 py-1.5 rounded-xl text-slate-600 font-mono text-xs flex gap-3">
-                <span>⚛ {atoms.length}</span>
-                <span>🔗 {bonds.length}</span>
+                <span className="inline-flex items-center gap-1"><Atom size={12} aria-hidden="true" /> {atoms.length}</span>
+                <span className="inline-flex items-center gap-1"><Link2 size={12} aria-hidden="true" /> {bonds.length}</span>
                 {formula && <span className="text-emerald-700 font-bold">{formula}</span>}
               </div>
             </div>
@@ -434,7 +430,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                   {info ? (
                     <div className="bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
                       <div className="flex items-start gap-3">
-                        <span className="text-3xl">{info.emoji}</span>
+                        <FlaskConical size={28} className="shrink-0 text-emerald-700" aria-hidden="true" />
                         <div>
                           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-white mb-1 inline-block"
                             style={{ backgroundColor: info.badgeColor }}>{info.category}</span>
@@ -562,7 +558,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                         <button key={mt.type} onClick={() => setModelType(mt.type)}
                           className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border-2 transition-all text-xs font-bold
                             ${modelType === mt.type ? 'border-primary bg-emerald-50 text-slate-900' : 'border-slate-200 text-slate-500 bg-white'}`}>
-                          <span>{mt.icon}</span>
+                          <mt.icon size={14} className="shrink-0" />
                           <span className="truncate">{mt.label}</span>
                         </button>
                       ))}
@@ -596,7 +592,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                   {atoms.length > 0 && moleculeInfo && (
                     <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-2xl">{moleculeInfo.emoji}</span>
+                        <FlaskConical size={24} className="shrink-0 text-emerald-700" aria-hidden="true" />
                         <div className="flex-1 min-w-0">
                           <span
                             className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-white inline-block mb-0.5"
@@ -711,7 +707,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
             </div>
             <button onClick={() => setShowHelp(false)}
               className="mt-8 w-full py-3 bg-emerald-600 text-white rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-md">
-              ¡Entendido, a construir! ⚗️
+              ¡Entendido, a construir!
             </button>
           </div>
         </div>

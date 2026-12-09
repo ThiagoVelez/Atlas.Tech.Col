@@ -71,3 +71,13 @@ describe('renderText: cursivas', () => {
     expect(html('5 * 3 = 15')).toBe('<p>5 * 3 = 15</p>');
   });
 });
+
+import { stripEmoji } from '../../utils/ia/renderText';
+
+describe('stripEmoji', () => {
+  test('quita emojis y deja el texto, símbolos y acentos', () => {
+    expect(stripEmoji('Listo 🚀 ya está ✅ — ¡éxito! 👍🏽')).toBe('Listo ya está — ¡éxito! ');
+    expect(stripEmoji('Atlas® y ™ y © → ✓')).toBe('Atlas® y ™ y © → ✓');
+    expect(stripEmoji('Banderas 🇨🇴 y 👨‍👩‍👧 familia')).toBe('Banderas y familia');
+  });
+});

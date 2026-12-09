@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import * as XLSX from 'xlsx';
-import { Plus, Trash2, Download, BarChart4, AlertTriangle, TrendingUp, DollarSign } from 'lucide-react';
+import { AlertTriangle, Banknote, BarChart4, CalendarDays, DollarSign, Download, PawPrint, Plus, Trash2, TrendingUp, Wheat } from 'lucide-react';
 
 /* ─────────── Constants ─────────── */
 const SECTORES = ['Bovino', 'Ovino', 'Equino', 'Avícola', 'Piscicultura'] as const;
@@ -207,7 +207,7 @@ const GanadoContent: React.FC = () => {
       {/* Header — sm:pr-12 para no solaparse con la X (solo visible en desktop) */}
       <div className="sm:pr-12">
         <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2 mb-3">
-          <span style={{ fontSize: 28 }}>🐄</span> Gestión Ganadera
+          <PawPrint size={28} aria-hidden="true" /> Gestión Ganadera
         </h2>
         <div className="flex gap-2 flex-wrap">
           <button
@@ -229,14 +229,14 @@ const GanadoContent: React.FC = () => {
       {showCalcs && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {[
-            { label: 'Total Animales', value: totalAnimales.toLocaleString('es-CO'), unit: 'cabezas', icon: '🐮', color: 'bg-amber-50 border-amber-200 text-amber-800' },
-            { label: 'Consumo Alimento', value: totalConsumo.toFixed(1), unit: 'kg/día', icon: '🌾', color: 'bg-green-50 border-green-200 text-green-800' },
-            { label: 'Costo Diario', value: `$${totalCostoDiario.toLocaleString('es-CO', { minimumFractionDigits: 2 })}`, unit: '/día', icon: '💵', color: 'bg-rose-50 border-rose-200 text-rose-800' },
-            { label: 'Costo Mensual', value: `$${totalCostoMensual.toLocaleString('es-CO', { minimumFractionDigits: 0 })}`, unit: 'estimado', icon: '📅', color: 'bg-purple-50 border-purple-200 text-purple-800' },
-            { label: 'Ganancia Semanal', value: totalBiomasaSemanal.toFixed(1), unit: 'kg biomasa', icon: '📈', color: 'bg-blue-50 border-blue-200 text-blue-800' },
+            { label: 'Total Animales', value: totalAnimales.toLocaleString('es-CO'), unit: 'cabezas', icon: PawPrint, color: 'bg-amber-50 border-amber-200 text-amber-800' },
+            { label: 'Consumo Alimento', value: totalConsumo.toFixed(1), unit: 'kg/día', icon: Wheat, color: 'bg-green-50 border-green-200 text-green-800' },
+            { label: 'Costo Diario', value: `$${totalCostoDiario.toLocaleString('es-CO', { minimumFractionDigits: 2 })}`, unit: '/día', icon: Banknote, color: 'bg-rose-50 border-rose-200 text-rose-800' },
+            { label: 'Costo Mensual', value: `$${totalCostoMensual.toLocaleString('es-CO', { minimumFractionDigits: 0 })}`, unit: 'estimado', icon: CalendarDays, color: 'bg-purple-50 border-purple-200 text-purple-800' },
+            { label: 'Ganancia Semanal', value: totalBiomasaSemanal.toFixed(1), unit: 'kg biomasa', icon: TrendingUp, color: 'bg-blue-50 border-blue-200 text-blue-800' },
           ].map(k => (
             <div key={k.label} className={`${k.color} border rounded-2xl p-3 text-center`}>
-              <div className="text-2xl mb-1">{k.icon}</div>
+              <k.icon size={24} className="mb-1" aria-hidden="true" />
               <div className="font-black text-lg leading-tight">{k.value}</div>
               <div className="text-xs font-medium opacity-70">{k.label}</div>
               <div className="text-xs opacity-50">{k.unit}</div>
@@ -255,7 +255,7 @@ const GanadoContent: React.FC = () => {
               : 'bg-white text-gray-600 border-gray-200 hover:border-emerald-400 hover:text-emerald-700'
           }`}
         >
-          🐄 Todos
+          Todos
         </button>
         {SECTORES.map(s => (
           <button
@@ -267,7 +267,7 @@ const GanadoContent: React.FC = () => {
                 : 'bg-white text-gray-600 border-gray-200 hover:border-emerald-400 hover:text-emerald-700'
             }`}
           >
-            {s === 'Bovino' ? '🐄' : s === 'Ovino' ? '🐑' : s === 'Equino' ? '🐎' : s === 'Avícola' ? '🐔' : '🐟'} {s}
+            {s}
           </button>
         ))}
       </div>
@@ -275,7 +275,7 @@ const GanadoContent: React.FC = () => {
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="bg-gradient-to-r from-emerald-700 to-teal-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-          <h3 className="text-white font-bold text-base">📋 Registro de Ganado</h3>
+          <h3 className="text-white font-bold text-base">Registro de Ganado</h3>
           <button
             onClick={addRow}
             className="flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0"
@@ -553,7 +553,7 @@ const GanadoContent: React.FC = () => {
         {SECTORES.map(sector => (
           <div key={sector} className="bg-white rounded-xl border border-gray-100 p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-xl">{sector === 'Bovino' ? '🐄' : sector === 'Ovino' ? '🐑' : sector === 'Equino' ? '🐎' : sector === 'Avícola' ? '🐔' : '🐟'}</span>
+              <PawPrint size={20} aria-hidden="true" />
               <h4 className="font-bold text-sm text-gray-700">{sector}</h4>
             </div>
             <div className="space-y-1 text-xs text-gray-500">

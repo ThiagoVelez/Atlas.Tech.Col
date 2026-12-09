@@ -493,12 +493,12 @@ export const PRESETS_BY_ID: Record<string, MoleculePreset> = {};
 MOLECULE_PRESETS.forEach(p => { PRESETS_BY_ID[p.id] = p; });
 
 // Categorías con metadatos
-export const PRESET_CATEGORIES: { id: PresetCategory; label: string; emoji: string; color: string }[] = [
-  { id: 'general',     label: 'Química General', emoji: '⚗️',  color: 'blue'   },
-  { id: 'organic',     label: 'Orgánica',        emoji: '🌿',  color: 'green'  },
-  { id: 'inorganic',   label: 'Inorgánica',      emoji: '🔩',  color: 'slate'  },
-  { id: 'biochemistry',label: 'Bioquímica',      emoji: '🧬',  color: 'purple' },
-  { id: 'advanced',    label: 'Avanzado',         emoji: '🎓',  color: 'amber'  },
+export const PRESET_CATEGORIES: { id: PresetCategory; label: string; color: string }[] = [
+  { id: 'general',     label: 'Química General', color: 'blue'   },
+  { id: 'organic',     label: 'Orgánica',        color: 'green'  },
+  { id: 'inorganic',   label: 'Inorgánica',      color: 'slate'  },
+  { id: 'biochemistry',label: 'Bioquímica',      color: 'purple' },
+  { id: 'advanced',    label: 'Avanzado',         color: 'amber'  },
 ];
 
 /** Convierte un preset a átomos/bonds con IDs reales para el store */

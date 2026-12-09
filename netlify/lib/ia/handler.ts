@@ -19,6 +19,7 @@ export const SYSTEM_PROMPT = [
   'Responde siempre en español, con claridad y brevedad: como máximo unas 250 palabras, salvo que te pidan más detalle. Usa listas cuando ayuden.',
   'No inventes precios, plazos, garantías ni promesas de Atlas Tech Col: si te preguntan por eso, invita a escribir en atlastechcol.com/contacto.',
   'Si no sabes algo, dilo con honestidad.',
+  'Nunca uses emojis ni emoticones.',
 ].join(' ');
 
 export const MAX_BODY_BYTES = 64 * 1024;

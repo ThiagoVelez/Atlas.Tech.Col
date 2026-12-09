@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calculator as IconCalculator, CircleHelp as IconCircleHelp, Download as IconDownload, Info as IconInfo, Lightbulb as IconLightbulb, Minus as IconMinus, Plus as IconPlus, Sigma as IconSigma, X as IconX } from 'lucide-react';
+import { BarChart3, Calculator as IconCalculator, CircleHelp as IconCircleHelp, Download, Download as IconDownload, Hash, Info as IconInfo, Lightbulb as IconLightbulb, Minus as IconMinus, Plus as IconPlus, Sigma as IconSigma, Target, X as IconX } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import html2canvas from 'html2canvas';
 
@@ -785,7 +785,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
               onClick={calculate}
               className="flex-1 px-4 sm:px-6 py-3 sm:py-4 bg-primary text-black font-black text-base sm:text-lg rounded-xl hover:bg-opacity-90 transition-all shadow-lg hover:shadow-xl"
             >
-              🖥️ Calcular Planificación
+              Calcular Planificación
             </button>
             {results.length > 0 && (
               <button
@@ -981,7 +981,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-start justify-center p-2 sm:p-6 pt-4 sm:pt-6 overflow-y-auto">
           <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-4xl w-full max-h-[95vh] sm:h-[75vh] flex flex-col my-auto">
             <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6 py-4 sm:py-5 flex justify-between items-center rounded-t-2xl sm:rounded-t-3xl">
-              <h3 className="text-xl sm:text-2xl font-black text-gray-900">📚 Instrucciones de Uso</h3>
+              <h3 className="text-xl sm:text-2xl font-black text-gray-900">Instrucciones de Uso</h3>
               <button
                 onClick={() => setShowInstructions(false)}
                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors flex-shrink-0"
@@ -1023,7 +1023,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
 
               {/* Field Descriptions */}
               <div className="bg-gray-50 p-5 rounded-2xl border border-gray-200">
-                <h4 className="text-lg font-black text-gray-900 mb-3">📝 Descripción de Campos</h4>
+                <h4 className="text-lg font-black text-gray-900 mb-3">Descripción de Campos</h4>
                 <div className="space-y-3 text-sm">
                   <div className="bg-white p-3 rounded-lg border border-gray-200">
                     <p className="font-bold text-gray-900">Tiempo de Llegada (Arrival Time)</p>
@@ -1042,7 +1042,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
 
               {/* Algorithm Explanations */}
               <div className="space-y-4">
-                <h4 className="text-lg font-black text-gray-900">🔄 Algoritmos de Planificación</h4>
+                <h4 className="text-lg font-black text-gray-900">Algoritmos de Planificación</h4>
 
                 {/* FCFS */}
                 <div className="bg-blue-50 p-5 rounded-2xl border border-blue-200">
@@ -1094,7 +1094,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                     <strong>Campos necesarios:</strong> Tiempo de Llegada, Tiempo de Ráfaga, <strong>Quantum</strong>
                   </p>
                   <p className="text-sm text-orange-700 font-bold">
-                    ⚠️ Recuerda configurar el valor del Quantum antes de calcular
+                    Recuerda configurar el valor del Quantum antes de calcular
                   </p>
                 </div>
 
@@ -1114,7 +1114,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                     <strong>Campos necesarios:</strong> Tiempo de Llegada, Tiempo de Ráfaga, <strong>Prioridad</strong>
                   </p>
                   <p className="text-sm text-purple-700 font-bold">
-                    💡 Ejemplo: Prioridad 1 {">"} Prioridad 2 {">"} Prioridad 3
+                    Ejemplo: Prioridad 1 {">"} Prioridad 2 {">"} Prioridad 3
                   </p>
                 </div>
               </div>
@@ -1127,19 +1127,19 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                 </h4>
                 <ul className="space-y-2 text-sm text-gray-700">
                   <li className="flex gap-2">
-                    <span>💾</span>
+                    <Download size={16} className="shrink-0 mt-0.5 text-emerald-700" aria-hidden="true" />
                     <span>Usa el botón <strong>"Exportar"</strong> para descargar los resultados en Excel junto con el diagrama de Gantt en imagen</span>
                   </li>
                   <li className="flex gap-2">
-                    <span>🔢</span>
+                    <Hash size={16} className="shrink-0 mt-0.5 text-emerald-700" aria-hidden="true" />
                     <span>Los tiempos se miden en milisegundos (ms) para mayor precisión</span>
                   </li>
                   <li className="flex gap-2">
-                    <span>📊</span>
+                    <BarChart3 size={16} className="shrink-0 mt-0.5 text-emerald-700" aria-hidden="true" />
                     <span>El diagrama de Gantt muestra visualmente el orden y tiempo de ejecución de cada proceso</span>
                   </li>
                   <li className="flex gap-2">
-                    <span>🎯</span>
+                    <Target size={16} className="shrink-0 mt-0.5 text-emerald-700" aria-hidden="true" />
                     <span>Los promedios te ayudan a comparar la eficiencia de diferentes algoritmos</span>
                   </li>
                 </ul>

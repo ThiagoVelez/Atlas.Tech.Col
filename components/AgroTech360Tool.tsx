@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  X, Activity, Droplets, Wheat, Target, Factory, Leaf,
-  BarChart4, Calculator, LayoutDashboard, Map, TestTube,
-  LineChart, Menu, TreePine, Sun, ThermometerSun, FileText,
-  CheckCircle, AlertTriangle, Download, Plus, Trash2, HelpCircle,
-  Sparkles, Loader2, Stethoscope
-} from 'lucide-react';
+import { Activity, AlertTriangle, BarChart4, Calculator, CheckCircle, Cog, Download, Droplets, Factory, FileText, HelpCircle, LayoutDashboard, Leaf, LineChart, Loader2, Map, Menu, Package, PawPrint, Plus, Sparkles, Stethoscope, Store, Sun, Target, TestTube, ThermometerSun, Trash2, TreePine, Truck, Wheat, X } from 'lucide-react';
 import GanadoContent from './GanadoContent';
 
 interface AgroTechProps {
@@ -510,8 +504,8 @@ const LivestockContent = () => {
     next[i].done = !next[i].done;
     setChecklist(next);
     const done = next.filter(c => c.done).length;
-    if (done === next.length) setAlerts(['✅ Protocolo de bioseguridad completado al 100%.']);
-    else if (next.length - done <= 2) setAlerts(['⚠️ Faltan pocas tareas para completar el protocolo.']);
+    if (done === next.length) setAlerts(['Protocolo de bioseguridad completado al 100%.']);
+    else if (next.length - done <= 2) setAlerts(['Faltan pocas tareas para completar el protocolo.']);
     else setAlerts([]);
   };
 
@@ -611,11 +605,11 @@ const LivestockContent = () => {
    TRAZABILIDAD DE LA CADENA — componente funcional
 ════════════════════════════════════════════════════════════════ */
 const ETAPAS_TRAZ = [
-  { label: 'Finca Productora', emoji: '🌾' },
-  { label: 'Acopio', emoji: '🏭' },
-  { label: 'Transformación', emoji: '⚙️' },
-  { label: 'Distribuidor', emoji: '🚚' },
-  { label: 'Consumidor', emoji: '🏪' },
+  { label: 'Finca Productora', icon: Wheat },
+  { label: 'Acopio', icon: Factory },
+  { label: 'Transformación', icon: Cog },
+  { label: 'Distribuidor', icon: Truck },
+  { label: 'Consumidor', icon: Store },
 ] as const;
 
 const ESTADOS_TRAZ = ['En tránsito', 'Procesando', 'Almacenado', 'Entregado', 'Devuelto'];
@@ -696,7 +690,7 @@ const TrazabilidadPanel: React.FC = () => {
     <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between sm:pr-10">
-        <h3 className="font-bold text-lg text-gray-800">🔗 Trazabilidad de la Cadena</h3>
+        <h3 className="font-bold text-lg text-gray-800">Trazabilidad de la Cadena</h3>
         <button onClick={() => setShowForm(v => !v)}
           className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors">
           <Plus size={14} /> Nuevo Lote
@@ -760,7 +754,7 @@ const TrazabilidadPanel: React.FC = () => {
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                 : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300 hover:text-indigo-700'
             }`}>
-            <span>{et.emoji}</span>
+            <et.icon size={14} aria-hidden="true" />
             <span className="hidden sm:inline">{et.label}</span>
             {counts[i] > 0 && (
               <span className={`px-1.5 rounded-full font-black ${
@@ -782,7 +776,7 @@ const TrazabilidadPanel: React.FC = () => {
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg'
                   : 'border-gray-200 text-gray-600 hover:border-indigo-300 bg-white'
               }`}>
-              {et.emoji} <span className="hidden sm:inline">{et.label}</span>
+              <et.icon size={14} aria-hidden="true" /> <span className="hidden sm:inline">{et.label}</span>
               {counts[i] > 0 && (
                 <span className={`ml-1 px-1.5 rounded-full font-black text-xs ${
                   activeEtapa === i ? 'bg-white/30 text-white' : 'bg-indigo-100 text-indigo-700'
@@ -799,7 +793,7 @@ const TrazabilidadPanel: React.FC = () => {
       {/* Lista de lotes */}
       {visible.length === 0 ? (
         <div className="text-center py-10 text-gray-400">
-          <div className="text-4xl mb-2">📦</div>
+          <Package size={40} className="mx-auto mb-2" aria-hidden="true" />
           <p className="text-sm font-medium">
             {lotes.length === 0
               ? 'No hay lotes registrados. Usa “Nuevo Lote” para comenzar.'
@@ -815,7 +809,7 @@ const TrazabilidadPanel: React.FC = () => {
               <div key={lote.id} className="border border-gray-200 rounded-xl overflow-hidden">
                 {/* Card body */}
                 <div className="flex items-start gap-3 p-4 bg-white">
-                  <div className="text-2xl shrink-0 mt-0.5">{et.emoji}</div>
+                  <et.icon size={24} className="shrink-0 mt-0.5 text-emerald-700" aria-hidden="true" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 flex-wrap">
                       <div>
@@ -828,8 +822,8 @@ const TrazabilidadPanel: React.FC = () => {
                     </div>
                     <div className="flex flex-wrap gap-3 mt-1 text-xs text-gray-500">
                       <span><span className="font-semibold text-gray-700">Etapa:</span> {et.label}</span>
-                      {lote.temperatura && <span>🌡️ <span className="font-semibold text-blue-700">{lote.temperatura} °C</span></span>}
-                      {lote.responsable && <span>👤 {lote.responsable}</span>}
+                      {lote.temperatura && <span><span className="font-semibold text-blue-700">{lote.temperatura} °C</span></span>}
+                      {lote.responsable && <span>{lote.responsable}</span>}
                       {lote.observacion && <span className="italic opacity-70">{lote.observacion}</span>}
                     </div>
                     {/* Editable inline */}
@@ -866,7 +860,7 @@ const TrazabilidadPanel: React.FC = () => {
                   </button>
                   <button onClick={() => setExpanded(isExp ? null : lote.id)}
                     className="px-3 py-1.5 text-xs font-semibold border border-gray-200 bg-white text-gray-500 rounded-lg hover:bg-gray-100 transition-colors">
-                    {isExp ? 'Ocultar' : '📜 Historial'} ({lote.historial.length})
+                    {isExp ? 'Ocultar' : 'Historial'} ({lote.historial.length})
                   </button>
                   <button onClick={() => removeLote(lote.id)}
                     className="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-auto">
@@ -884,7 +878,7 @@ const TrazabilidadPanel: React.FC = () => {
                         </div>
                         <div>
                           <span className="font-bold text-gray-700">
-                            {ETAPAS_TRAZ[h.etapaIdx]?.emoji} {ETAPAS_TRAZ[h.etapaIdx]?.label}
+                            {ETAPAS_TRAZ[h.etapaIdx]?.label}
                           </span>
                           <span className="text-gray-400 ml-2">{h.fecha}</span>
                           <p className="text-gray-500 mt-0.5">{h.nota}{h.responsable ? ` — ${h.responsable}` : ''}</p>
@@ -1050,7 +1044,7 @@ const SustainabilityContent = () => {
 
         {esgGenerated && (
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-3">
-            <p className="font-semibold text-blue-700 text-sm">📋 Reporte ESG generado:</p>
+            <p className="font-semibold text-blue-700 text-sm">Reporte ESG generado:</p>
             <div className="grid grid-cols-3 gap-3 text-xs text-center">
               {[
                 { label: 'Ambiental', score: '87/100', color: 'bg-green-100 text-green-800' },
@@ -1080,7 +1074,7 @@ const SustainabilityContent = () => {
 
         {foodAnalysis && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2 text-sm">
-            <p className="font-semibold text-amber-800">🌾 Análisis completado:</p>
+            <p className="font-semibold text-amber-800">Análisis completado:</p>
             {[
               { label: 'Disponibilidad', status: 'Adecuada', ok: true },
               { label: 'Acceso económico', status: 'Moderado — requiere atención', ok: false },
@@ -1154,7 +1148,7 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
           { color: 'bg-blue-500', gradient: 'from-blue-500 to-blue-600', icon: Calculator, title: 'Modelación Matemática', desc: 'Gompertz, Programación lineal y Capacidad hídrica.', tab: 'math', badge: 'Cálculos' },
           { color: 'bg-amber-500', gradient: 'from-amber-500 to-orange-500', icon: Target, title: 'Agricultura de Precisión', desc: 'VRA, Calculadora agronómica y Evapotranspiración.', tab: 'agriculture', badge: 'Precisión' },
           { color: 'bg-rose-500', gradient: 'from-rose-500 to-pink-600', icon: Activity, title: 'Producción Pecuaria', desc: 'Control avícola, Bioseguridad y Acuapónica.', tab: 'livestock', badge: 'Pecuario' },
-          { color: 'bg-green-600', gradient: 'from-green-500 to-emerald-600', icon: () => <span style={{fontSize:22}}>🐄</span>, title: 'Gestión Ganadera', desc: 'Registro de ganado por sector (Bovino, Ovino, Equino, Avícola, Piscicultura) con cálculos y exportación Excel.', tab: 'ganado', badge: '¡NUEVO!' },
+          { color: 'bg-green-600', gradient: 'from-green-500 to-emerald-600', icon: PawPrint, title: 'Gestión Ganadera', desc: 'Registro de ganado por sector (Bovino, Ovino, Equino, Avícola, Piscicultura) con cálculos y exportación Excel.', tab: 'ganado', badge: '¡NUEVO!' },
           { color: 'bg-indigo-500', gradient: 'from-indigo-500 to-indigo-600', icon: Factory, title: 'Agroindustria', desc: 'Tratamientos térmicos y Trazabilidad de cadena.', tab: 'industry', badge: 'Industria' },
           { color: 'bg-emerald-500', gradient: 'from-emerald-500 to-teal-600', icon: Leaf, title: 'Sostenibilidad', desc: 'Huella de Carbono, Reporte ESG y Seguridad alimentaria.', tab: 'sustainability', badge: 'ESG' },
         ].map((mod, idx) => (
@@ -1219,7 +1213,7 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
             <SidebarItem id="math" icon={Calculator} label="Mod. Matemática" />
             <SidebarItem id="agriculture" icon={Target} label="Agric. Precisión" />
             <SidebarItem id="livestock" icon={Activity} label="Prod. Pecuaria" />
-            <SidebarItem id="ganado" icon={() => <span style={{fontSize:18}}>🐄</span>} label="Gestión Ganadera" />
+            <SidebarItem id="ganado" icon={PawPrint} label="Gestión Ganadera" />
             <SidebarItem id="industry" icon={Factory} label="Agroindustria" />
             <SidebarItem id="sustainability" icon={Leaf} label="Sostenibilidad" />
           </div>
@@ -1260,7 +1254,7 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-6 flex justify-between items-center rounded-t-2xl">
-              <h3 className="text-2xl font-black">📚 Guía de Uso - AgroTech 360</h3>
+              <h3 className="text-2xl font-black">Guía de Uso - AgroTech 360</h3>
               <button
                 onClick={() => setShowInstructions(false)}
                 className="p-2 hover:bg-white/20 rounded-lg transition-colors"

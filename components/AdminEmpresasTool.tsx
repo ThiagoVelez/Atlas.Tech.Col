@@ -201,7 +201,7 @@ const GastosModule: React.FC = () => {
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="bg-gradient-to-r from-indigo-700 to-purple-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-          <h3 className="text-white font-bold text-sm">💰 Gastos Registrados ({visibleRows.length})</h3>
+          <h3 className="text-white font-bold text-sm">Gastos Registrados ({visibleRows.length})</h3>
           <button
             onClick={addRow}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors shrink-0"
@@ -472,7 +472,7 @@ const ComprasModule: React.FC = () => {
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="bg-gradient-to-r from-emerald-700 to-teal-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-          <h3 className="text-white font-bold text-sm">🛒 Compras Registradas ({rows.length})</h3>
+          <h3 className="text-white font-bold text-sm">Compras Registradas ({rows.length})</h3>
           <button onClick={addRow} className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-medium transition-colors shrink-0">
             <Plus size={14} /> Agregar
           </button>
@@ -684,13 +684,13 @@ const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange
 
     {/* Features */}
     <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-6 border border-indigo-100">
-      <h3 className="font-bold text-gray-800 mb-4">✨ Funcionalidades Disponibles</h3>
+      <h3 className="font-bold text-gray-800 mb-4">Funcionalidades Disponibles</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         {[
-          '📊 Tablas editables tipo Excel', '📥 Exportación a .xlsx real',
-          '🔢 Cálculos automáticos (IVA, totales, promedios)', '🔍 Filtros por categoría',
-          '📈 Gráficas de distribución de gastos', '🏷️ Estados de compras en tiempo real',
-          '💰 KPIs financieros en tiempo real', '🗃️ Organización por categorías y fechas',
+          'Tablas editables tipo Excel', 'Exportación a .xlsx real',
+          'Cálculos automáticos (IVA, totales, promedios)', 'Filtros por categoría',
+          'Gráficas de distribución de gastos', 'Estados de compras en tiempo real',
+          'KPIs financieros en tiempo real', 'Organización por categorías y fechas',
         ].map(f => (
           <div key={f} className="flex items-center gap-2 text-gray-700">
             <span>{f}</span>
@@ -762,7 +762,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
           {/* Sidebar footer */}
           <div className="p-4 border-t border-gray-100">
             <div className="bg-indigo-50 rounded-xl p-3 text-xs text-indigo-700">
-              <div className="font-bold mb-1">💡 Tip</div>
+              <div className="font-bold mb-1">Tip</div>
               <div className="opacity-80">Haz clic en "Exportar Excel" para descargar todos tus datos en un archivo .xlsx.</div>
             </div>
           </div>
@@ -799,7 +799,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-gradient-to-r from-indigo-700 to-indigo-800 text-white p-6 flex justify-between items-center rounded-t-2xl">
-              <h3 className="text-2xl font-black">📚 Guía de Uso - Administración de Empresas</h3>
+              <h3 className="text-2xl font-black">Guía de Uso - Administración de Empresas</h3>
               <button
                 onClick={() => setShowInstructions(false)}
                 className="p-2 hover:bg-white/20 rounded-lg transition-colors"
@@ -852,7 +852,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
               </div>
 
               <div className="bg-gray-50 p-5 rounded-xl border-2 border-gray-300">
-                <h4 className="text-lg font-bold text-gray-900 mb-3">💡 Tip Adicional</h4>
+                <h4 className="text-lg font-bold text-gray-900 mb-3">Tip Adicional</h4>
                 <p className="text-sm text-gray-700">
                   Ambos módulos permiten exportar un <strong>archivo Excel consolidado</strong> con los totales calculados y fórmulas listas para tu contabilidad.
                 </p>

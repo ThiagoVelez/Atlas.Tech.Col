@@ -649,7 +649,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                     <div className="flex items-start gap-3">
                       <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
                       <div className="text-sm text-blue-900">
-                        <p className="font-semibold mb-1">💡 Consejos para gráficos:</p>
+                        <p className="font-semibold mb-1">Consejos para gráficos:</p>
                         <ul className="list-disc list-inside space-y-1 text-blue-800">
                           <li><strong>Barras/Líneas/Área:</strong> Eje Y debe ser numérico (ej: VALOR). Eje X puede ser texto o fechas.</li>
                           <li><strong>Dispersión:</strong> Ambos ejes deben ser numéricos.</li>
@@ -758,7 +758,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                         if (chartData.length === 0) {
                           return (
                             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
-                              <p className="text-yellow-800 font-semibold">⚠️ No hay datos numéricos válidos para graficar</p>
+                              <p className="text-yellow-800 font-semibold">No hay datos numéricos válidos para graficar</p>
                               <p className="text-yellow-700 text-sm mt-2">
                                 La columna "{chartYAxis}" no contiene valores numéricos. 
                                 Por favor selecciona una columna con números.
@@ -887,7 +887,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-gradient-to-r from-primary to-primary/80 text-black p-6 flex justify-between items-center rounded-t-2xl">
-              <h3 className="text-2xl font-black">📚 Guía de Uso - Herramienta ETL</h3>
+              <h3 className="text-2xl font-black">Guía de Uso - Herramienta ETL</h3>
               <button
                 onClick={() => setShowInstructions(false)}
                 className="p-2 hover:bg-white/20 rounded-lg transition-colors"
@@ -955,14 +955,14 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                     <p className="font-semibold mb-2">Tipos de gráficos:</p>
                     <ul className="space-y-2">
                       <li>
-                        <strong>📊 Barras/Líneas/Área:</strong>
+                        <strong>Barras/Líneas/Área:</strong>
                         <ul className="ml-4 mt-1">
                           <li>- Eje Y: Debe ser numérico (ej: VALOR, Precio, Cantidad)</li>
                           <li>- Eje X: Puede ser texto o fechas (ej: Categoría, Fecha)</li>
                         </ul>
                       </li>
                       <li>
-                        <strong>📈 Dispersión:</strong>
+                        <strong>Dispersión:</strong>
                         <ul className="ml-4 mt-1">
                           <li>- Ambos ejes deben ser numéricos</li>
                           <li>- Útil para correlaciones entre variables</li>
@@ -971,7 +971,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                     </ul>
                   </div>
                   <div className="bg-orange-200/50 p-3 rounded-lg">
-                    <p className="font-semibold">💡 Consejo:</p>
+                    <p className="font-semibold">Consejo:</p>
                     <p className="mt-1">Los valores con formato de moneda ($1,234.56) se convierten automáticamente a números.</p>
                   </div>
                 </div>
@@ -993,7 +993,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
 
               {/* Ejemplo */}
               <div className="bg-gray-50 p-5 rounded-xl border-2 border-gray-300">
-                <h4 className="text-lg font-bold text-gray-900 mb-3">📝 Ejemplo de Uso</h4>
+                <h4 className="text-lg font-bold text-gray-900 mb-3">Ejemplo de Uso</h4>
                 <div className="space-y-2 text-sm text-gray-700">
                   <p><strong>Escenario:</strong> Analizar ventas mensuales</p>
                   <ol className="list-decimal list-inside space-y-1 ml-2">

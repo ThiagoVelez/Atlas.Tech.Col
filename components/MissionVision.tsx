@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Rocket, Star, Target, TrendingUp, Zap } from 'lucide-react';
 
 const MissionVision: React.FC = () => {
   return (
@@ -23,7 +24,7 @@ const MissionVision: React.FC = () => {
             <div className="relative bg-white/80 backdrop-blur-lg border border-gray-200/50 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500">
               <div className="flex items-center gap-4 mb-6">
                 <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center">
-                  <span className="text-3xl">🎯</span>
+                  <Target size={30} className="text-emerald-700" aria-hidden="true" />
                 </div>
                 <h3 className="text-2xl font-black text-gray-900">Nuestra Misión</h3>
               </div>
@@ -39,7 +40,7 @@ const MissionVision: React.FC = () => {
             <div className="relative bg-white/80 backdrop-blur-lg border border-gray-200/50 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500">
               <div className="flex items-center gap-4 mb-6">
                 <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center">
-                  <span className="text-3xl">🚀</span>
+                  <Rocket size={30} className="text-emerald-700" aria-hidden="true" />
                 </div>
                 <h3 className="text-2xl font-black text-gray-900">Nuestra Visión</h3>
               </div>
@@ -68,7 +69,7 @@ const MissionVision: React.FC = () => {
               <div className="relative bg-white border border-blue-200/50 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 h-full">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
-                    <span className="text-2xl">⚡</span>
+                    <Zap size={24} className="text-emerald-700" aria-hidden="true" />
                   </div>
                   <div>
                     <h4 className="text-xl font-black text-gray-900">Corto Plazo</h4>
@@ -102,7 +103,7 @@ const MissionVision: React.FC = () => {
               <div className="relative bg-white border border-purple-200/50 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 h-full">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center">
-                    <span className="text-2xl">📈</span>
+                    <TrendingUp size={24} className="text-emerald-700" aria-hidden="true" />
                   </div>
                   <div>
                     <h4 className="text-xl font-black text-gray-900">Mediano Plazo</h4>
@@ -136,7 +137,7 @@ const MissionVision: React.FC = () => {
               <div className="relative bg-white border border-primary/30 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 h-full">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
-                    <span className="text-2xl">🌟</span>
+                    <Star size={24} className="text-emerald-700" aria-hidden="true" />
                   </div>
                   <div>
                     <h4 className="text-xl font-black text-gray-900">Largo Plazo</h4>

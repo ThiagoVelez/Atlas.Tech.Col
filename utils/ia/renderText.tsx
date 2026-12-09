@@ -62,8 +62,12 @@ const toRuns = (block: string): Run[] => {
   return runs;
 };
 
+/** Regla de Atlas Tech Col: nada de emojis. Si el modelo pone alguno, no se muestra (©, ® y ™ se conservan). */
+const EMOJI = /(?:(?![©®™])\p{Extended_Pictographic}|\p{Regional_Indicator})[\u{FE0F}\u{200D}\u{20E3}\p{Emoji_Modifier}]*|[\u{FE0F}\u{200D}]/gu;
+export const stripEmoji = (text: string) => text.replace(EMOJI, '').replace(/[ \t]{2,}/g, ' ');
+
 export const renderText = (text: string): React.ReactNode => {
-  const blocks = text.replace(/\r\n/g, '\n').split(/\n\s*\n/).filter((b) => b.trim());
+  const blocks = stripEmoji(text).replace(/\r\n/g, '\n').split(/\n\s*\n/).filter((b) => b.trim());
   return blocks.flatMap((block, b) =>
     toRuns(block).map((run, r) => {
       const key = `${b}-${r}`;

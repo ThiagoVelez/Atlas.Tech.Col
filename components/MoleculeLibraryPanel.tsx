@@ -1,9 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import { useDebouncedValue } from '../utils/useDebouncedValue';
 import { normalizeText } from '../utils/text';
-import { Search, ChevronRight } from 'lucide-react';
+import { ChevronRight, Dna, FlaskConical, GraduationCap, Hexagon, Leaf, Search } from 'lucide-react';
 import { MOLECULE_PRESETS, PRESET_CATEGORIES, PresetCategory, MoleculePreset, instantiatePreset } from '../utils/moleculePresets';
 import { useMoleculeStore } from '../store/moleculeStore';
+
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+  general: FlaskConical,
+  organic: Leaf,
+  inorganic: Hexagon,
+  biochemistry: Dna,
+  advanced: GraduationCap,
+};
+const CategoryIcon: React.FC<{ id: string; size: number; className?: string }> = ({ id, size, className }) => {
+  const Icon = CATEGORY_ICONS[id] ?? FlaskConical;
+  return <Icon size={size} className={className} aria-hidden="true" />;
+};
 
 const COLOR_MAP: Record<string, { bg: string; text: string; border: string; badge: string }> = {
   blue:   { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe', badge: '#3b82f6' },
@@ -78,7 +90,7 @@ export const MoleculeLibraryPanel: React.FC = () => {
                   border: `1px solid ${isActive ? c.badge : c.border}`,
                 }}
               >
-                <span>{cat.emoji}</span>
+                <CategoryIcon id={cat.id} size={14} />
                 <span className="hidden sm:inline">{cat.label.split(' ')[0]}</span>
               </button>
             );
@@ -105,7 +117,7 @@ export const MoleculeLibraryPanel: React.FC = () => {
                 ${isLoaded ? 'border-primary bg-primary/5' : 'border-gray-100 bg-white hover:border-gray-200'}`}
             >
               <div className="flex items-start gap-2">
-                <span className="text-lg leading-none mt-0.5">{cat.emoji}</span>
+                <CategoryIcon id={cat.id} size={18} className="shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-gray-800 text-sm">{preset.name}</span>
