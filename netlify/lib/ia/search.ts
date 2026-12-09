@@ -54,8 +54,21 @@ const isWebUrl = (value: string) => {
   }
 };
 
+/**
+ * Limpia un texto que viene de internet antes de dárselo al modelo: sin caracteres de control, sin las
+ * marcas del bloque de datos (<<< y >>>) y sin direcciones web, para que un resultado no pueda cerrar el
+ * bloque antes de tiempo ni darle al modelo un enlace que copiar. Las fuentes reales las muestra la página.
+ */
 const clean = (value: unknown, max: number) =>
-  typeof value === 'string' ? value.replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  typeof value === 'string'
+    ? value
+        .replace(/[\u0000-\u001f]+/g, ' ')
+        .replace(/<{3,}|>{3,}/g, ' ')
+        .replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, max)
+    : '';
 
 /** Deja solo resultados con título y enlace http(s), recortados y como máximo MAX_RESULTS. */
 const toItems = (raw: { title?: unknown; url?: unknown; snippet?: unknown }[]): SearchItem[] =>
@@ -64,18 +77,23 @@ const toItems = (raw: { title?: unknown; url?: unknown; snippet?: unknown }[]): 
     .filter((r) => r.title && isWebUrl(r.url))
     .slice(0, MAX_RESULTS);
 
-/** fetch con límite de tiempo; null si falla, tarda o no responde 2xx con JSON. */
-const fetchJson = async (fetchImpl: typeof fetch, url: string, init: RequestInit, timeoutMs: number): Promise<unknown> => {
+/**
+ * fetch con límite de tiempo; null si falla, tarda o no responde 2xx con JSON. Deja un aviso en el
+ * registro con el buscador y el motivo (nunca la key ni la pregunta), para notar una key mala o el cupo agotado.
+ */
+const fetchJson = async (fetchImpl: typeof fetch, url: string, init: RequestInit, timeoutMs: number, name: string): Promise<unknown> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchImpl(url, { ...init, signal: controller.signal });
     if (!res.ok) {
       res.body?.cancel().catch(() => {});
+      console.warn(`[busqueda] ${name} respondió ${res.status}`);
       return null;
     }
     return await res.json();
   } catch {
+    console.warn(controller.signal.aborted ? `[busqueda] ${name} tardó demasiado` : `[busqueda] ${name} no respondió bien`);
     return null;
   } finally {
     clearTimeout(timer);
@@ -92,6 +110,7 @@ const searchTavily = async (query: string, apiKey: string, deps: SearchDeps, tim
       body: JSON.stringify({ query, search_depth: 'basic', max_results: MAX_RESULTS }),
     },
     timeoutMs,
+    'Tavily',
   )) as { results?: unknown } | null;
   if (!data || !Array.isArray(data.results)) return [];
   return toItems(
@@ -120,6 +139,7 @@ const searchWikipedia = async (query: string, deps: SearchDeps, timeoutMs: numbe
     // Wikipedia pide que cada cliente se identifique.
     { headers: { 'User-Agent': `AtlasTechCol-Esmeralda/1.0 (+${site})`, Accept: 'application/json' } },
     timeoutMs,
+    'Wikipedia',
   )) as { query?: { pages?: Record<string, { title?: unknown; index?: unknown; extract?: unknown; fullurl?: unknown }> } } | null;
   const pages = data?.query?.pages;
   if (!pages || typeof pages !== 'object') return [];

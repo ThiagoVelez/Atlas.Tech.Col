@@ -10,7 +10,10 @@ const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
 const HEADING = /^\s*#{1,6}\s+(.*)$/;
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
-const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
+/** allowedLinks: si se da, solo esas direcciones son enlaces; las demás quedan como texto. */
+type Options = { allowedLinks?: string[] };
+
+const renderInline = (text: string, keyPrefix: string, options: Options = {}): React.ReactNode[] => {
   const nodes: React.ReactNode[] = [];
   // Enlaces solo si son http(s): cualquier otro esquema (javascript:, data:…) queda como texto.
   // Cursiva: *texto* pegado a los asteriscos, para que "5 * 3" no cuente.
@@ -23,7 +26,10 @@ const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
     if (match[1] !== undefined) nodes.push(<strong key={key}>{match[1]}</strong>);
     else if (match[2] !== undefined) nodes.push(<code key={key}>{match[2]}</code>);
     else if (match[5] !== undefined) nodes.push(<em key={key}>{match[5]}</em>);
-    else {
+    else if (options.allowedLinks && !options.allowedLinks.includes(match[4])) {
+      // Con búsqueda, un enlace que no salió de las fuentes reales no se vuelve clicable.
+      nodes.push(match[3]);
+    } else {
       nodes.push(
         <a key={key} href={match[4]} target="_blank" rel="noopener noreferrer nofollow">
           {match[3]}
@@ -66,20 +72,20 @@ const toRuns = (block: string): Run[] => {
 const EMOJI = /(?:(?![©®™])\p{Extended_Pictographic}|\p{Regional_Indicator})[\u{FE0F}\u{200D}\u{20E3}\p{Emoji_Modifier}]*|[\u{FE0F}\u{200D}]/gu;
 export const stripEmoji = (text: string) => text.replace(EMOJI, '').replace(/[ \t]{2,}/g, ' ');
 
-export const renderText = (text: string): React.ReactNode => {
+export const renderText = (text: string, options: Options = {}): React.ReactNode => {
   const blocks = stripEmoji(text).replace(/\r\n/g, '\n').split(/\n\s*\n/).filter((b) => b.trim());
   return blocks.flatMap((block, b) =>
     toRuns(block).map((run, r) => {
       const key = `${b}-${r}`;
       if (run.kind === 'hr') return <hr key={key} />;
-      if (run.kind === 'h') return <h3 key={key}>{renderInline(run.lines[0], key)}</h3>;
+      if (run.kind === 'h') return <h3 key={key}>{renderInline(run.lines[0], key, options)}</h3>;
       if (run.kind === 'p') {
         return (
           <p key={key}>
             {run.lines.map((line, i) => (
               <React.Fragment key={i}>
                 {i > 0 && <br />}
-                {renderInline(line, `${key}-${i}`)}
+                {renderInline(line, `${key}-${i}`, options)}
               </React.Fragment>
             ))}
           </p>
@@ -89,7 +95,7 @@ export const renderText = (text: string): React.ReactNode => {
       return (
         <List key={key}>
           {run.lines.map((line, i) => (
-            <li key={i}>{renderInline(line, `${key}-${i}`)}</li>
+            <li key={i}>{renderInline(line, `${key}-${i}`, options)}</li>
           ))}
         </List>
       );

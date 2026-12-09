@@ -278,6 +278,56 @@ describe('handleChat: búsqueda en internet', () => {
     expect(body.messages[1].content).toContain('No se pudo buscar en internet');
   });
 
+  test('las fuentes llegan antes de que el modelo responda', async () => {
+    let release!: () => void;
+    const modelReady = new Promise<void>((r) => (release = r));
+    const fetchImpl = vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
+      if (String(url).startsWith(TAVILY)) return tavilyJson();
+      await modelReady;
+      return okStream();
+    });
+    const res = await Promise.race([
+      handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true })),
+      new Promise<null>((r) => setTimeout(() => r(null), 200)),
+    ]);
+    expect(res).not.toBeNull();
+    const reader = res!.body!.getReader();
+    const first = JSON.parse(new TextDecoder().decode((await reader.read()).value).trim());
+    expect(first).toMatchObject({ type: 'sources', provider: 'tavily' });
+    release();
+    let rest = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      rest += new TextDecoder().decode(value);
+    }
+    expect(rest).toContain('"type":"content"');
+  });
+
+  test('si el modelo falla después de buscar, avisa en el mismo stream', async () => {
+    const fetchImpl = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+      String(url).startsWith(TAVILY) ? tavilyJson() : new Response('limit', { status: 429 }),
+    );
+    const events = await readEvents((await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true }))).body!);
+    expect(events[0].type).toBe('sources');
+    expect(events[1]).toEqual({ type: 'error', message: expect.stringContaining('unos minutos') });
+    expect(events.at(-1)).toEqual({ type: 'done' });
+  });
+
+  test('si el visitante corta mientras espera al modelo, se cancela la llamada', async () => {
+    let signal: AbortSignal | undefined;
+    const fetchImpl = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).startsWith(TAVILY)) return Promise.resolve(tavilyJson());
+      signal = init!.signal!;
+      return new Promise<Response>((_, reject) => signal!.addEventListener('abort', () => reject(new DOMException('a', 'AbortError'))));
+    });
+    const res = await handleChat(post(searchBody), deps({ env: searchEnv, fetchImpl, allowSearch: () => true }));
+    const reader = res.body!.getReader();
+    await reader.read(); // fuentes
+    await reader.cancel();
+    expect(signal?.aborted).toBe(true);
+  });
+
   test('el tiempo de búsqueda se descuenta del límite del modelo', async () => {
     vi.useFakeTimers();
     try {

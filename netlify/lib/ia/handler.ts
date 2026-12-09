@@ -184,6 +184,8 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
   }, Math.max(baseTimeout - searchMs, MIN_MODEL_TIMEOUT_MS));
   const siteUrl = deps.env.SITE_URL || deps.env.URL;
 
+  /** Llama al modelo: devuelve el stream ya traducido o el mensaje de error para el visitante. */
+  const callModel = async (): Promise<{ stream: ReadableStream<Uint8Array> } | { error: string }> => {
   let upstream: Response;
   try {
     upstream = await deps.fetchImpl(`${config.baseUrl}/chat/completions`, {
@@ -212,7 +214,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
     clearTimeout(timer);
     // Nunca se registra el error original: podría incluir datos de la petición.
     console.warn(controller.signal.aborted ? '[ia] el proveedor tardó demasiado' : '[ia] no se pudo contactar al proveedor');
-    return errorStream(TIMEOUT_MESSAGE);
+    return { error: TIMEOUT_MESSAGE };
   }
 
   if (!upstream.ok || !upstream.body) {
@@ -223,7 +225,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
         ? `[ia] el proveedor rechazó la key (${upstream.status}): key inválida o revocada`
         : `[ia] el proveedor respondió ${upstream.status}`,
     );
-    return errorStream(providerMessage(upstream.status));
+    return { error: providerMessage(upstream.status) };
   }
 
   // El límite de tiempo deja de correr cuando la respuesta termina.
@@ -236,27 +238,54 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
       controller.abort();
     },
   });
-  const output = translated.pipeThrough(stopTimer);
-  if (!search) return ndjson(output);
-  // Las fuentes (solo título y enlace) van antes del texto, para que la página las muestre.
+  return { stream: translated.pipeThrough(stopTimer) };
+  };
+
+  if (!search) {
+    const result = await callModel();
+    return 'error' in result ? errorStream(result.error) : ndjson(result.stream);
+  }
+
+  // Con búsqueda, las fuentes (solo título y enlace) salen de inmediato, mientras el modelo empieza:
+  // así la página deja de decir "Buscando en internet…" apenas termina la búsqueda.
   const sources = encodeEvent({
     type: 'sources',
     provider: search.provider,
     items: search.items.map(({ title, url }) => ({ title, url })),
   });
-  const reader = output.getReader();
+  const model = callModel();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  let finished = false;
   return ndjson(
     new ReadableStream<Uint8Array>({
       start(c) {
         c.enqueue(sources);
       },
       async pull(c) {
+        if (!reader) {
+          const result = await model;
+          if (finished) return;
+          if ('error' in result) {
+            c.enqueue(encodeEvent({ type: 'error', message: result.error }));
+            c.enqueue(encodeEvent({ type: 'done' }));
+            finished = true;
+            c.close();
+            return;
+          }
+          reader = result.stream.getReader();
+        }
         const { value, done } = await reader.read();
-        if (done) c.close();
-        else c.enqueue(value);
+        if (done) {
+          finished = true;
+          c.close();
+        } else c.enqueue(value);
       },
       cancel(reason) {
-        return reader.cancel(reason);
+        finished = true;
+        // Si el visitante corta antes de que el modelo responda, se cancela la llamada y el reloj.
+        clearTimeout(timer);
+        controller.abort();
+        return reader?.cancel(reason);
       },
     }),
   );

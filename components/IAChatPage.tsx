@@ -387,7 +387,7 @@ const IAChatPage: React.FC = () => {
                     <EsmeraldaIcon size={32} glowing={phase !== 'idle' && i === messages.length - 1} className="mt-0.5" />
                     <div className="min-w-0 flex-1 space-y-4">
                       <div className="min-w-0 flex-1 break-words leading-relaxed text-brand-body space-y-4 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-brand-heading [&_h3]:pt-1 [&_hr]:border-brand-border [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li]:mt-1.5 [&_li::marker]:text-brand-emeraldDark [&_strong]:text-brand-heading [&_code]:rounded-md [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_code]:text-emerald-800 [&_a]:text-brand-emeraldDark [&_a]:font-semibold [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-emerald-800">
-                        {renderText(m.content)}
+                        {renderText(m.content, m.sources ? { allowedLinks: m.sources.items.map((item) => item.url) } : {})}
                       </div>
                       {m.sources && <EsmeraldaSources provider={m.sources.provider} items={m.sources.items} />}
                     </div>
