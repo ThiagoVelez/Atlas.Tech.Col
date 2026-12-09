@@ -35,7 +35,9 @@ const readPdf = async (data: ArrayBuffer) => {
   const workerUrl = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-  const doc = await pdfjs.getDocument({ data, disableFontFace: true }).promise;
+  // En pdfjs 6, destroy() vive en la tarea de carga (no en el documento).
+  const loadingTask = pdfjs.getDocument({ data, disableFontFace: true });
+  const doc = await loadingTask.promise;
   const lines: string[] = [];
   let twoBlockLines = 0;
   let farStartLines = 0;
@@ -101,7 +103,7 @@ const readPdf = async (data: ArrayBuffer) => {
     page.cleanup();
   }
   const pages = doc.numPages;
-  await doc.destroy();
+  await loadingTask.destroy();
   // Un título centrado empieza lejos del margen, pero es solo un renglón: por eso se pide una proporción alta.
   const columnRatio = totalLines ? Math.max(twoBlockLines, farStartLines) / totalLines : 0;
   return { text: lines.join('\n'), pages, columnRatio, images };
