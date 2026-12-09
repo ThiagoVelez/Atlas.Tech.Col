@@ -7,7 +7,13 @@ import type { ChatMessage } from '../../netlify/lib/ia/validate';
 
 export type { ChatEvent, ChatMessage };
 
-type Options = { signal?: AbortSignal; onEvent: (event: ChatEvent) => void; fetchImpl?: typeof fetch };
+type Options = {
+  signal?: AbortSignal;
+  onEvent: (event: ChatEvent) => void;
+  fetchImpl?: typeof fetch;
+  /** Token de la sesión de Supabase: el chat lo exige y el servidor lo verifica. */
+  accessToken?: string;
+};
 
 const MAX_MESSAGES = 20;
 const MAX_JSON_CHARS = 60_000;
@@ -54,7 +60,7 @@ export const streamChat = (messages: ChatMessage[], { search, ...options }: Opti
 };
 
 /** Envía `body` a una ruta de IA del sitio (/api/chat, /api/ats-ia) y entrega los eventos a medida que llegan. */
-export const streamAI = async (endpoint: string, body: unknown, { signal, onEvent, fetchImpl = fetch }: Options): Promise<void> => {
+export const streamAI = async (endpoint: string, body: unknown, { signal, onEvent, fetchImpl = fetch, accessToken }: Options): Promise<void> => {
   let finished = false;
   const emit = (event: ChatEvent) => {
     if (finished) return;
@@ -66,7 +72,7 @@ export const streamAI = async (endpoint: string, body: unknown, { signal, onEven
   try {
     res = await fetchImpl(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       body: JSON.stringify(body),
       signal,
     });

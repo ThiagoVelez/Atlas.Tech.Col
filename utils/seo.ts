@@ -57,6 +57,11 @@ const PAGE_META: Record<string, PageMeta> = {
     description: 'Chatea con Esmeralda, la inteligencia artificial de Atlas Tech Col: resuelve dudas y te ayuda a planear tus proyectos.',
     noIndex: true,
   },
+  '/cuenta': {
+    title: `Tu cuenta | ${SITE}`,
+    description: 'Inicia sesión o crea tu cuenta para guardar tus conversaciones con Esmeralda.',
+    noIndex: true,
+  },
   '/privacidad': {
     title: `Política de privacidad | ${SITE}`,
     description: 'Cómo Atlas Tech Col trata tus datos personales (Ley 1581 de 2012): qué recogemos, para qué, con quién se comparten y cómo ejercer tus derechos.',

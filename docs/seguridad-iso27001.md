@@ -9,7 +9,7 @@ Este documento relaciona los controles del **Anexo A de ISO/IEC 27001:2022** que
 | Activo | Dónde vive | Datos que maneja |
 |---|---|---|
 | Sitio web (React + Vite, estático) | Netlify (`atlastechcol.netlify.app`) | Público |
-| Formulario de contacto | Netlify Forms + aviso a Gmail | Datos personales: nombre, correo, teléfono, mensaje, autorización |
+| Formulario de contacto | Función `/api/contact`: tabla `contact_messages` en Supabase + correo con Resend | Datos personales: nombre, correo, teléfono, mensaje, autorización |
 | Código fuente | GitHub `ThiagoVelez/Atlas.Tech.Col` (público) | Público. Nunca secretos |
 | Instaladores de apps (CoffeeWorks) | GitHub Releases `ThiagoVelez/CoffeWorks` | Público |
 | Backend FastAPI (`backend/`) | Solo en el computador de desarrollo | Mensajes de prueba (`backend/data/`, fuera de Git) |
@@ -20,7 +20,7 @@ Este documento relaciona los controles del **Anexo A de ISO/IEC 27001:2022** que
 | Frontera de confianza | Amenaza principal | Mitigación |
 |---|---|---|
 | Navegador del visitante ↔ sitio | XSS, inyección de scripts de terceros, clickjacking | CSP estricta sin scripts en línea, `frame-ancestors 'none'`, React escapa la salida, sin `innerHTML`/`eval` |
-| Formulario → Netlify Forms | Spam, mensajes enormes, datos sin consentimiento | Campo trampa (honeypot), filtro de spam de Netlify, límites de longitud, autorización obligatoria registrada con cada mensaje |
+| Formulario → Netlify Forms | Spam, mensajes enormes, datos sin consentimiento | Campo trampa (honeypot), límite por IP, validación y límites de longitud en el servidor, autorización obligatoria registrada con cada mensaje |
 | Dependencias npm → compilación | Paquete malicioso o vulnerable | Lockfile, `npm ci --ignore-scripts`, `npm audit` y firmas en CI, Dependabot |
 | Cuentas (GitHub, Netlify, Gmail) | Robo de cuenta → sitio alterado o datos filtrados | 2FA y revisión de accesos (acción pendiente del responsable) |
 | Enlaces de descarga | Instalador alterado | Se descargan solo desde los Releases oficiales en GitHub por HTTPS |
@@ -38,7 +38,7 @@ Este documento relaciona los controles del **Anexo A de ISO/IEC 27001:2022** que
 | A.5.19 – A.5.22 Proveedores | Proveedores identificados (Netlify, Google, Cloudflare, GitHub) y declarados al titular | `/privacidad`, sección 3 |
 | A.5.24 – A.5.26 Gestión de incidentes | Canal para reportar vulnerabilidades, con plazo de respuesta | `SECURITY.md`, `/.well-known/security.txt` (RFC 9116) |
 | A.5.31 Requisitos legales | Ley 1581 de 2012: política de tratamiento, autorización previa y expresa, derechos y plazos (10/15 días hábiles) | `/privacidad`, casilla obligatoria en `/contacto` |
-| A.5.33 Protección de registros | Cada mensaje guarda la prueba de autorización (texto, versión de la política, fecha y hora) | Campo `autorizacion-datos` en Netlify Forms |
+| A.5.33 Protección de registros | Cada mensaje guarda la prueba de autorización (texto, versión de la política, fecha y hora) | Columna `consent_policy_version` y `created_at` de `contact_messages` (Supabase) |
 | A.5.34 Privacidad y datos personales | Datos mínimos, retención de 12 meses, sin cookies de seguimiento, fuentes servidas desde el propio sitio (el navegador ya no envía la IP a Google Fonts) | `/privacidad`, `fonts.ts` |
 
 ### Controles tecnológicos (A.8)

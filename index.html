@@ -68,18 +68,6 @@
   </head>
   <body class="bg-white text-slate-700 antialiased selection:bg-brand-emerald/20 selection:text-brand-dark overflow-x-clip">
     <div id="root"></div>
-    <!-- Formulario oculto para que Netlify Forms detecte el formulario de contacto al publicar (la app lo envía con fetch). -->
-    <form name="contacto" data-netlify="true" netlify-honeypot="bot-field" hidden>
-      <input type="hidden" name="form-name" value="contacto" />
-      <input name="bot-field" />
-      <input name="reference" />
-      <input name="name" />
-      <input type="email" name="email" />
-      <input name="phone" />
-      <input name="subject" />
-      <textarea name="message"></textarea>
-      <input name="autorizacion-datos" />
-    </form>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

@@ -21,8 +21,8 @@ import { fetchOnce } from '../utils/http';
 import { PRIVACY_POLICY_VERSION } from '../content/legal';
 import { downloadRequestPdf, preloadRequestPdfLogo } from '../utils/requestPdf';
 
-/** Nombre del formulario registrado en Netlify Forms (debe coincidir con el formulario oculto de index.html). */
-const NETLIFY_FORM_NAME = 'contacto';
+/** Nombre del formulario (atributo name del <form>). */
+const FORM_NAME = 'contacto';
 const CONTACT_EMAIL = 'atlastechcol@gmail.com';
 
 /** Asuntos del formulario. Los botones del sitio solo pueden preseleccionar uno de esta lista. */
@@ -38,28 +38,11 @@ const SUBJECT_OPTIONS = [
   'Otra Consulta Empresarial',
 ];
 
-/** En el computador de desarrollo se usa el backend de FastAPI; publicado, Netlify Forms recibe el mensaje. */
-const usesLocalBackend = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-
 type ContactPayload = { name: string; email: string; phone: string; subject: string; message: string };
 type SendResult = { ticket?: string; mensaje?: string; destinatario?: string };
 
-/**
- * Código de referencia aleatorio para cada envío (8 caracteres hexadecimales, el mismo formato del backend local).
- * Con más de 4 mil millones de combinaciones, dos solicitudes prácticamente nunca comparten código.
- */
-const makeReference = () => {
-  const bytes = new Uint8Array(4);
-  crypto.getRandomValues(bytes);
-  return `ATLAS-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
-};
-
-/** Límites de cada campo (los mismos del backend local, backend/schemas/contact.py). */
+/** Límites de cada campo (los mismos que valida el servidor, netlify/lib/contact/validate.ts). */
 const LIMITS = { name: 100, email: 120, phone: 30, message: 3000 } as const;
-
-/** Texto de la autorización que queda guardado con cada mensaje como prueba (Ley 1581 de 2012). */
-const consentRecord = () =>
-  `Sí. Autorizó el tratamiento de sus datos según la política de privacidad vigente desde el ${PRIVACY_POLICY_VERSION} (${new Date().toISOString()}).`;
 
 /** Limpia y recorta los campos antes de enviarlos: sin espacios sobrantes ni textos más largos de lo permitido. */
 const cleanPayload = (payload: ContactPayload): ContactPayload => ({
@@ -70,45 +53,33 @@ const cleanPayload = (payload: ContactPayload): ContactPayload => ({
   message: payload.message.trim().slice(0, LIMITS.message),
 });
 
-/** Envía el mensaje a Netlify Forms. Netlify lo guarda y lo reenvía por correo si las notificaciones están activas. */
-const sendToNetlify = async (payload: ContactPayload, botField: string): Promise<SendResult> => {
-  const reference = makeReference();
-  const body = new URLSearchParams({
-    'form-name': NETLIFY_FORM_NAME,
-    'bot-field': botField,
-    reference,
-    ...cleanPayload(payload),
-    'autorizacion-datos': consentRecord(),
-  });
-  const response = await fetchOnce('/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-  });
-  if (!response.ok) {
-    throw new Error('No pudimos enviar tu mensaje en este momento. Intenta de nuevo o escríbenos por correo.');
-  }
-  return { ticket: reference };
-};
-
-/** Envía el mensaje al backend local (FastAPI), que valida, guarda y despacha el correo por SMTP. */
-const sendToBackend = async (payload: ContactPayload): Promise<SendResult & { details?: string[] }> => {
-  const response = await fetchOnce('/api/v1/contact', {
+/**
+ * Envía el mensaje a /api/contact (función de Netlify; en desarrollo la monta Vite). El servidor valida,
+ * lo guarda en Supabase y lo envía por correo con Resend; el código de referencia lo asigna él.
+ */
+const sendToApi = async (payload: ContactPayload, botField: string): Promise<SendResult & { details?: string[] }> => {
+  const response = await fetchOnce('/api/contact', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(cleanPayload(payload)),
+    body: JSON.stringify({
+      ...cleanPayload(payload),
+      // Autorización de tratamiento de datos (Ley 1581 de 2012): el servidor guarda la versión de la política.
+      consent: true,
+      policyVersion: PRIVACY_POLICY_VERSION,
+      website: botField,
+    }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error || 'Error al procesar la solicitud. Verifica los campos requeridos.') as Error & {
+    const error = new Error(data.error || 'No pudimos enviar tu mensaje en este momento. Intenta de nuevo o escríbenos por correo.') as Error & {
       details?: string[];
     };
     if (Array.isArray(data.detalles)) {
-      error.details = data.detalles.map((d: any) => `${String(d.campo).replace('body.', '')}: ${d.mensaje}`);
+      error.details = data.detalles.map((d: any) => String(d.mensaje));
     }
     throw error;
   }
-  return { ticket: data.ticket_id, mensaje: data.mensaje, destinatario: data.email_destinatario };
+  return { ticket: data.ticket_id, mensaje: data.mensaje };
 };
 
 export const ContactoPage: React.FC = () => {
@@ -188,9 +159,9 @@ export const ContactoPage: React.FC = () => {
     setSubmitSuccess(null);
 
     try {
-      const data = usesLocalBackend() ? await sendToBackend(formData) : await sendToNetlify(formData, botField);
+      const data = await sendToApi(formData, botField);
 
-      const assignedTicket = data.ticket || makeReference();
+      const assignedTicket = data.ticket || 'ATLAS-PENDIENTE';
       setTicketId(assignedTicket);
       setSubmitSuccess(data.mensaje || 'Recibimos tu mensaje.');
       setSubmittedData({
@@ -200,7 +171,7 @@ export const ContactoPage: React.FC = () => {
         subject: formData.subject,
         message: formData.message,
         ticketId: assignedTicket,
-        destinatario: data.destinatario || CONTACT_EMAIL
+        destinatario: CONTACT_EMAIL
       });
 
       setFormData({
@@ -428,12 +399,12 @@ export const ContactoPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <form name={NETLIFY_FORM_NAME} onSubmit={handleSubmit} className="space-y-6">
+                <form name={FORM_NAME} onSubmit={handleSubmit} className="space-y-6">
                   <p className="hidden" aria-hidden="true">
                     <label>
                       No llenes este campo:
                       <input
-                        name="bot-field"
+                        name="website"
                         tabIndex={-1}
                         autoComplete="off"
                         value={botField}

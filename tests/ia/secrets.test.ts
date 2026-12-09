@@ -21,6 +21,13 @@ describe('findSecrets', () => {
     expect(findSecrets('tvly-corta')).toEqual([]);
   });
 
+  test('detecta keys de Resend y la clave secreta de Supabase, no la publicable', () => {
+    expect(findSecrets('RESEND_API_KEY=re_' + 'AbCd1234' + '_' + 'x9Y8'.repeat(6))).toHaveLength(1);
+    expect(findSecrets('SUPABASE_SECRET_KEY=sb_secret_' + 'Ab12_-'.repeat(6))).toHaveLength(1);
+    expect(findSecrets('VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_' + 'Ab12'.repeat(8))).toEqual([]);
+    expect(findSecrets('const are_you_ready_for_this_long_identifier = 1')).toEqual([]);
+  });
+
   test('ignora textos cortos con forma de key', () => {
     expect(findSecrets('sk-or-v1-corta')).toEqual([]);
   });

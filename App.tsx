@@ -30,6 +30,7 @@ const loaders = {
   servicio: () => import('./components/ServiceDetailPage'),
   blog: () => import('./components/BlogPages'),
   ia: () => import('./components/IAChatPage'),
+  cuenta: () => import('./components/CuentaPage'),
   noticias: () => import('./components/NoticiasPage'),
   descargas: () => import('./components/DescargasPage'),
   privacidad: () => import('./components/PrivacidadPage'),
@@ -47,6 +48,7 @@ const NoticiasPage = lazy(loaders.noticias);
 const AplicacionWebPage = lazy(loaders.aplicacionWeb);
 const OfertaPage = lazy(loaders.oferta);
 const IAPage = lazy(loaders.ia);
+const CuentaPage = lazy(loaders.cuenta);
 const DescargasPage = lazy(loaders.descargas);
 const PrivacidadPage = lazy(loaders.privacidad);
 const NotFoundPage = lazy(loaders.noEncontrada);
@@ -61,6 +63,7 @@ const loaderFor = (path: string) => {
   if (path === '/blog' || path.startsWith('/blog/')) return loaders.blog;
   if (path === '/noticias') return loaders.noticias;
   if (path === '/ia') return loaders.ia;
+  if (path === '/cuenta') return loaders.cuenta;
   if (path === '/aplicacion-web') return loaders.aplicacionWeb;
   if (path === '/negocio-en-linea') return loaders.oferta;
   if (path === '/descargas') return loaders.descargas;
@@ -103,6 +106,7 @@ const renderPage = (path: string): React.ReactElement => {
   if (path === '/aplicacion-web') return <AplicacionWebPage />;
   if (path === '/negocio-en-linea') return <OfertaPage />;
   if (path === '/ia') return <IAPage />;
+  if (path === '/cuenta') return <CuentaPage />;
   if (path === '/descargas') return <DescargasPage />;
   if (path === '/privacidad') return <PrivacidadPage />;
   if (path.startsWith('/servicios/')) {

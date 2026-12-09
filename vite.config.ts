@@ -13,6 +13,14 @@ import { findSecrets } from './scripts/secret-patterns.mjs';
  * 1. Ninguna variable VITE_* (las únicas que llegan al navegador) puede contener una key.
  * 2. Al terminar, revisa cada archivo de dist/ buscando keys y el valor exacto de AI_API_KEY y SEARCH_API_KEY.
  */
+/** Valores exactos de las variables secretas que no deben aparecer en el navegador. */
+const SECRET_ENV = (env: Record<string, string>) => [
+  env.AI_API_KEY,
+  env.SEARCH_API_KEY,
+  env.RESEND_API_KEY,
+  env.SUPABASE_SECRET_KEY,
+];
+
 const secretGuard = (env: Record<string, string>): Plugin => {
   let outDir = 'dist';
   return {
@@ -21,7 +29,7 @@ const secretGuard = (env: Record<string, string>): Plugin => {
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
       for (const [name, value] of Object.entries(env)) {
-        if (name.startsWith('VITE_') && findSecrets(value, [env.AI_API_KEY, env.SEARCH_API_KEY]).length) {
+        if (name.startsWith('VITE_') && findSecrets(value, SECRET_ENV(env)).length) {
           throw new Error(`[secretos] La variable ${name} contiene una key y llegaría al navegador. Quítala.`);
         }
       }
@@ -33,7 +41,7 @@ const secretGuard = (env: Record<string, string>): Plugin => {
           const full = path.join(dir, entry.name);
           if (entry.isDirectory()) walk(full);
           else if (!/\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|pdf|zip|glb)$/i.test(entry.name)) {
-            for (const kind of findSecrets(readFileSync(full, 'utf8'), [env.AI_API_KEY, env.SEARCH_API_KEY])) {
+            for (const kind of findSecrets(readFileSync(full, 'utf8'), SECRET_ENV(env))) {
               hits.push(`${path.relative(outDir, full)} → ${kind}`);
             }
           }
@@ -67,7 +75,7 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
   configureServer(server) {
     const devEnv = { ...env, AI_ALLOW_LOCALHOST: '1' };
     type Limit = (k: string, n: number) => boolean;
-    type Limiters = { allow: Limit; allowGlobal: Limit; allowSearch?: Limit; searchState?: { tavilyPausedUntil: number } };
+    type Limiters = { allow: Limit; allowGlobal: Limit; allowUser?: Limit; allowSearch?: Limit; searchState?: { tavilyPausedUntil: number } };
     const limiters: Record<string, Limiters> = {};
 
     // Middleware directo (no devuelto) para que corra antes del proxy /api. /api/ats-ia es Esmeralda en el Filtro ATS.
@@ -81,23 +89,13 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
               ? (await server.ssrLoadModule('/netlify/lib/ia/quimica.ts')).QUIMICA_ROUTE
               : undefined;
         if (!limiters[path]) {
-          const { allowAll, createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
-          const { createSearchState } = await server.ssrLoadModule('/netlify/lib/ia/search.ts');
+          const { createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
           limiters[path] = path === '/api/ats-ia'
             ? { allow: createRateLimiter(3, 10 * 60_000), allowGlobal: createRateLimiter(20, 60_000) }
             : path === '/api/quimica-ia'
               ? { allow: createRateLimiter(5, 60_000), allowGlobal: createRateLimiter(30, 60_000) }
-              : (() => {
-                  // Igual que netlify/functions/chat.mts, con el freno de la búsqueda en internet.
-                  const searchPerIp = createRateLimiter(3, 60_000);
-                  const searchGlobal = createRateLimiter(20, 60_000);
-                  return {
-                    allow: createRateLimiter(6, 60_000),
-                    allowGlobal: createRateLimiter(60, 60_000),
-                    allowSearch: (k: string, n: number) => allowAll(n, [searchPerIp, k], [searchGlobal, 'global']),
-                    searchState: createSearchState(),
-                  };
-                })();
+              // Igual que netlify/functions/chat.mts: mismos frenos (IP, cuenta y búsqueda).
+              : (await server.ssrLoadModule('/netlify/lib/ia/chatLimits.ts')).createChatLimiters();
         }
 
         const chunks: Buffer[] = [];
@@ -139,6 +137,55 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
     mount('/api/chat');
     mount('/api/ats-ia');
     mount('/api/quimica-ia');
+  },
+});
+
+/**
+ * En `npm run dev`, monta la función de Netlify del formulario de contacto (/api/contact) dentro del
+ * servidor de Vite, antes del proxy /api. Las claves (Resend, Supabase) salen de .env.local.
+ */
+const contactDevFunction = (env: Record<string, string>): Plugin => ({
+  name: 'atlas-contact-dev-function',
+  apply: 'serve',
+  configureServer(server) {
+    let allow: ((k: string, n: number) => boolean) | undefined;
+    let allowGlobal: ((k: string, n: number) => boolean) | undefined;
+    server.middlewares.use('/api/contact', async (req, res) => {
+      try {
+        const { handleContact } = await server.ssrLoadModule('/netlify/lib/contact/handler.ts');
+        if (!allow || !allowGlobal) {
+          const { createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
+          allow = createRateLimiter(3, 10 * 60_000);
+          allowGlobal = createRateLimiter(30, 10 * 60_000);
+        }
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) chunks.push(chunk as Buffer);
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(req.headers)) {
+          if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+        }
+        headers.set('x-forwarded-for', req.socket.remoteAddress ?? 'local');
+        const method = req.method ?? 'GET';
+        const request = new Request('http://localhost/api/contact', {
+          method,
+          headers,
+          body: method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks),
+        });
+        const response: Response = await handleContact(request, {
+          env: { ...env, AI_ALLOW_LOCALHOST: '1' },
+          fetchImpl: fetch,
+          allow,
+          allowGlobal,
+          now: Date.now,
+        });
+        res.statusCode = response.status;
+        response.headers.forEach((value, name) => res.setHeader(name, value));
+        res.end(Buffer.from(await response.arrayBuffer()));
+      } catch {
+        if (!res.headersSent) res.statusCode = 500;
+        res.end();
+      }
+    });
   },
 });
 
@@ -216,7 +263,7 @@ const analytics = (token: string): Plugin => ({
  * - raw.githack.com → raw.githubusercontent.com (redirige): iluminación (HDR) del laboratorio
  *   de química 3D (@react-three/drei). Solo descarga datos; no permite ejecutar scripts.
  */
-const CSP = [
+const buildCsp = (supabaseOrigin: string) => [
   "default-src 'self'",
   "script-src 'self' https://static.cloudflareinsights.com",
   // Atributos onclick="..." y similares: nunca (React no los usa).
@@ -225,7 +272,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://cloudflareinsights.com https://raw.githack.com https://raw.githubusercontent.com https://api.github.com",
+  `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ''} https://cloudflareinsights.com https://raw.githack.com https://raw.githubusercontent.com https://api.github.com`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "media-src 'self'",
@@ -233,16 +280,26 @@ const CSP = [
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  // El formulario de contacto solo se envía al propio sitio (Netlify Forms).
+  // Los formularios solo se envían al propio sitio.
   "form-action 'self'",
   "frame-ancestors 'none'",
   // Cualquier recurso pedido por http:// se pide por https://.
   'upgrade-insecure-requests',
 ].join('; ');
 
+/** Origen (https) de Supabase, de VITE_SUPABASE_URL: la única conexión a Supabase que la CSP deja pasar. */
+const supabaseOrigin = (value: string | undefined) => {
+  try {
+    const url = new URL(value ?? '');
+    return url.protocol === 'https:' ? url.origin : '';
+  } catch {
+    return '';
+  }
+};
+
 /** Cabeceras de seguridad para todas las páginas (Netlify y `npm run preview`). */
-const SECURITY_HEADERS: Record<string, string> = {
-  'Content-Security-Policy': CSP,
+const securityHeaders = (supabaseUrl: string | undefined): Record<string, string> => ({
+  'Content-Security-Policy': buildCsp(supabaseOrigin(supabaseUrl)),
   // Evita que otro sitio muestre esta página dentro de un iframe (clickjacking).
   'X-Frame-Options': 'DENY',
   // El navegador no adivina el tipo de archivo: un archivo se interpreta solo como lo que es.
@@ -277,15 +334,15 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-Permitted-Cross-Domain-Policies': 'none',
   // El filtro XSS antiguo de los navegadores causaba fallos; la protección real es la CSP.
   'X-XSS-Protection': '0',
-};
+});
 
-/** Genera dist/_headers para Netlify a partir de SECURITY_HEADERS (una sola fuente). */
-const netlifyHeaders = (): Plugin => ({
+/** Genera dist/_headers para Netlify a partir de securityHeaders() (una sola fuente). */
+const netlifyHeaders = (headers: Record<string, string>): Plugin => ({
   name: 'atlas-netlify-headers',
   apply: 'build',
   generateBundle() {
     const lines = ['/*'];
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) lines.push(`  ${name}: ${value}`);
+    for (const [name, value] of Object.entries(headers)) lines.push(`  ${name}: ${value}`);
     // Solo HTTPS durante un año (en local no aplica: por eso no va en la vista previa).
     lines.push('  Strict-Transport-Security: max-age=31536000; includeSubDomains');
     // Los archivos de Vite llevan hash en el nombre: se pueden guardar en caché mucho tiempo.
@@ -344,6 +401,7 @@ const readCoffeeWorksRelease = async (): Promise<ReleaseInfo | null> => {
 
 export default defineConfig(async ({ mode }) => {
     const env = loadEnv(mode, '.', '');
+    const headers = securityHeaders(env.VITE_SUPABASE_URL);
     const [coffeeWorksApps, coffeeWorksRelease] = await Promise.all([readCoffeeWorksApps(), readCoffeeWorksRelease()]);
     return {
       define: {
@@ -363,15 +421,16 @@ export default defineConfig(async ({ mode }) => {
         }
       },
       preview: {
-        headers: SECURITY_HEADERS,
+        headers,
       },
       plugins: [
         react(),
         iaDevFunction(env),
+        contactDevFunction(env),
         secretGuard(env),
         siteUrl(env.SITE_URL || ''),
         seoFiles(env.SITE_URL || ''),
-        netlifyHeaders(),
+        netlifyHeaders(headers),
         analytics(process.env.CF_ANALYTICS_TOKEN || env.CF_ANALYTICS_TOKEN || ''),
       ],
       resolve: {
