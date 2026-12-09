@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { ChatEvent } from '../../netlify/lib/ia/stream';
-import { streamChat } from '../../utils/ia/chatClient';
+import { streamChat, trimHistory } from '../../utils/ia/chatClient';
 
 const msgs = [{ role: 'user' as const, content: 'hola' }];
 const ndjson = (parts: string[], status = 200) =>
@@ -53,5 +53,21 @@ describe('streamChat', () => {
   test('si el stream se corta sin done, avisa y termina', async () => {
     const events = await collect(async () => ndjson(['{"type":"content","text":"Ho"}\n']));
     expect(events.at(-1)).toEqual({ type: 'done' });
+  });
+});
+
+describe('trimHistory', () => {
+  test('envía solo los últimos 20 mensajes', () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: `m${i}` }));
+    const trimmed = trimHistory(many);
+    expect(trimmed).toHaveLength(20);
+    expect(trimmed.at(-1)?.content).toBe('m29');
+  });
+
+  test('quita los más antiguos si la conversación pesa más de 60 KB', () => {
+    const heavy = Array.from({ length: 20 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: 'x'.repeat(10_000) + i }));
+    const trimmed = trimHistory(heavy);
+    expect(JSON.stringify({ messages: trimmed }).length).toBeLessThanOrEqual(60_000);
+    expect(trimmed.at(-1)?.content).toBe(heavy.at(-1)?.content);
   });
 });

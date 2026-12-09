@@ -9,6 +9,16 @@ export type { ChatEvent, ChatMessage };
 
 type Options = { signal?: AbortSignal; onEvent: (event: ChatEvent) => void; fetchImpl?: typeof fetch };
 
+const MAX_MESSAGES = 20;
+const MAX_JSON_CHARS = 60_000;
+
+/** Lo que se envía: los últimos 20 mensajes y, si pesan demasiado, sin los más antiguos. */
+export const trimHistory = (messages: ChatMessage[]): ChatMessage[] => {
+  let recent = messages.slice(-MAX_MESSAGES);
+  while (recent.length > 1 && JSON.stringify({ messages: recent }).length > MAX_JSON_CHARS) recent = recent.slice(1);
+  return recent;
+};
+
 const UNAVAILABLE = 'La IA no está disponible en este momento.';
 const OFFLINE = 'No hay conexión con la IA. Revisa tu internet e intenta de nuevo.';
 const CUT = 'La respuesta se cortó. Intenta de nuevo.';
@@ -29,7 +39,7 @@ export const streamChat = async (messages: ChatMessage[], { signal, onEvent, fet
     res = await fetchImpl('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages: trimHistory(messages) }),
       signal,
     });
   } catch {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { validateBody } from '../../netlify/lib/ia/validate';
+import { MAX_ASSISTANT_CHARS, validateBody } from '../../netlify/lib/ia/validate';
 
 describe('validateBody', () => {
   test('acepta una conversación válida', () => {
@@ -45,5 +45,36 @@ describe('validateBody', () => {
 
   test('rechaza contenido que no es texto', () => {
     expect(validateBody({ messages: [{ role: 'user', content: { a: 1 } }] }).ok).toBe(false);
+  });
+});
+
+describe('validateBody: respuestas largas de la IA', () => {
+  test('una respuesta larga de la IA no bloquea el siguiente mensaje', () => {
+    const r = validateBody({
+      messages: [
+        { role: 'user', content: 'planea mi página' },
+        { role: 'assistant', content: 'x'.repeat(5000) },
+        { role: 'user', content: 'sigue' },
+      ],
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  test('recorta respuestas de la IA muy largas en vez de rechazarlas', () => {
+    const r = validateBody({
+      messages: [
+        { role: 'user', content: 'hola' },
+        { role: 'assistant', content: 'x'.repeat(15_000) },
+        { role: 'user', content: 'sigue' },
+      ],
+    });
+    expect(r.ok && r.messages[1].content.length).toBe(MAX_ASSISTANT_CHARS);
+  });
+
+  test('solo valida los últimos 20 mensajes', () => {
+    const old = { role: 'user', content: 'x'.repeat(5000) };
+    const rest = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }));
+    rest.push({ role: 'user', content: 'final' });
+    expect(validateBody({ messages: [old, ...rest] }).ok).toBe(true);
   });
 });

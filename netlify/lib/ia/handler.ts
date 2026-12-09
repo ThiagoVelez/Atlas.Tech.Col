@@ -3,18 +3,19 @@
  * en el servidor, y solo viaja en la cabecera Authorization hacia AI_BASE_URL.
  */
 import { allowedOrigins, readConfig } from './config';
-import { encodeEvent, translateStream, type ChatEvent } from './stream';
+import { encodeEvent, TIMEOUT_MESSAGE, translateStream, type ChatEvent } from './stream';
 import { validateBody } from './validate';
 
 export const SYSTEM_PROMPT = [
-  'Eres la IA de AtlasTechCol, el asistente de Atlas Tech Col, una empresa colombiana que crea páginas web, aplicaciones y software a la medida.',
-  'Responde siempre en español, con claridad y brevedad, y usa listas cuando ayuden.',
+  'Eres Esmeralda, la IA de AtlasTechCol, el asistente de Atlas Tech Col, una empresa colombiana que crea páginas web, aplicaciones y software a la medida.',
+  'Responde siempre en español, con claridad y brevedad: como máximo unas 250 palabras, salvo que te pidan más detalle. Usa listas cuando ayuden.',
   'No inventes precios, plazos, garantías ni promesas de Atlas Tech Col: si te preguntan por eso, invita a escribir en atlastechcol.com/contacto.',
   'Si no sabes algo, dilo con honestidad.',
 ].join(' ');
 
 export const MAX_BODY_BYTES = 64 * 1024;
-export const MAX_TOKENS = 2048;
+// Con razonamiento activo, 2048 tokens tardaban ~49 s (cerca del límite de Netlify). 1200 deja margen.
+export const MAX_TOKENS = 1200;
 const DEFAULT_TIMEOUT_MS = 55_000;
 
 export type ChatDeps = {
@@ -59,13 +60,13 @@ const errorStream = (message: string) => {
 };
 
 const providerMessage = (status: number) => {
-  if (status === 429) return 'Se acabó el cupo gratuito de la IA por hoy. Vuelve a intentarlo mañana.';
+  // OpenRouter también responde 429 por el límite por minuto: no se manda al visitante a esperar hasta mañana.
+  if (status === 429) return 'Se alcanzó el cupo gratuito de la IA. Intenta de nuevo en unos minutos; si sigue igual, vuelve mañana.';
   if (status === 401 || status === 403) return 'La IA no está bien configurada.';
   if (status === 404) return 'El modelo de IA no está disponible en este momento.';
   return 'La IA no respondió. Intenta de nuevo en un momento.';
 };
 
-const TIMEOUT_MESSAGE = 'La IA tardó demasiado en responder. Intenta con una pregunta más corta.';
 
 const clientIp = (req: Request) =>
   req.headers.get('x-nf-client-connection-ip')?.trim() ||
@@ -105,7 +106,11 @@ export const handleChat = async (req: Request, deps: ChatDeps): Promise<Response
   }
 
   const origin = req.headers.get('origin');
-  if (!origin || !allowedOrigins(deps.env).includes(origin)) return jsonError(403, 'Origen no permitido.');
+  // Se acepta el mismo dominio que atiende la función (incluye las vistas previas de Netlify) y los configurados.
+  const sameOrigin = new URL(req.url).origin;
+  if (!origin || (origin !== sameOrigin && !allowedOrigins(deps.env).includes(origin))) {
+    return jsonError(403, 'Origen no permitido.');
+  }
 
   const config = readConfig(deps.env);
   if (!config) return jsonError(503, 'La IA no está configurada todavía.');
@@ -127,7 +132,11 @@ export const handleChat = async (req: Request, deps: ChatDeps): Promise<Response
   if (!body.ok) return jsonError(400, body.error);
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   const siteUrl = deps.env.SITE_URL || deps.env.URL;
 
   let upstream: Response;
@@ -169,5 +178,13 @@ export const handleChat = async (req: Request, deps: ChatDeps): Promise<Response
 
   // El límite de tiempo deja de correr cuando la respuesta termina.
   const stopTimer = new TransformStream<Uint8Array, Uint8Array>({ flush: () => clearTimeout(timer) });
-  return ndjson(translateStream(upstream.body).pipeThrough(stopTimer));
+  const translated = translateStream(upstream.body, {
+    isTimedOut: () => timedOut,
+    // Si el visitante corta, se cancela la llamada al proveedor y se detiene el reloj.
+    onCancel: () => {
+      clearTimeout(timer);
+      controller.abort();
+    },
+  });
+  return ndjson(translated.pipeThrough(stopTimer));
 };

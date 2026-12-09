@@ -35,3 +35,17 @@ describe('renderText', () => {
     expect(html('hola **mundo')).toBe('<p>hola **mundo</p>');
   });
 });
+
+describe('renderText: títulos y separadores', () => {
+  test('### se muestra como título', () => {
+    expect(html('### Paso 1')).toBe('<h3>Paso 1</h3>');
+  });
+
+  test('cualquier nivel de # se muestra como título, con formato dentro', () => {
+    expect(html('# **Guía**')).toBe('<h3><strong>Guía</strong></h3>');
+  });
+
+  test('--- se muestra como separador', () => {
+    expect(html('Hola\n\n---\n\nChao')).toBe('<p>Hola</p><hr/><p>Chao</p>');
+  });
+});

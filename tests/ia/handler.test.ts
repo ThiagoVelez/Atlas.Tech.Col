@@ -119,7 +119,7 @@ describe('handleChat: llamada al proveedor', () => {
     expect(body.messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT });
     expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'hola' });
     expect(body.stream).toBe(true);
-    expect(body.max_tokens).toBe(2048);
+    expect(body.max_tokens).toBe(1200);
     expect(init!.body as string).not.toContain(KEY);
   });
 
@@ -176,5 +176,34 @@ describe('handleChat: llamada al proveedor', () => {
     spies.forEach((s) => s.mockRestore());
     expect(logs.join('\n')).not.toContain(KEY);
     expect(logs.join('\n')).not.toContain('hola');
+  });
+});
+
+describe('handleChat: correcciones de la revisión', () => {
+  test('acepta su mismo dominio aunque no esté en las variables (vistas previas de Netlify)', async () => {
+    const res = await handleChat(post(valid), deps({ env: { AI_API_KEY: KEY } }));
+    expect(res.status).toBe(200);
+  });
+
+  test('si el visitante corta la respuesta, se cancela la llamada al proveedor', async () => {
+    let signal: AbortSignal | undefined;
+    const hanging = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Response(new ReadableStream({ pull() {} }), { status: 200 });
+    });
+    const res = await handleChat(post(valid), deps({ fetchImpl: hanging }));
+    await res.body!.cancel();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  test('el 429 del proveedor no manda al visitante a esperar hasta mañana', async () => {
+    const d = deps({ fetchImpl: vi.fn(async () => new Response('limit', { status: 429 })) });
+    const events = await readEvents((await handleChat(post(valid), d)).body!);
+    expect(events[0]).toEqual({ type: 'error', message: expect.stringContaining('unos minutos') });
+  });
+
+  test('la IA se llama Esmeralda y pide respuestas breves', () => {
+    expect(SYSTEM_PROMPT).toContain('Esmeralda');
+    expect(SYSTEM_PROMPT).toMatch(/250 palabras/);
   });
 });

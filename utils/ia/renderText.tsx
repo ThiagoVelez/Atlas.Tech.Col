@@ -7,6 +7,8 @@ import React from 'react';
 
 const BULLET = /^\s*[-*]\s+(.*)$/;
 const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
+const HEADING = /^\s*#{1,6}\s+(.*)$/;
+const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
 const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
   const nodes: React.ReactNode[] = [];
@@ -23,11 +25,21 @@ const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
   return nodes;
 };
 
-type Run = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
+type Run = { kind: 'p' | 'ul' | 'ol' | 'h' | 'hr'; lines: string[] };
 
 const toRuns = (block: string): Run[] => {
   const runs: Run[] = [];
   for (const line of block.split('\n')) {
+    // Títulos y separadores van solos: nunca se unen con otras líneas.
+    const heading = HEADING.exec(line);
+    if (heading) {
+      runs.push({ kind: 'h', lines: [heading[1]] });
+      continue;
+    }
+    if (RULE.test(line)) {
+      runs.push({ kind: 'hr', lines: [] });
+      continue;
+    }
     const bullet = BULLET.exec(line);
     const numbered = bullet ? null : NUMBERED.exec(line);
     const kind: Run['kind'] = bullet ? 'ul' : numbered ? 'ol' : 'p';
@@ -44,6 +56,8 @@ export const renderText = (text: string): React.ReactNode => {
   return blocks.flatMap((block, b) =>
     toRuns(block).map((run, r) => {
       const key = `${b}-${r}`;
+      if (run.kind === 'hr') return <hr key={key} />;
+      if (run.kind === 'h') return <h3 key={key}>{renderInline(run.lines[0], key)}</h3>;
       if (run.kind === 'p') {
         return (
           <p key={key}>
