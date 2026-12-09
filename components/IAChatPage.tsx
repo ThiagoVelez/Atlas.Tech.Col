@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, RotateCcw, SquarePen, Square } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUp, PanelLeftOpen, RotateCcw, SquarePen, Square } from 'lucide-react';
 import Navbar from './Navbar';
+import EsmeraldaSidebar from './EsmeraldaSidebar';
 import { streamChat, type ChatMessage } from '../utils/ia/chatClient';
 import { renderText } from '../utils/ia/renderText';
 
@@ -47,6 +48,11 @@ const IAChatPage: React.FC = () => {
   const followRef = useRef(true);
   // Altura real de la barra de navegación: la barra de Esmeralda se pega justo debajo.
   const [navHeight, setNavHeight] = useState(64);
+  // Menú lateral: en escritorio arranca abierto; en celular, cerrado hasta que se pida.
+  const [menuOpen, setMenuOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Identifica la conversación actual en el historial; cambia con cada conversación nueva.
+  const [conversationId, setConversationId] = useState(() => String(Date.now()));
 
   const busy = phase !== 'idle';
   const empty = messages.length === 0;
@@ -131,13 +137,22 @@ const IAChatPage: React.FC = () => {
 
   const stop = () => abortRef.current?.abort();
 
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+
   const reset = () => {
     abortRef.current?.abort();
     setMessages([]);
     setError(null);
     setDraft('');
+    setConversationId(String(Date.now()));
     inputRef.current?.focus();
   };
+
+  // El título de la conversación es el comienzo de la primera pregunta.
+  const firstQuestion = messages.find((m) => m.role === 'user')?.content.trim();
+  const conversations = firstQuestion
+    ? [{ id: conversationId, title: firstQuestion.length > 60 ? `${firstQuestion.slice(0, 60)}…` : firstQuestion }]
+    : [];
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -202,7 +217,19 @@ const IAChatPage: React.FC = () => {
     <div className="min-h-screen bg-white text-brand-heading flex flex-col font-sans overflow-x-clip">
       <Navbar />
 
-      <main className="relative flex-grow flex flex-col">
+      <main className="relative flex-grow flex">
+        <EsmeraldaSidebar
+          open={menuOpen}
+          onToggle={() => setMenuOpen((v) => !v)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={closeMobileMenu}
+          top={navHeight}
+          onNewChat={reset}
+          conversations={conversations}
+          activeId={conversations.length ? conversationId : null}
+        />
+
+        <div className="relative flex min-w-0 flex-grow flex-col">
         {/* El brillo de la gema: un resplandor esmeralda detrás del contenido, como el de Gemini pero verde y sobre blanco. */}
         <div
           aria-hidden="true"
@@ -210,25 +237,28 @@ const IAChatPage: React.FC = () => {
           style={{ background: 'radial-gradient(60% 50% at 50% 45%, rgba(0,210,106,0.12), rgba(255,255,255,0) 70%)' }}
         />
 
-        {!empty && (
-          <div className="z-30 sticky bg-white border-b border-brand-border" style={{ top: navHeight }}>
-            <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <EsmeraldaIcon size={28} />
-                <span className="font-display font-bold text-brand-heading">Esmeralda</span>
-                <span className="hidden sm:inline text-xs text-brand-muted">Versión de prueba</span>
-              </div>
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-brand-heading hover:bg-brand-surfaceSubtle transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
-              >
-                <SquarePen size={16} aria-hidden="true" />
-                Nueva conversación
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Celular y tableta: el menú de Esmeralda se abre desde aquí; en escritorio ya está a la izquierda. */}
+        <div className="z-30 sticky flex h-12 items-center justify-between px-2 lg:hidden" style={{ top: navHeight }}>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Abrir menú de Esmeralda"
+            aria-expanded={mobileMenuOpen}
+            className="rounded-full p-2.5 text-brand-body bg-white/80 backdrop-blur hover:bg-brand-surfaceSubtle hover:text-brand-heading transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+          >
+            <PanelLeftOpen size={20} aria-hidden="true" />
+          </button>
+          {!empty && (
+            <button
+              type="button"
+              onClick={reset}
+              aria-label="Nueva conversación"
+              className="rounded-full p-2.5 text-brand-body bg-white/80 backdrop-blur hover:bg-brand-surfaceSubtle hover:text-brand-heading transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
+            >
+              <SquarePen size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
 
         {empty ? (
           <section className="relative z-10 flex-grow flex flex-col items-center justify-center px-4 sm:px-6 py-12">
@@ -299,6 +329,7 @@ const IAChatPage: React.FC = () => {
             <div className="sticky bottom-0 pb-4 pt-6 bg-gradient-to-t from-white via-white to-transparent">{composer}</div>
           </section>
         )}
+        </div>
       </main>
     </div>
   );
