@@ -7,8 +7,12 @@ import { createRateLimiter } from '../lib/ia/rateLimit';
 
 const allow = createRateLimiter(6, 60_000);
 const allowGlobal = createRateLimiter(60, 60_000);
+// Búsqueda en internet: el cupo del buscador es mensual, así que su freno es más estricto.
+const searchPerIp = createRateLimiter(3, 60_000);
+const searchGlobal = createRateLimiter(20, 60_000);
+const allowSearch = (key: string, now: number) => searchPerIp(key, now) && searchGlobal('global', now);
 
 export default (req: Request) =>
-  handleChat(req, { env: process.env, fetchImpl: fetch, allow, allowGlobal, now: Date.now });
+  handleChat(req, { env: process.env, fetchImpl: fetch, allow, allowGlobal, allowSearch, now: Date.now });
 
 export const config = { path: '/api/chat' };

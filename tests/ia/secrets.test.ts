@@ -16,6 +16,11 @@ describe('findSecrets', () => {
     expect(findSecrets('task-' + 'x'.repeat(40))).toEqual([]);
   });
 
+  test('detecta una key de Tavily', () => {
+    expect(findSecrets('SEARCH_API_KEY=tvly-' + 'dev-Ab12'.repeat(4))).toHaveLength(1);
+    expect(findSecrets('tvly-corta')).toEqual([]);
+  });
+
   test('ignora textos cortos con forma de key', () => {
     expect(findSecrets('sk-or-v1-corta')).toEqual([]);
   });
