@@ -67,6 +67,28 @@ describe('searchWeb', () => {
     expect((init!.headers as Record<string, string>)['User-Agent']).toMatch(/^AtlasTechCol-Esmeralda\/1\.0 \(\+https:\/\/atlas\.co/);
   });
 
+  test.each([
+    ['¿Qué es la fotosíntesis? Responde en dos frases.', 'fotosíntesis'],
+    ['Explícame qué es un ATS', 'ATS'],
+    ['¿Cuál es la capital de Colombia?', 'capital Colombia'],
+  ])('a Wikipedia le llegan solo las palabras clave de la pregunta: %s', async (question, keywords) => {
+    const fetchImpl = router({ wiki: () => wikiOk() });
+    await searchWeb(question, { env: noKey, fetchImpl });
+    expect(new URL(String(fetchImpl.mock.calls[0][0])).searchParams.get('gsrsearch')).toBe(keywords);
+  });
+
+  test('si la pregunta no tiene palabras clave, a Wikipedia le llega tal cual', async () => {
+    const fetchImpl = router({ wiki: () => wikiOk() });
+    await searchWeb('¿Qué es?', { env: noKey, fetchImpl });
+    expect(new URL(String(fetchImpl.mock.calls[0][0])).searchParams.get('gsrsearch')).toBe('¿Qué es?');
+  });
+
+  test('a Tavily le llega la pregunta completa', async () => {
+    const fetchImpl = router({ tavily: () => tavilyOk() });
+    await searchWeb('¿Qué es la fotosíntesis? Responde en dos frases.', { env: withKey, fetchImpl });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1]!.body as string).query).toBe('¿Qué es la fotosíntesis? Responde en dos frases.');
+  });
+
   test.each([432, 429, 401])('si Tavily responde %i pasa a Wikipedia', async (status) => {
     const fetchImpl = router({ tavily: () => json({ detail: 'no' }, status), wiki: () => wikiOk() });
     const result = await searchWeb('fotosíntesis', { env: withKey, fetchImpl });

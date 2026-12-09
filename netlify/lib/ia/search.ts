@@ -23,6 +23,28 @@ const WIKIPEDIA_URL = 'https://es.wikipedia.org/w/api.php';
 
 const NONE: SearchResult = { provider: 'none', items: [] };
 
+/** Palabras que no ayudan a buscar en Wikipedia: preguntas, artículos e instrucciones al asistente. */
+const STOPWORDS = new Set(
+  (
+    'qué que cuál cuáles cual cuales cómo como cuándo cuando dónde donde quién quien quiénes por para con sin sobre ' +
+    'es son era fue ser está están hay el la los las un una unos unas lo al del de en y o u a se su sus mi me te le ' +
+    'explica explícame explicame dime cuéntame cuentame responde resume define háblame hablame sabes puedes podrías podrias'
+  ).split(' '),
+);
+
+/**
+ * Wikipedia busca por palabras, no entiende frases: "¿Qué es la fotosíntesis? Responde en dos frases"
+ * traía artículos sin relación. Se toma la primera oración y se quitan las palabras vacías.
+ */
+const wikipediaQuery = (query: string) => {
+  const first = query.split(/[?.!\n]/).map((part) => part.trim()).find(Boolean) ?? query;
+  const words = first
+    .replace(/[¿¡,;:"'()«»]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word && !STOPWORDS.has(word.toLowerCase()));
+  return words.length ? words.join(' ') : query;
+};
+
 const isWebUrl = (value: string) => {
   try {
     const { protocol } = new URL(value);
@@ -82,7 +104,7 @@ const searchWikipedia = async (query: string, deps: SearchDeps, timeoutMs: numbe
     action: 'query',
     format: 'json',
     generator: 'search',
-    gsrsearch: query,
+    gsrsearch: wikipediaQuery(query),
     gsrlimit: String(MAX_RESULTS),
     prop: 'extracts|info',
     exintro: '1',

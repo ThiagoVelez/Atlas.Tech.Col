@@ -208,7 +208,8 @@ const EsmeraldaSidebar: React.FC<Props> = ({ open, onToggle, onCloseMobile, mobi
               <dd className="mt-1">
                 Este sitio no guarda tus conversaciones: viven en esta pestaña y se borran al recargar. Para
                 responder, tus mensajes se envían a un modelo de IA de un tercero, por eso no escribas datos
-                personales.
+                personales. Si activas la búsqueda en internet, tu pregunta también se envía al buscador (Tavily o
+                Wikipedia).
               </dd>
             </div>
             <div className="rounded-2xl bg-brand-surfaceSubtle p-4">
