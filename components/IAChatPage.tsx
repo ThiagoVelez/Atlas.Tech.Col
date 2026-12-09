@@ -210,7 +210,7 @@ const IAChatPage: React.FC = () => {
         />
 
         {!empty && (
-          <div className="z-10 sticky bg-white border-b border-brand-border" style={{ top: navHeight }}>
+          <div className="z-30 sticky bg-white border-b border-brand-border" style={{ top: navHeight }}>
             <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <EsmeraldaIcon size={28} />

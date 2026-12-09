@@ -13,7 +13,8 @@ const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
   const nodes: React.ReactNode[] = [];
   // Enlaces solo si son http(s): cualquier otro esquema (javascript:, data:…) queda como texto.
-  const pattern = /\*\*([^*]+?)\*\*|`([^`]+?)`|\[([^\]]+?)\]\((https?:\/\/[^\s)]+)\)/g;
+  // Cursiva: *texto* pegado a los asteriscos, para que "5 * 3" no cuente.
+  const pattern = /\*\*([^*]+?)\*\*|`([^`]+?)`|\[([^\]]+?)\]\((https?:\/\/[^\s)]+)\)|\*([^\s*](?:[^*]*?[^\s*])?)\*/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
@@ -21,6 +22,7 @@ const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
     const key = `${keyPrefix}-${match.index}`;
     if (match[1] !== undefined) nodes.push(<strong key={key}>{match[1]}</strong>);
     else if (match[2] !== undefined) nodes.push(<code key={key}>{match[2]}</code>);
+    else if (match[5] !== undefined) nodes.push(<em key={key}>{match[5]}</em>);
     else {
       nodes.push(
         <a key={key} href={match[4]} target="_blank" rel="noopener noreferrer nofollow">

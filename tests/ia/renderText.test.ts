@@ -61,3 +61,13 @@ describe('renderText: enlaces', () => {
     expect(html('[clic](javascript:alert(1))')).toBe('<p>[clic](javascript:alert(1))</p>');
   });
 });
+
+describe('renderText: cursivas', () => {
+  test('*texto* se muestra en cursiva sin los asteriscos', () => {
+    expect(html('Usa *Experiencia laboral* y **Formación**.')).toBe('<p>Usa <em>Experiencia laboral</em> y <strong>Formación</strong>.</p>');
+  });
+
+  test('un asterisco suelto queda como texto', () => {
+    expect(html('5 * 3 = 15')).toBe('<p>5 * 3 = 15</p>');
+  });
+});
