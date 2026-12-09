@@ -1,0 +1,37 @@
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, test } from 'vitest';
+import { renderText } from '../../utils/ia/renderText';
+
+const html = (text: string) => renderToStaticMarkup(createElement(Fragment, null, renderText(text)));
+
+describe('renderText', () => {
+  test('negritas', () => {
+    expect(html('Hola **mundo**')).toBe('<p>Hola <strong>mundo</strong></p>');
+  });
+
+  test('listas con viñetas', () => {
+    expect(html('- uno\n- dos')).toBe('<ul><li>uno</li><li>dos</li></ul>');
+  });
+
+  test('listas numeradas', () => {
+    expect(html('1. uno\n2. dos')).toBe('<ol><li>uno</li><li>dos</li></ol>');
+  });
+
+  test('código en línea', () => {
+    expect(html('usa `npm test`')).toBe('<p>usa <code>npm test</code></p>');
+  });
+
+  test('saltos de línea y párrafos', () => {
+    expect(html('a\nb\n\nc')).toBe('<p>a<br/>b</p><p>c</p>');
+  });
+
+  test('el HTML del modelo se muestra como texto, nunca se interpreta', () => {
+    expect(html('<script>alert(1)</script>')).toBe('<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>');
+    expect(html('**<img src=x onerror=alert(1)>**')).toBe('<p><strong>&lt;img src=x onerror=alert(1)&gt;</strong></p>');
+  });
+
+  test('negrita sin cerrar queda como texto', () => {
+    expect(html('hola **mundo')).toBe('<p>hola **mundo</p>');
+  });
+});

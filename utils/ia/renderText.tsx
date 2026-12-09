@@ -1,0 +1,69 @@
+/**
+ * Muestra el texto de la IA con un formato básico (párrafos, listas, **negrita**, `código`). Todo se
+ * arma con elementos de React, así que cualquier HTML que devuelva el modelo se ve como texto y nunca
+ * se interpreta. No usa dangerouslySetInnerHTML.
+ */
+import React from 'react';
+
+const BULLET = /^\s*[-*]\s+(.*)$/;
+const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
+
+const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
+  const nodes: React.ReactNode[] = [];
+  const pattern = /\*\*([^*]+?)\*\*|`([^`]+?)`/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text))) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    const key = `${keyPrefix}-${match.index}`;
+    nodes.push(match[1] !== undefined ? <strong key={key}>{match[1]}</strong> : <code key={key}>{match[2]}</code>);
+    last = pattern.lastIndex;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+};
+
+type Run = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
+
+const toRuns = (block: string): Run[] => {
+  const runs: Run[] = [];
+  for (const line of block.split('\n')) {
+    const bullet = BULLET.exec(line);
+    const numbered = bullet ? null : NUMBERED.exec(line);
+    const kind: Run['kind'] = bullet ? 'ul' : numbered ? 'ol' : 'p';
+    const content = bullet?.[1] ?? numbered?.[1] ?? line;
+    const current = runs[runs.length - 1];
+    if (current && current.kind === kind) current.lines.push(content);
+    else runs.push({ kind, lines: [content] });
+  }
+  return runs;
+};
+
+export const renderText = (text: string): React.ReactNode => {
+  const blocks = text.replace(/\r\n/g, '\n').split(/\n\s*\n/).filter((b) => b.trim());
+  return blocks.flatMap((block, b) =>
+    toRuns(block).map((run, r) => {
+      const key = `${b}-${r}`;
+      if (run.kind === 'p') {
+        return (
+          <p key={key}>
+            {run.lines.map((line, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && <br />}
+                {renderInline(line, `${key}-${i}`)}
+              </React.Fragment>
+            ))}
+          </p>
+        );
+      }
+      const List = run.kind;
+      return (
+        <List key={key}>
+          {run.lines.map((line, i) => (
+            <li key={i}>{renderInline(line, `${key}-${i}`)}</li>
+          ))}
+        </List>
+      );
+    }),
+  );
+};
