@@ -109,6 +109,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Calculadora de Planificación de CPU',
     category: 'ingenieria',
     categoryLabel: 'Ingeniería de Sistemas',
+    product: true,
     badge: 'Sistemas Operativos',
     description: 'Simulador algorítmico de planificación de procesos con ejecución interactiva de algoritmos FCFS, SJF, Round Robin y Prioridad con diagrama de Gantt.',
     features: ['Métricas de espera y retorno', 'Diagrama interactivo de Gantt', 'Comparativa multialgoritmo', 'Exportación a Excel'],
@@ -121,6 +122,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Herramienta ETL de Datos',
     category: 'ingenieria',
     categoryLabel: 'Analítica & Datos',
+    product: true,
     badge: 'Data Pipeline',
     description: 'Carga, perfilado estadístico, transformaciones avanzadas, limpieza de nulos y visualización interactiva de conjuntos de datos en CSV, Excel o JSON.',
     features: ['Diagnóstico de calidad automático', 'Transformación sin código', 'Gráficos dinámicos', 'Exportación multiformato'],
@@ -145,6 +147,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Calculadora Científica & Graficador Lite',
     category: 'lite',
     categoryLabel: 'Herramientas Lite',
+    product: true,
     badge: 'Utilidad Rápida',
     description: 'Herramienta de cálculo matemático avanzado: evaluación de funciones trigonométricas, cálculo matricial y graficador de curvas en tiempo real.',
     features: ['Evaluador algebraico rápido', 'Graficador de funciones cartesianas', 'Operaciones trigonométricas', 'Interfaz optimizada'],
@@ -157,6 +160,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Generador de Códigos QR',
     category: 'lite',
     categoryLabel: 'Herramientas Lite',
+    product: true,
     badge: 'Para negocios',
     description: 'Crea códigos QR para tu página, tu WhatsApp, la red WiFi del local o cualquier texto, y descárgalos listos para imprimir.',
     features: ['Enlace, WhatsApp, WiFi o texto', 'Colores personalizables', 'Descarga en PNG y SVG', 'Funciona sin conexión'],
@@ -169,6 +173,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Calculadora de Precios e IVA',
     category: 'admin',
     categoryLabel: 'Gestión Empresarial',
+    product: true,
     badge: 'Emprendedores',
     description: 'A partir del costo y el margen que quieres ganar, calcula el precio de venta con IVA, la ganancia por unidad y cuántas unidades necesitas vender al mes para cubrir gastos.',
     features: ['IVA del 19%, 5% o exento', 'Margen sobre el precio de venta', 'Punto de equilibrio mensual', 'Valores en pesos colombianos'],
@@ -181,6 +186,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Compresor de Imágenes a WebP',
     category: 'lite',
     categoryLabel: 'Herramientas Lite',
+    product: true,
     badge: 'Para tu web',
     description: 'Reduce el peso de tus fotos para tu página o tus redes. Las imágenes se procesan en tu propio navegador: no se suben a ningún servidor.',
     features: ['Varias imágenes a la vez', 'Calidad y tamaño ajustables', 'Compara el peso antes y después', 'Descarga individual'],
@@ -193,6 +199,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Cotizador de Página Web',
     category: 'ingenieria',
     categoryLabel: 'Desarrollo Web',
+    product: true,
     badge: 'Arma tu proyecto',
     description: 'Elige el tipo de sitio, las secciones y las funciones que necesitas, y envíanos el resumen para recibir una cotización a la medida.',
     features: ['Tipos de sitio y funciones', 'Resumen claro del alcance', 'Se envía al formulario de contacto', 'Sin registrarse'],
@@ -205,6 +212,7 @@ const SERVICES_DATA: ServiceItem[] = [
     title: 'Generador de Cotizaciones en PDF',
     category: 'admin',
     categoryLabel: 'Gestión Empresarial',
+    product: true,
     badge: 'Documentos',
     description: 'Arma la cotización de tu negocio con tus datos, los productos, el IVA y el total, y guárdala en PDF para enviarla a tu cliente.',
     features: ['Productos y cantidades', 'IVA por producto', 'Totales automáticos', 'Guardar como PDF o imprimir'],
@@ -250,7 +258,9 @@ export const AplicacionWebPage: React.FC = () => {
   const filteredServices = useMemo(() => {
     const q = normalizeText(debouncedQuery);
     return SERVICES_DATA.filter(service => {
-      const matchesCategory = selectedCategory === 'todos' || service.category === selectedCategory;
+      // 'En Línea' agrupa todas las apps completas, sin importar su área.
+      const matchesCategory = selectedCategory === 'todos' ||
+        (selectedCategory === 'productos' ? !!service.product : service.category === selectedCategory);
       const matchesSearch = !q ||
         normalizeText(service.title).includes(q) ||
         normalizeText(service.description).includes(q) ||
