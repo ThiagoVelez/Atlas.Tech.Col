@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, History, Loader2, LogOut, Lock, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
+import { Eye, EyeOff, History, Loader2, LogOut, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Navbar from './Navbar';
-import Footer from './Footer';
 import Picture from './Picture';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
@@ -357,20 +356,12 @@ export const CuentaPage: React.FC = () => {
                   .
                 </p>
               )}
-              <p className="flex items-start gap-2 border-t border-brand-border pt-4 text-xs text-slate-500">
-                <Lock size={14} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
-                <span>
-                  Conexión cifrada (HTTPS). El inicio de sesión usa PKCE con SHA-256 y tu contraseña se guarda solo como hash bcrypt:
-                  nadie, ni nosotros, puede leerla.
-                </span>
-              </p>
             </form>
           )}
             </section>
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 };
