@@ -159,7 +159,7 @@ const ChristmasCard: React.FC<{ item: NewsItem; now: number }> = ({ item, now })
       </div>
 
       <div className="text-center md:text-left">
-        <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+        <div className="flex flex-col items-center md:items-start gap-2.5">
           <span className="pixel-chip inline-flex items-center gap-2 bg-emerald-50 px-2.5 py-1 font-pixel text-xs sm:text-sm text-emerald-800 uppercase">
             <PixelIcon map={GIFT} colors={GIFT_COLORS} size={18} />
             {item.category}
