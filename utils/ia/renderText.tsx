@@ -12,13 +12,22 @@ const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
 const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
   const nodes: React.ReactNode[] = [];
-  const pattern = /\*\*([^*]+?)\*\*|`([^`]+?)`/g;
+  // Enlaces solo si son http(s): cualquier otro esquema (javascript:, data:…) queda como texto.
+  const pattern = /\*\*([^*]+?)\*\*|`([^`]+?)`|\[([^\]]+?)\]\((https?:\/\/[^\s)]+)\)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
     if (match.index > last) nodes.push(text.slice(last, match.index));
     const key = `${keyPrefix}-${match.index}`;
-    nodes.push(match[1] !== undefined ? <strong key={key}>{match[1]}</strong> : <code key={key}>{match[2]}</code>);
+    if (match[1] !== undefined) nodes.push(<strong key={key}>{match[1]}</strong>);
+    else if (match[2] !== undefined) nodes.push(<code key={key}>{match[2]}</code>);
+    else {
+      nodes.push(
+        <a key={key} href={match[4]} target="_blank" rel="noopener noreferrer nofollow">
+          {match[3]}
+        </a>,
+      );
+    }
     last = pattern.lastIndex;
   }
   if (last < text.length) nodes.push(text.slice(last));

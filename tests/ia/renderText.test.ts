@@ -49,3 +49,15 @@ describe('renderText: títulos y separadores', () => {
     expect(html('Hola\n\n---\n\nChao')).toBe('<p>Hola</p><hr/><p>Chao</p>');
   });
 });
+
+describe('renderText: enlaces', () => {
+  test('[texto](https://…) se vuelve un enlace que abre aparte', () => {
+    expect(html('Escribe en [contacto](https://atlastechcol.com/contacto).')).toBe(
+      '<p>Escribe en <a href="https://atlastechcol.com/contacto" target="_blank" rel="noopener noreferrer nofollow">contacto</a>.</p>',
+    );
+  });
+
+  test('un enlace que no es http(s) queda como texto', () => {
+    expect(html('[clic](javascript:alert(1))')).toBe('<p>[clic](javascript:alert(1))</p>');
+  });
+});

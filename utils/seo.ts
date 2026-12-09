@@ -53,8 +53,8 @@ const PAGE_META: Record<string, PageMeta> = {
       'Página web profesional, ficha de Google Maps y botón de WhatsApp para negocios del Valle del Cauca. Precio fijo, lista en 7 días y a tu nombre.',
   },
   '/ia': {
-    title: `IA de AtlasTechCol | ${SITE}`,
-    description: 'Muy pronto: el asistente de inteligencia artificial de Atlas Tech Col para chatear y resolver tus dudas.',
+    title: `Esmeralda, la IA de AtlasTechCol | ${SITE}`,
+    description: 'Chatea con Esmeralda, la inteligencia artificial de Atlas Tech Col: resuelve dudas y te ayuda a planear tus proyectos.',
     noIndex: true,
   },
   '/privacidad': {
