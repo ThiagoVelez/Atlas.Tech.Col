@@ -29,7 +29,7 @@ const loaders = {
   contacto: () => import('./components/ContactoPage'),
   servicio: () => import('./components/ServiceDetailPage'),
   blog: () => import('./components/BlogPages'),
-  proximamente: () => import('./components/ProximamentePage'),
+  ia: () => import('./components/IAChatPage'),
   noticias: () => import('./components/NoticiasPage'),
   descargas: () => import('./components/DescargasPage'),
   privacidad: () => import('./components/PrivacidadPage'),
@@ -46,7 +46,7 @@ const BlogPostPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogPos
 const NoticiasPage = lazy(loaders.noticias);
 const AplicacionWebPage = lazy(loaders.aplicacionWeb);
 const OfertaPage = lazy(loaders.oferta);
-const IAPage = lazy(() => loaders.proximamente().then((m) => ({ default: m.IAPage })));
+const IAPage = lazy(loaders.ia);
 const DescargasPage = lazy(loaders.descargas);
 const PrivacidadPage = lazy(loaders.privacidad);
 const NotFoundPage = lazy(loaders.noEncontrada);
@@ -60,7 +60,7 @@ const loaderFor = (path: string) => {
   if (path === '/contacto') return loaders.contacto;
   if (path === '/blog' || path.startsWith('/blog/')) return loaders.blog;
   if (path === '/noticias') return loaders.noticias;
-  if (path === '/ia') return loaders.proximamente;
+  if (path === '/ia') return loaders.ia;
   if (path === '/aplicacion-web') return loaders.aplicacionWeb;
   if (path === '/negocio-en-linea') return loaders.oferta;
   if (path === '/descargas') return loaders.descargas;

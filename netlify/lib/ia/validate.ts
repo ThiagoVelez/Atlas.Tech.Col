@@ -4,7 +4,8 @@ export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 export const MAX_MESSAGES = 20;
 export const MAX_CHARS = 4000;
 
-type Result = { ok: true; messages: ChatMessage[] } | { ok: false; error: string };
+// Ambos lados declaran los dos campos: el proyecto no usa modo estricto y así se pueden leer sin estrecharlos.
+type Result = { ok: true; messages: ChatMessage[]; error?: undefined } | { ok: false; error: string; messages?: undefined };
 
 const fail = (error: string): Result => ({ ok: false, error });
 

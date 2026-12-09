@@ -18,7 +18,7 @@ const NAV_LINKS: NavLink[] = [
 /** Secciones secundarias, agrupadas en "Más". */
 const MORE_LINKS: NavLink[] = [
   { name: 'Descarga nuestras apps para PC', href: '/descargas', description: 'CoffeeWorks para Windows y Linux' },
-  { name: 'IA de AtlasTechCol', href: '/ia', description: 'Asistente con inteligencia artificial · Próximamente' },
+  { name: 'IA de AtlasTechCol', href: '/ia', description: 'Asistente con inteligencia artificial · En prueba' },
   { name: 'Noticias', href: '/noticias', description: 'Novedades, lanzamientos y mensajes' },
 ];
 

@@ -15,6 +15,67 @@ const siteUrl = (fallback: string): Plugin => ({
   transformIndexHtml: (html) => html.split('%SITE_URL%').join((process.env.URL || fallback).replace(/\/$/, '')),
 });
 
+/**
+ * En `npm run dev`, monta la misma función de Netlify (/api/chat) dentro del servidor de Vite, antes
+ * del proxy /api hacia FastAPI. Así se prueba en local exactamente el código que corre en Netlify.
+ * La key sale de .env.local y nunca llega al navegador.
+ */
+const iaDevFunction = (env: Record<string, string>): Plugin => ({
+  name: 'atlas-ia-dev-function',
+  apply: 'serve',
+  configureServer(server) {
+    const devEnv = { ...env, AI_ALLOW_LOCALHOST: '1' };
+    let limiters: { allow: (k: string, n: number) => boolean; allowGlobal: (k: string, n: number) => boolean } | null = null;
+
+    // Middleware directo (no devuelto) para que corra antes del proxy /api.
+    server.middlewares.use('/api/chat', async (req, res) => {
+      try {
+        const { handleChat } = await server.ssrLoadModule('/netlify/lib/ia/handler.ts');
+        if (!limiters) {
+          const { createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
+          limiters = { allow: createRateLimiter(6, 60_000), allowGlobal: createRateLimiter(60, 60_000) };
+        }
+
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) chunks.push(chunk as Buffer);
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(req.headers)) {
+          if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+        }
+        headers.set('x-forwarded-for', req.socket.remoteAddress ?? 'local');
+        const method = req.method ?? 'GET';
+        const request = new Request(`http://localhost/api/chat`, {
+          method,
+          headers,
+          body: method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks),
+        });
+
+        const response: Response = await handleChat(request, {
+          env: devEnv,
+          fetchImpl: fetch,
+          ...limiters,
+          now: Date.now,
+        });
+        res.statusCode = response.status;
+        response.headers.forEach((value, name) => res.setHeader(name, value));
+        if (!response.body) return res.end();
+        const reader = response.body.getReader();
+        // Si el visitante pulsa "Detener", se deja de leer al modelo.
+        res.on('close', () => reader.cancel().catch(() => {}));
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          res.write(value);
+        }
+        res.end();
+      } catch {
+        if (!res.headersSent) res.statusCode = 500;
+        res.end();
+      }
+    });
+  },
+});
+
 /** Correo para reportes de seguridad y política publicada (SECURITY.md del repositorio). */
 const SECURITY_CONTACT = 'atlastechcol@gmail.com';
 const SECURITY_POLICY_URL = 'https://github.com/ThiagoVelez/Atlas.Tech.Col/blob/main/SECURITY.md';
@@ -240,6 +301,7 @@ export default defineConfig(async ({ mode }) => {
       },
       plugins: [
         react(),
+        iaDevFunction(env),
         siteUrl(env.SITE_URL || ''),
         seoFiles(env.SITE_URL || ''),
         netlifyHeaders(),
