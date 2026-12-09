@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Gift, Sparkles } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import Picture from './Picture';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -34,6 +34,49 @@ const SNOW = [
 
 /** Luces de la guirnalda (verde, blanco y negro, como el sitio). */
 const LIGHTS = ['bg-brand-emerald', 'bg-white', 'bg-neutral-900', 'bg-emerald-300'];
+
+/** Ícono en pixel art: cada letra del mapa es un pixel de un color (punto = vacío). */
+const PixelIcon: React.FC<{ map: string[]; colors: Record<string, string>; size: number }> = ({ map, colors, size }) => (
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={(size * map.length) / map[0].length}
+    viewBox={`0 0 ${map[0].length} ${map.length}`}
+    shapeRendering="crispEdges"
+    className="shrink-0"
+  >
+    {map.flatMap((row, y) =>
+      [...row].map((cell, x) => (cell in colors ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={colors[cell]} /> : null)),
+    )}
+  </svg>
+);
+
+/** Regalo: caja verde, cinta blanca y moño. */
+const GIFT = [
+  '..k...k..',
+  '.kwk.kwk.',
+  '..kwkwk..',
+  'kkkkwkkkk',
+  'kgggwgggk',
+  'kkkkwkkkk',
+  '.kgdwgdk.',
+  '.kggwggk.',
+  '.kgdwgdk.',
+  '.kkkkkkk.',
+];
+const GIFT_COLORS = { k: '#0a0a0a', g: '#00d26a', d: '#059669', w: '#ffffff' };
+
+/** Corazón verde. */
+const HEART = [
+  '.kk.kk.',
+  'kggkgwk',
+  'kgggggk',
+  'kgggggk',
+  '.kgggk.',
+  '..kgk..',
+  '...k...',
+];
+const HEART_COLORS = { k: '#0a0a0a', g: '#00d26a', w: '#ffffff' };
 
 const NEW_YEAR = Date.parse('2027-01-01T00:00:00-05:00');
 
@@ -117,8 +160,8 @@ const ChristmasCard: React.FC<{ item: NewsItem; now: number }> = ({ item, now })
 
       <div className="text-center md:text-left">
         <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-            <Gift size={13} aria-hidden="true" />
+          <span className="pixel-chip inline-flex items-center gap-2 bg-emerald-50 px-2.5 py-1 font-pixel text-xs sm:text-sm text-emerald-800 uppercase">
+            <PixelIcon map={GIFT} colors={GIFT_COLORS} size={18} />
             {item.category}
           </span>
           <span className="text-xs text-neutral-500">{formatNewsDate(item)}</span>
@@ -139,9 +182,11 @@ const ChristmasCard: React.FC<{ item: NewsItem; now: number }> = ({ item, now })
 
         <div className="mt-6 flex flex-col gap-5 items-center md:items-start">
           {now < NEW_YEAR && <Countdown now={now} />}
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-700">
-            <Sparkles size={16} className="text-brand-emerald" aria-hidden="true" />
-            Con cariño, el equipo de Atlas Tech Col
+          <p className="pixel-chip inline-flex items-center gap-2.5 bg-white px-3 py-2 font-pixel text-xs sm:text-sm text-neutral-900 leading-snug text-left">
+            <PixelIcon map={HEART} colors={HEART_COLORS} size={21} />
+            <span>
+              Con cariño, el equipo de <span className="whitespace-nowrap">Atlas<span className="text-emerald-600">Tech</span>Col</span>
+            </span>
           </p>
         </div>
       </div>
