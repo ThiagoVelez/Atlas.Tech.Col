@@ -22,7 +22,7 @@ import { ACCEPTED_CV, CVReadError, extractCV, type ExtractedCV } from '../../uti
 import { analyzeCV, formatYears, type ATSOptions, type ATSResult, type CategoryResult, type Check } from '../../utils/ats/analyze';
 import { COUNTRIES, EDUCATION_LEVELS, EXPERIENCE_LEVELS, JOB_AREAS, SCHEDULES } from '../../utils/ats/catalog';
 import { buildATSReportPdf, makeReportCode } from '../../utils/ats/reportPdf';
-import { ATS_RETENTION_DAYS, EMAIL_MAX, isValidEmail, secondsUntilNextSend, sendATSReport } from '../../utils/ats/sendReport';
+import { ATS_RETENTION_DAYS, EMAIL_MAX, isValidEmail, secondsUntilNextSend, sendATSReport, type SendMode } from '../../utils/ats/sendReport';
 import { downloadPdfBlob } from '../../utils/requestPdf';
 
 type Step = 'subir' | 'datos' | 'analizando' | 'resultado';
@@ -420,7 +420,7 @@ const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ r
   const [consent, setConsent] = useState(false);
   const [botField, setBotField] = useState('');
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<SendMode | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const download = async () => {
@@ -446,8 +446,7 @@ const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ r
     setSending(true);
     try {
       const pdf = await buildATSReportPdf(result, options, code);
-      await sendATSReport({ email, code, total: result.total, pdf, botField });
-      setSent(true);
+      setSent(await sendATSReport({ email, code, total: result.total, pdf, botField }));
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'No pudimos enviar la solicitud. Intenta de nuevo.');
     } finally {
@@ -479,10 +478,17 @@ const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ r
         {sent ? (
           <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-neutral-800 flex gap-3">
             <CheckIcon size={20} className="shrink-0 text-emerald-700 mt-0.5" />
-            <p>
-              <strong>Solicitud recibida.</strong> Te enviaremos el informe <strong className="font-mono">{code}</strong> a <strong>{email.trim().toLowerCase()}</strong> en un
-              máximo de 24 horas hábiles. Si no lo ves, revisa la carpeta de spam. Mientras tanto puedes descargarlo con el botón de arriba.
-            </p>
+            {sent === 'auto' ? (
+              <p>
+                <strong>¡Listo, ya te lo enviamos!</strong> El informe <strong className="font-mono">{code}</strong> va en camino a{' '}
+                <strong>{email.trim().toLowerCase()}</strong> y suele llegar en menos de un minuto. Si no lo ves, revisa la carpeta de spam o promociones.
+              </p>
+            ) : (
+              <p>
+                <strong>Solicitud recibida.</strong> Te enviaremos el informe <strong className="font-mono">{code}</strong> a <strong>{email.trim().toLowerCase()}</strong> en un
+                máximo de 24 horas hábiles. Si no lo ves, revisa la carpeta de spam. Mientras tanto puedes descargarlo con el botón de arriba.
+              </p>
+            )}
           </div>
         ) : (
           <form onSubmit={send} noValidate name="informe-ats" className="space-y-4">
@@ -520,8 +526,8 @@ const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ r
               />
               <span>
                 Autorizo a Atlas Tech Col, conforme a la Ley 1581 de 2012 y el Decreto 1074 de 2015, a tratar mi correo y este informe{' '}
-                <strong>únicamente para enviármelo</strong>. Entiendo que el informe no incluye mi hoja de vida ni mis datos de contacto, que la solicitud se procesa con
-                Netlify y Google (Gmail) como encargados, que se elimina a más tardar {ATS_RETENTION_DAYS} días después del envío y que puedo conocer, actualizar,
+                <strong>únicamente para enviármelo</strong>. Entiendo que el informe no incluye mi hoja de vida ni mis datos de contacto, que el envío se procesa con
+                Brevo, Netlify y Google (Gmail) como encargados, con servidores fuera de Colombia, que no se guarda copia más allá de {ATS_RETENTION_DAYS} días después del envío y que puedo conocer, actualizar,
                 rectificar o suprimir mis datos y revocar esta autorización en cualquier momento. He leído la{' '}
                 <a href="/privacidad" target="_blank" rel="noopener" className="font-bold text-emerald-700 underline underline-offset-2">
                   política de tratamiento de datos
@@ -539,7 +545,7 @@ const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ r
             </button>
             <p className="text-xs text-neutral-500 flex items-start gap-1.5">
               <Lock size={13} className="shrink-0 mt-0.5" />
-              Conexión cifrada (HTTPS). Lo recibirás en un máximo de 24 horas hábiles. No usamos tu correo para publicidad ni lo compartimos.
+              Conexión cifrada (HTTPS). Normalmente llega en menos de un minuto. No usamos tu correo para publicidad ni lo compartimos.
             </p>
           </form>
         )}
