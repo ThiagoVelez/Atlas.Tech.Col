@@ -2,7 +2,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { handleChat, SYSTEM_PROMPT, type ChatDeps } from '../../netlify/lib/ia/handler';
 import { readEvents, streamFrom } from './helpers';
 
-const KEY = 'sk-or-v1-clave-super-secreta-de-prueba';
+// No tiene forma de key real a propósito, para que el guardia del repositorio no la marque.
+const KEY = 'clave-super-secreta-de-prueba';
 const ORIGIN = 'https://atlas.co';
 const env = { AI_API_KEY: KEY, SITE_URL: ORIGIN };
 const okStream = () =>

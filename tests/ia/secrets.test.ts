@@ -1,0 +1,37 @@
+import { describe, expect, test } from 'vitest';
+import { findSecrets } from '../../scripts/secret-patterns.mjs';
+
+const OPENROUTER = 'sk-or-v1-' + 'a1'.repeat(32);
+
+describe('findSecrets', () => {
+  test('detecta una key de OpenRouter', () => {
+    expect(findSecrets(`const k = "${OPENROUTER}";`)).toHaveLength(1);
+  });
+
+  test('detecta keys estilo sk- de otros proveedores', () => {
+    expect(findSecrets('OPENAI=sk-' + 'Ab9_'.repeat(10))).toHaveLength(1);
+  });
+
+  test('no confunde palabras que contienen sk-', () => {
+    expect(findSecrets('task-' + 'x'.repeat(40))).toEqual([]);
+  });
+
+  test('ignora textos cortos con forma de key', () => {
+    expect(findSecrets('sk-or-v1-corta')).toEqual([]);
+  });
+
+  test('detecta el valor exacto de una key conocida', () => {
+    expect(findSecrets('hola XYZ123456789012345 chao', ['XYZ123456789012345'])).toHaveLength(1);
+  });
+
+  test('ignora valores conocidos vacíos o muy cortos', () => {
+    expect(findSecrets('hola abc', ['abc', '', undefined])).toEqual([]);
+  });
+
+  test('nunca devuelve el valor del secreto', () => {
+    const found = findSecrets(`a ${OPENROUTER} b XYZ123456789012345`, ['XYZ123456789012345']);
+    expect(found.length).toBe(2);
+    expect(JSON.stringify(found)).not.toContain(OPENROUTER);
+    expect(JSON.stringify(found)).not.toContain('XYZ123456789012345');
+  });
+});

@@ -5,6 +5,47 @@ import type { Plugin } from 'vite';
 import { INTERNAL_ROUTES, NOINDEX_ROUTES } from './utils/routes';
 import { COFFEEWORKS_CARGO_URL, countCoffeeWorksApps } from './content/estadisticas';
 import { COFFEEWORKS_RELEASES_URL, parseLatestRelease, type ReleaseInfo } from './content/release';
+import { readdirSync, readFileSync } from 'fs';
+import { findSecrets } from './scripts/secret-patterns.mjs';
+
+/**
+ * Guardia del build: detiene la publicación si una key de IA podría terminar en la página.
+ * 1. Ninguna variable VITE_* (las únicas que llegan al navegador) puede contener una key.
+ * 2. Al terminar, revisa cada archivo de dist/ buscando keys y el valor exacto de AI_API_KEY.
+ */
+const secretGuard = (env: Record<string, string>): Plugin => {
+  let outDir = 'dist';
+  return {
+    name: 'atlas-secret-guard',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+      for (const [name, value] of Object.entries(env)) {
+        if (name.startsWith('VITE_') && findSecrets(value, [env.AI_API_KEY]).length) {
+          throw new Error(`[secretos] La variable ${name} contiene una key y llegaría al navegador. Quítala.`);
+        }
+      }
+    },
+    closeBundle() {
+      const hits: string[] = [];
+      const walk = (dir: string) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (!/\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|pdf|zip|glb)$/i.test(entry.name)) {
+            for (const kind of findSecrets(readFileSync(full, 'utf8'), [env.AI_API_KEY])) {
+              hits.push(`${path.relative(outDir, full)} → ${kind}`);
+            }
+          }
+        }
+      };
+      walk(outDir);
+      if (hits.length) {
+        throw new Error(`[secretos] El build contiene keys y no se publica:\n  ${hits.join('\n  ')}`);
+      }
+    },
+  };
+};
 
 /**
  * Completa %SITE_URL% en index.html (enlaces absolutos para la vista previa al compartir).
@@ -302,6 +343,7 @@ export default defineConfig(async ({ mode }) => {
       plugins: [
         react(),
         iaDevFunction(env),
+        secretGuard(env),
         siteUrl(env.SITE_URL || ''),
         seoFiles(env.SITE_URL || ''),
         netlifyHeaders(),
