@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { MessageSquare, PanelLeftClose, PanelLeftOpen, Settings, SquarePen, X } from 'lucide-react';
+import { MessageSquare, PanelLeftClose, Settings, SquarePen, X } from 'lucide-react';
 import { EsmeraldaIcon } from './EsmeraldaPanel';
 
 /** Una conversación de la lista. Hoy solo existe la actual; cuando se guarde el historial, llegarán más. */
@@ -85,7 +85,8 @@ const EsmeraldaSidebar: React.FC<Props> = ({ open, onToggle, onCloseMobile, mobi
             title={open ? 'Recoger menú' : 'Abrir menú'}
             className="rounded-full p-2 text-brand-body transition-colors hover:bg-white hover:text-brand-heading focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
           >
-            {open ? <PanelLeftClose size={20} aria-hidden="true" /> : <PanelLeftOpen size={20} aria-hidden="true" />}
+            {/* Recogido, el botón para abrir es el ícono de Esmeralda. */}
+            {open ? <PanelLeftClose size={20} aria-hidden="true" /> : <EsmeraldaIcon size={24} />}
           </button>
         )}
       </div>

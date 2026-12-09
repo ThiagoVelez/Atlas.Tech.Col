@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUp, PanelLeftOpen, RotateCcw, SquarePen, Square } from 'lucide-react';
+import { ArrowUp, RotateCcw, SquarePen, Square } from 'lucide-react';
 import Navbar from './Navbar';
 import EsmeraldaSidebar from './EsmeraldaSidebar';
 import { streamChat, type ChatMessage } from '../utils/ia/chatClient';
@@ -246,7 +246,7 @@ const IAChatPage: React.FC = () => {
             aria-expanded={mobileMenuOpen}
             className="rounded-full p-2.5 text-brand-body bg-white/80 backdrop-blur hover:bg-brand-surfaceSubtle hover:text-brand-heading transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emeraldDark"
           >
-            <PanelLeftOpen size={20} aria-hidden="true" />
+            <EsmeraldaIcon size={24} />
           </button>
           {!empty && (
             <button
