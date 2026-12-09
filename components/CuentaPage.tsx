@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, History, Loader2, LogOut, Lock, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
-import Navbar from './Navbar';
-import Footer from './Footer';
+import { Eye, EyeOff, History, Loader2, Lock, LogOut, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Picture from './Picture';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
@@ -13,7 +11,7 @@ import { useCurrentSearch } from '../utils/router';
 type Mode = 'login' | 'register' | 'forgot' | 'recovery';
 
 const inputClass =
-  'w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900';
+  'h-11 w-full rounded-lg border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-brand-emeraldDark focus:outline-none focus:ring-2 focus:ring-emerald-100';
 
 /** Traduce los errores de Supabase Auth a mensajes claros, sin revelar si un correo existe. */
 const friendlyError = (message: string) => {
@@ -45,10 +43,10 @@ const STRENGTH = [
 
 /** Lo que dice la mascota en cada pantalla. */
 const GREETING: Record<Mode, string> = {
-  login: '¡HOLA DE NUEVO!',
-  register: '¡BIENVENIDO!',
-  forgot: 'TE AYUDO',
-  recovery: 'CLAVE NUEVA',
+  login: '¡Hola de nuevo!',
+  register: '¡Bienvenido!',
+  forgot: 'Te ayudo',
+  recovery: 'Clave nueva',
 };
 
 /** Cuenta de usuario: registro, inicio y cierre de sesión, y recuperar contraseña (Supabase Auth). */
@@ -165,212 +163,234 @@ export const CuentaPage: React.FC = () => {
   const needsPassword = mode !== 'forgot';
   const showStrength = mode === 'register' || mode === 'recovery';
   const strength = showStrength ? passwordStrength(password, mode === 'recovery' ? (user?.email ?? '') : email) : 0;
-  const link = 'font-semibold text-brand-emeraldDark underline underline-offset-2 hover:text-emerald-800';
+  const link = 'font-semibold text-brand-emeraldDark hover:underline';
+  const primaryButton =
+    'inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#0f6b4c] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0c5a40] disabled:opacity-60';
   const signedIn = Boolean(user) && mode !== 'recovery';
 
   return (
-    <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans overflow-x-clip">
-      <Navbar />
-      <main className="flex-grow bg-gradient-to-b from-emerald-50/60 via-white to-white">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <div className="grid overflow-hidden rounded-3xl border border-brand-border bg-white shadow-xl shadow-emerald-900/5 md:grid-cols-[1fr_1.1fr]">
-            {/* Panel de la mascota: arriba en celular, a la izquierda en PC. */}
-            <aside className="relative flex flex-col items-center justify-center gap-5 overflow-hidden border-b border-brand-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 px-6 py-8 text-center text-slate-900 md:border-b-0 md:border-r md:py-12">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_1px_1px,rgba(16,185,129,0.35)_1px,transparent_0)] [background-size:22px_22px]"
-              />
-              <div className="relative w-32 sm:w-40 md:w-56">
-                <Picture src="/mascota-atlas.webp" sizes="(min-width: 768px) 224px, 160px" alt="" className="w-full h-auto mix-blend-multiply mascot-bob" />
-                <span aria-hidden="true" className="pixel-chip absolute -top-2 -right-6 z-10 bg-white px-2 py-1 font-pixel text-xs text-brand-emeraldDark">
-                  {signedIn ? '¡A CHATEAR!' : GREETING[mode]}
-                </span>
-              </div>
-              <div className="relative space-y-2">
-                <p className="font-display text-xl font-extrabold tracking-tight md:text-2xl">Tu cuenta Atlas Tech Col</p>
-                <ul className="mx-auto hidden max-w-xs space-y-2 text-left text-sm text-slate-600 md:block">
-                  <li className="flex items-start gap-2">
-                    <Sparkles size={16} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
-                    Chatea con Esmeralda, nuestra IA.
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <History size={16} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
-                    Tus conversaciones quedan guardadas para retomarlas.
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <ShieldCheck size={16} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
-                    Solo tú puedes ver tu historial.
-                  </li>
-                </ul>
-              </div>
-            </aside>
+    <div className="flex h-dvh overflow-hidden bg-white font-sans text-slate-700">
+      {/* Panel de la marca y la mascota. En celular queda como una franja compacta arriba. */}
+      <div className="flex h-full w-full flex-col md:flex-row">
+        <aside className="flex shrink-0 flex-row items-center justify-between border-b border-emerald-100 bg-[#eef4ef] px-5 py-4 md:h-full md:w-[42%] md:flex-col md:items-stretch md:justify-start md:border-b-0 md:border-r md:px-10 md:py-8 lg:px-12">
+          <a href="/" aria-label="Atlas Tech Col: ir al inicio" className="flex w-fit items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-emerald-100">
+              <Picture src="/logo-simbolo.png" sizes="40px" priority alt="" className="h-full w-full object-contain" />
+            </span>
+            <span className="leading-tight">
+              <span className="block font-display text-sm font-extrabold text-slate-900">AtlasTechCol</span>
+              <span className="block whitespace-nowrap text-xs font-medium text-slate-500">Startup tecnológico</span>
+            </span>
+          </a>
 
-            {/* Formulario */}
-            <section className="space-y-6 px-5 py-8 sm:px-8 md:px-10 md:py-12">
-              <div className="space-y-2">
-                <p className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide font-display">
-                  <UserRound size={14} aria-hidden="true" />
-                  TU CUENTA
-                </p>
-                <h1 className="text-3xl font-extrabold font-display text-slate-900 tracking-tight">{signedIn ? 'Tu sesión' : titles[mode]}</h1>
-                <p className="text-sm text-slate-600">
-                  {mode === 'register'
-                    ? 'Crea tu cuenta gratis para hablar con Esmeralda.'
-                    : 'Con una cuenta, Esmeralda guarda tus conversaciones para que las retomes.'}
-                </p>
-              </div>
-
-          {!supabase ? (
-            <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              Las cuentas todavía no están activadas en este sitio.
-            </p>
-          ) : loading ? (
-            <p className="flex justify-center py-8" role="status" aria-label="Cargando">
-              <Loader2 className="animate-spin text-brand-emerald" aria-hidden="true" />
-            </p>
-          ) : user && mode !== 'recovery' ? (
-            <div className="space-y-4 rounded-2xl border border-brand-border bg-slate-50/60 p-6 text-center">
-              <p className="text-sm">
-                Sesión iniciada como <strong className="break-all text-slate-900">{user.email}</strong>
-              </p>
-              <a href="/ia" className="block rounded-xl bg-brand-emeraldDark px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700">
-                Ir a Esmeralda
-              </a>
-              <button
-                type="button"
-                onClick={signOut}
-                className="inline-flex items-center gap-2 rounded-xl border border-brand-border px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"
-              >
-                <LogOut size={16} aria-hidden="true" />
-                Cerrar sesión
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={submit} className="space-y-4">
-              <h2 className="sr-only">{titles[mode]}</h2>
-              {mode === 'forgot' && <p className="text-sm">Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.</p>}
-              {needsEmail && (
-                <div>
-                  <label htmlFor="cuenta-correo" className="mb-1 block text-sm font-semibold text-slate-900">
-                    Correo electrónico
-                  </label>
-                  <input
-                    id="cuenta-correo"
-                    type="email"
-                    required
-                    maxLength={120}
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-              )}
-              {needsPassword && (
-                <div>
-                  <label htmlFor="cuenta-clave" className="mb-1 block text-sm font-semibold text-slate-900">
-                    {mode === 'recovery' ? 'Contraseña nueva' : 'Contraseña'}
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="cuenta-clave"
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      minLength={mode === 'login' ? undefined : MIN_PASSWORD}
-                      maxLength={MAX_PASSWORD}
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className={`${inputClass} pr-12`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                      aria-pressed={showPassword}
-                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-800"
-                    >
-                      {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                    </button>
-                  </div>
-                  {showStrength && password && (
-                    <div className="mt-2 flex items-center gap-2" aria-live="polite">
-                      <div className="flex flex-1 gap-1" aria-hidden="true">
-                        {[1, 2, 3, 4].map((i) => (
-                          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= strength ? STRENGTH[strength].bar : 'bg-slate-200'}`} />
-                        ))}
-                      </div>
-                      <span className="w-20 text-right text-xs font-semibold text-slate-600">{STRENGTH[strength].label}</span>
-                    </div>
-                  )}
-                  {mode !== 'login' && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      Mínimo {MIN_PASSWORD} caracteres. Mejor una frase larga; evita contraseñas comunes o que incluyan tu correo.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {error && (
-                <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                  {error}
-                </p>
-              )}
-              {notice && (
-                <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                  {notice}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-emeraldDark px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition-colors hover:bg-emerald-700 disabled:opacity-60"
-              >
-                {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-                {titles[mode]}
-              </button>
-
-              <div className="flex flex-col items-center gap-1.5 text-sm">
-                {mode === 'login' && (
-                  <>
-                    <button type="button" className={link} onClick={() => switchMode('forgot')}>
-                      Olvidé mi contraseña
-                    </button>
-                    <button type="button" className={link} onClick={() => switchMode('register')}>
-                      Crear una cuenta
-                    </button>
-                  </>
-                )}
-                {mode !== 'login' && (
-                  <button type="button" className={link} onClick={() => switchMode('login')}>
-                    Ya tengo cuenta: iniciar sesión
-                  </button>
-                )}
-              </div>
-              {mode === 'register' && (
-                <p className="text-xs text-slate-500">
-                  Al crear la cuenta aceptas el tratamiento de tus datos según la{' '}
-                  <a href="/privacidad" className="underline">
-                    política de privacidad
-                  </a>
-                  .
-                </p>
-              )}
-              <p className="flex items-start gap-2 border-t border-brand-border pt-4 text-xs text-slate-500">
-                <Lock size={14} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
-                <span>
-                  Conexión cifrada (HTTPS). El inicio de sesión usa PKCE con SHA-256 y tu contraseña se guarda solo como hash bcrypt:
-                  nadie, ni nosotros, puede leerla.
-                </span>
-              </p>
-            </form>
-          )}
-            </section>
+          {/* Celular: la mascota y su saludo, a la derecha del logo. */}
+          <div className="flex items-center gap-2 md:hidden" aria-hidden="true">
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm">{signedIn ? '¡A chatear!' : GREETING[mode]}</span>
+            <Picture src="/mascota-atlas.webp" sizes="64px" alt="" className="h-16 w-auto mix-blend-multiply mascot-bob" />
           </div>
-        </div>
-      </main>
-      <Footer />
+
+          <div className="hidden flex-1 flex-col justify-center gap-6 md:flex">
+            <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-100 bg-[#e6efe8]">
+              <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-emeraldDark" aria-hidden="true" />
+                {signedIn ? '¡A chatear!' : GREETING[mode]}
+              </span>
+              <Picture
+                src="/mascota-atlas.webp"
+                sizes="(min-width: 1024px) 384px, 40vw"
+                alt="La mascota de Atlas Tech Col con su portátil"
+                className="mx-auto h-auto max-h-[38vh] w-auto mix-blend-multiply mascot-bob pb-5 pt-12"
+              />
+            </div>
+            <div className="mx-auto w-full max-w-sm space-y-4">
+              <p className="font-display text-xl font-bold text-slate-900">Tu cuenta AtlasTechCol</p>
+              <ul className="space-y-3 text-sm text-slate-600">
+                {[
+                  { icon: Sparkles, text: 'Chatea con Esmeralda, nuestra IA.' },
+                  { icon: History, text: 'Tus conversaciones quedan guardadas para retomarlas.' },
+                  { icon: ShieldCheck, text: 'Solo tú puedes ver tu historial.' },
+                ].map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#d9e8dd] text-brand-emeraldDark">
+                      <Icon size={15} aria-hidden="true" />
+                    </span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </aside>
+
+        {/* Formulario */}
+        <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
+          <section className="w-full max-w-sm space-y-6">
+            <div className="space-y-3">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-[#d9e8dd] px-2.5 py-1 text-xs font-semibold text-emerald-900">
+                <UserRound size={12} aria-hidden="true" />
+                Tu cuenta
+              </p>
+              <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">{signedIn ? 'Tu sesión' : titles[mode]}</h1>
+              <p className="text-sm text-slate-600">
+                {mode === 'register'
+                  ? 'Crea tu cuenta gratis para hablar con Esmeralda.'
+                  : mode === 'forgot'
+                    ? 'Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.'
+                    : 'Con una cuenta, Esmeralda guarda tus conversaciones para que las retomes.'}
+              </p>
+            </div>
+
+            {!supabase ? (
+              <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                Las cuentas todavía no están activadas en este sitio.
+              </p>
+            ) : loading ? (
+              <p className="flex justify-center py-8" role="status" aria-label="Cargando">
+                <Loader2 className="animate-spin text-brand-emerald" aria-hidden="true" />
+              </p>
+            ) : signedIn && user ? (
+              <div className="space-y-4">
+                <p className="text-sm">
+                  Sesión iniciada como <strong className="break-all text-slate-900">{user.email}</strong>
+                </p>
+                <a href="/ia" className={primaryButton}>
+                  Ir a Esmeralda
+                </a>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 text-sm font-semibold hover:bg-slate-50"
+                >
+                  <LogOut size={16} aria-hidden="true" />
+                  Cerrar sesión
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="space-y-5">
+                <h2 className="sr-only">{titles[mode]}</h2>
+                {needsEmail && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="cuenta-correo" className="block text-sm font-semibold text-slate-900">
+                      Correo electrónico
+                    </label>
+                    <div className="relative">
+                      <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                      <input
+                        id="cuenta-correo"
+                        type="email"
+                        required
+                        maxLength={120}
+                        autoComplete="email"
+                        placeholder="tu@correo.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={`${inputClass} pl-10`}
+                      />
+                    </div>
+                  </div>
+                )}
+                {needsPassword && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="cuenta-clave" className="block text-sm font-semibold text-slate-900">
+                        {mode === 'recovery' ? 'Contraseña nueva' : 'Contraseña'}
+                      </label>
+                      {mode === 'login' && (
+                        <button type="button" className="text-xs font-semibold text-brand-emeraldDark hover:underline" onClick={() => switchMode('forgot')}>
+                          Olvidé mi contraseña
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                      <input
+                        id="cuenta-clave"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={mode === 'login' ? undefined : MIN_PASSWORD}
+                        maxLength={MAX_PASSWORD}
+                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className={`${inputClass} pl-10 pr-12`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        aria-pressed={showPassword}
+                        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-500 hover:text-slate-800"
+                      >
+                        {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                      </button>
+                    </div>
+                    {showStrength && password && (
+                      <div className="flex items-center gap-2 pt-1" aria-live="polite">
+                        <div className="flex flex-1 gap-1" aria-hidden="true">
+                          {[1, 2, 3, 4].map((i) => (
+                            <span key={i} className={`h-1 flex-1 rounded-full ${i <= strength ? STRENGTH[strength].bar : 'bg-slate-200'}`} />
+                          ))}
+                        </div>
+                        <span className="w-20 text-right text-xs font-semibold text-slate-600">{STRENGTH[strength].label}</span>
+                      </div>
+                    )}
+                    {mode !== 'login' && <p className="text-xs text-slate-500">Mínimo {MIN_PASSWORD} caracteres. Mejor una frase larga.</p>}
+                  </div>
+                )}
+
+                {error && (
+                  <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                    {error}
+                  </p>
+                )}
+                {notice && (
+                  <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                    {notice}
+                  </p>
+                )}
+
+                <button type="submit" disabled={busy} className={primaryButton}>
+                  {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+                  {titles[mode]}
+                </button>
+
+                {mode === 'register' && (
+                  <p className="text-xs text-slate-500">
+                    Al crear la cuenta aceptas el tratamiento de tus datos según la{' '}
+                    <a href="/privacidad" className="underline">
+                      política de privacidad
+                    </a>
+                    .
+                  </p>
+                )}
+
+                <p className="border-t border-slate-200 pt-5 text-center text-sm text-slate-600">
+                  {mode === 'login' ? (
+                    <>
+                      ¿Aún no tienes cuenta?{' '}
+                      <button type="button" className={link} onClick={() => switchMode('register')}>
+                        Crear una cuenta
+                      </button>
+                    </>
+                  ) : mode === 'register' ? (
+                    <>
+                      ¿Ya tienes cuenta?{' '}
+                      <button type="button" className={link} onClick={() => switchMode('login')}>
+                        Iniciar sesión
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className={link} onClick={() => switchMode('login')}>
+                      Volver a iniciar sesión
+                    </button>
+                  )}
+                </p>
+              </form>
+            )}
+          </section>
+        </main>
+      </div>
     </div>
   );
 };
