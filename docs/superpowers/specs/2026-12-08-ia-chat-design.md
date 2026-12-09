@@ -113,6 +113,42 @@ El usuario eligió la función de Netlify porque el requisito es que funcione en
 - Accesible: región `aria-live` para la respuesta, foco en el campo y contraste suficiente.
 - El menú "Más" deja de decir "Próximamente". `/ia` sigue fuera de Google mientras sea de prueba.
 
+### Protección de la key (nivel banco, pedido por el usuario)
+
+Amenazas reales: que la key se filtre (en el código de la página, en Git, en registros o en mensajes
+de error) y que alguien use `/api/chat` como IA gratis desde fuera del sitio. Defensa en capas:
+
+1. **Dónde vive la key:** solo en `.env.local` (este computador, ignorado por Git) y en Netlify, con
+   alcance solo "Functions" y marcada como secreta. Así no existe durante el build: es imposible que
+   termine en el JavaScript de la página, y Netlify escanea el build buscando su valor.
+2. **Guardia en el build:** si `dist/` contiene algo con forma de key (`sk-or-v1-…`, `sk-…` de 32+
+   caracteres) o el valor de `AI_API_KEY`, o si alguna variable `VITE_*` contiene una key, el build
+   falla y no se publica.
+3. **Guardia en el repositorio:** antes de cada build (`prebuild`, también en Netlify), un script
+   revisa los archivos que Git sigue y falla si encuentra una key. Además, se recomienda activar en
+   GitHub el secret scanning con push protection.
+4. **Puerta de la función:**
+   - Solo POST, solo `Content-Type: application/json` y un cuerpo de 64 KB como máximo, medido
+     leyendo el cuerpo y no confiando en `Content-Length`.
+   - Solo orígenes permitidos: el dominio del sitio (`SITE_URL`, y `URL` / `DEPLOY_PRIME_URL` de
+     Netlify) y `localhost` en desarrollo. Una petición sin `Origin` o de otro origen recibe 403.
+   - Freno por IP (6 por minuto) y freno global por instancia (60 por minuto).
+   - `AI_BASE_URL` debe ser `https://`, salvo `localhost` o `127.0.0.1`, para no enviar nunca la key
+     sin cifrar.
+   - La key solo viaja en la cabecera `Authorization` hacia `AI_BASE_URL`. Nunca se registra, nunca
+     se devuelve y el cuerpo de error del proveedor no se reenvía.
+   - Cabeceras de respuesta: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
+   - Si el proveedor responde 401 o 403, se registra solo "key inválida o revocada", sin la key.
+5. **Operación (lo hace el usuario):**
+   - La key pegada en el chat queda solo para pruebas locales; para Netlify se crea una nueva, solo
+     de producción.
+   - En OpenRouter, límite de crédito 0 en esa key.
+   - Procedimiento si se sospecha una filtración: revocar en OpenRouter, crear otra y actualizar
+     Netlify.
+
+Límite honesto: nada impide que alguien use el chat desde la propia página como un visitante normal.
+Los frenos limitan ese uso y, con modelos gratis, no hay dinero en riesgo.
+
 ### Despliegue (lo hace el usuario al unir a `main`)
 
 En Netlify, en Site configuration › Environment variables: `AI_API_KEY` (la key de OpenRouter) y,
