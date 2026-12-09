@@ -60,16 +60,8 @@ export const PrivacidadPage: React.FC = () => (
             que te identifiquen: solo cifras agregadas como páginas vistas y país.
           </p>
           <p>
-            <strong>Filtro ATS (informe por correo).</strong> Tu hoja de vida se analiza dentro de tu navegador y nunca se envía a
-            nuestros servidores. Solo si pides el informe por correo y lo autorizas, tratamos tu correo, el código y el puntaje del
-            informe y el PDF con los resultados (sin tu hoja de vida, el nombre del archivo ni tus datos de contacto). Los usamos
-            únicamente para enviarte ese informe: no te escribiremos para nada más. Normalmente el envío es automático, por medio de
-            Brevo, y no guardamos copia; si ese envío falla, la solicitud nos llega por el formulario del sitio, con la fecha y hora de
-            tu autorización, y te la reenviamos a mano.
-          </p>
-          <p>
             <strong>Herramientas y demos.</strong> Funcionan dentro de tu navegador: los archivos y datos que uses en ellas no se envían
-            a nuestros servidores, salvo el informe del Filtro ATS que pidas por correo. Si en la herramienta de cotizaciones marcas “recordar”, los datos de tu negocio se guardan solo en tu
+            a nuestros servidores (por ejemplo, la hoja de vida que analizas en el Filtro ATS y su informe en PDF). Si en la herramienta de cotizaciones marcas “recordar”, los datos de tu negocio se guardan solo en tu
             navegador y puedes borrarlos desmarcando la opción.
           </p>
           <p>El sitio no usa cookies de publicidad ni de seguimiento.</p>
@@ -78,11 +70,10 @@ export const PrivacidadPage: React.FC = () => (
         <Section title="3. Con quién se comparten">
           <p>
             Para funcionar, el sitio usa proveedores que tratan los datos por cuenta nuestra, con servidores fuera de Colombia
-            (principalmente en Estados Unidos y la Unión Europea):
+            (principalmente en Estados Unidos):
           </p>
           <ul className="list-disc pl-6 space-y-1.5">
-            <li><strong>Netlify</strong>: aloja el sitio y guarda los mensajes del formulario y las solicitudes del informe ATS.</li>
-            <li><strong>Brevo</strong> (Sendinblue SAS, Francia): envía por correo el informe del Filtro ATS.</li>
+            <li><strong>Netlify</strong>: aloja el sitio y guarda los mensajes del formulario.</li>
             <li><strong>Google (Gmail)</strong>: recibe el aviso por correo de cada mensaje nuevo.</li>
             <li><strong>Cloudflare</strong>: medición de visitas, sin datos personales.</li>
             <li><strong>GitHub</strong>: aloja los instaladores de la sección de descargas.</li>
@@ -94,11 +85,6 @@ export const PrivacidadPage: React.FC = () => (
           <p>
             Conservamos los mensajes del formulario hasta 12 meses después del último contacto contigo y luego los eliminamos, salvo
             que sigamos trabajando juntos o una ley nos obligue a guardarlos más tiempo.
-          </p>
-          <p>
-            Cuando el informe del Filtro ATS se envía en automático no guardamos copia; Brevo conserva solo un registro técnico del
-            envío (destinatario, fecha y estado) por un tiempo limitado. Si nos llega por el formulario, la solicitud (tu correo y el
-            PDF) se elimina de Netlify y de nuestro correo a más tardar 30 días después de enviarte el informe.
           </p>
         </Section>
 
@@ -132,10 +118,9 @@ export const PrivacidadPage: React.FC = () => (
           <ul className="list-disc pl-6 space-y-1.5">
             <li><strong>Minimización:</strong> pedimos solo los datos necesarios; tu hoja de vida se analiza en tu dispositivo y no sale de él.</li>
             <li><strong>Cifrado en tránsito:</strong> el sitio solo funciona por HTTPS y aplica cabeceras de seguridad que impiden ejecutar código de terceros.</li>
-            <li><strong>Acceso restringido:</strong> solo las cuentas del responsable pueden ver los mensajes y las solicitudes.</li>
+            <li><strong>Acceso restringido:</strong> solo las cuentas del responsable pueden ver los mensajes del formulario.</li>
             <li><strong>Retención limitada:</strong> borramos los datos en los plazos de la sección 4.</li>
-            <li><strong>Protección contra abuso:</strong> filtros contra bots, validación de cada solicitud en el servidor y límites de envíos repetidos.</li>
-            <li><strong>Claves protegidas:</strong> las claves de los servicios de correo se guardan en la configuración privada del alojamiento, nunca en el código del sitio.</li>
+            <li><strong>Protección contra abuso:</strong> filtros contra bots en el formulario de contacto.</li>
           </ul>
           <p>
             Si detectas un problema de seguridad, repórtalo a{' '}
