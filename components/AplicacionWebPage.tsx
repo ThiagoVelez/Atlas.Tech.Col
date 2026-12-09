@@ -19,8 +19,7 @@ import {
   ImageDown,
   ClipboardList,
   FileText,
-  FileSearch,
-  BadgeCheck
+  FileSearch
 } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -72,7 +71,7 @@ const SERVICES_DATA: ServiceItem[] = [
     id: 'filtro-ats',
     title: 'Filtro ATS para hojas de vida',
     category: 'productos',
-    categoryLabel: 'Productos completos',
+    categoryLabel: 'En Línea',
     product: true,
     badge: 'Empleo',
     description: 'Sube tu hoja de vida y descubre si pasaría los filtros ATS que usan las empresas. Recibe un puntaje de 0 a 100 explicado, gráficas de tus puntos débiles y consejos concretos para mejorarla.',
@@ -263,7 +262,7 @@ export const AplicacionWebPage: React.FC = () => {
 
   const categories = [
     { id: 'todos', label: 'Todas las apps' },
-    { id: 'productos', label: 'Productos completos' },
+    { id: 'productos', label: 'En Línea' },
     { id: 'ingenieria', label: 'Ingeniería & Datos' },
     { id: 'agro', label: 'Agropecuaria' },
     { id: 'admin', label: 'Gestión & Negocios' },
@@ -293,8 +292,8 @@ export const AplicacionWebPage: React.FC = () => {
           </p>
           <div className="max-w-2xl mx-auto grid sm:grid-cols-2 gap-2.5 text-left text-sm">
             <p className="flex items-start gap-2.5 rounded-xl border-2 border-brand-emerald bg-white px-4 py-3 text-neutral-700">
-              <span className="shrink-0 px-2 py-0.5 rounded-md bg-neutral-900 text-white text-[11px] font-bold uppercase tracking-wider">Producto</span>
-              <span>Completo y listo para usar de verdad, gratis.</span>
+              <span className="shrink-0 px-2 py-0.5 rounded-md bg-neutral-900 text-white text-[11px] font-bold uppercase tracking-wider">En Línea</span>
+              <span>App completa y funcionando de verdad, gratis.</span>
             </p>
             <p className="flex items-start gap-2.5 rounded-xl border border-brand-border bg-white px-4 py-3 text-neutral-700">
               <span className="shrink-0 px-2 py-0.5 rounded-md bg-neutral-100 border border-neutral-200 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">Demo</span>
@@ -419,8 +418,8 @@ export const AplicacionWebPage: React.FC = () => {
                       <div className="flex flex-col items-end gap-1.5">
                         {service.product ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-neutral-900 text-white text-[11px] font-bold uppercase tracking-wider">
-                            <BadgeCheck size={13} className="text-brand-emerald" aria-hidden="true" />
-                            Producto · 100% funcional
+                            <span className="w-1.5 h-1.5 rounded-full bg-brand-emerald animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                            En Línea
                           </span>
                         ) : (
                           <span className="px-2.5 py-1 rounded-md bg-neutral-100 border border-neutral-200 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">

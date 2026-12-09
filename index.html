@@ -80,6 +80,16 @@
       <textarea name="message"></textarea>
       <input name="autorizacion-datos" />
     </form>
+    <!-- Solicitudes del informe del Filtro ATS (Aplicación Web): correo, código, puntaje, autorización y el PDF adjunto. -->
+    <form name="informe-ats" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data" hidden>
+      <input type="hidden" name="form-name" value="informe-ats" />
+      <input name="bot-field" />
+      <input name="reference" />
+      <input type="email" name="email" />
+      <input name="puntaje" />
+      <input name="autorizacion-datos" />
+      <input type="file" name="informe" />
+    </form>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

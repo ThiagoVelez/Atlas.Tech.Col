@@ -166,7 +166,7 @@ const contact = (text: string, needsPortfolio: boolean): CategoryResult => {
   const email = text.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/);
   if (email) {
     score += 35;
-    checks.push({ status: 'ok', text: `Correo: ${email[0]}` });
+    checks.push({ status: 'ok', text: 'Incluye correo electrónico.' });
     if (email.index !== undefined && email.index > text.length * 0.3) {
       score -= 10;
       checks.push({ status: 'warn', text: 'El correo aparece lejos del inicio del documento.' });
@@ -183,7 +183,7 @@ const contact = (text: string, needsPortfolio: boolean): CategoryResult => {
   });
   if (phone) {
     score += 25;
-    checks.push({ status: 'ok', text: `Teléfono: ${phone.trim()}` });
+    checks.push({ status: 'ok', text: 'Incluye número de teléfono.' });
   } else {
     checks.push({ status: 'bad', text: 'No encontramos un número de teléfono.' });
     tips.push('Agrega tu celular con el indicativo del país (por ejemplo +57 300 123 4567).');

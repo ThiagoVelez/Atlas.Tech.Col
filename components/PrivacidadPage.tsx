@@ -60,8 +60,14 @@ export const PrivacidadPage: React.FC = () => (
             que te identifiquen: solo cifras agregadas como páginas vistas y país.
           </p>
           <p>
+            <strong>Filtro ATS (informe por correo).</strong> Tu hoja de vida se analiza dentro de tu navegador y nunca se envía a
+            nuestros servidores. Solo si pides el informe por correo y lo autorizas, recibimos tu correo, el código y el puntaje del
+            informe, el PDF con los resultados (sin tu hoja de vida, el nombre del archivo ni tus datos de contacto) y la fecha y hora de
+            tu autorización. Los usamos únicamente para enviarte ese informe: no te escribiremos para nada más.
+          </p>
+          <p>
             <strong>Herramientas y demos.</strong> Funcionan dentro de tu navegador: los archivos y datos que uses en ellas no se envían
-            a nuestros servidores. Si en la herramienta de cotizaciones marcas “recordar”, los datos de tu negocio se guardan solo en tu
+            a nuestros servidores, salvo el informe del Filtro ATS que pidas por correo. Si en la herramienta de cotizaciones marcas “recordar”, los datos de tu negocio se guardan solo en tu
             navegador y puedes borrarlos desmarcando la opción.
           </p>
           <p>El sitio no usa cookies de publicidad ni de seguimiento.</p>
@@ -73,7 +79,7 @@ export const PrivacidadPage: React.FC = () => (
             (principalmente en Estados Unidos):
           </p>
           <ul className="list-disc pl-6 space-y-1.5">
-            <li><strong>Netlify</strong>: aloja el sitio y guarda los mensajes del formulario.</li>
+            <li><strong>Netlify</strong>: aloja el sitio y guarda los mensajes del formulario y las solicitudes del informe ATS.</li>
             <li><strong>Google (Gmail)</strong>: recibe el aviso por correo de cada mensaje nuevo.</li>
             <li><strong>Cloudflare</strong>: medición de visitas, sin datos personales.</li>
             <li><strong>GitHub</strong>: aloja los instaladores de la sección de descargas.</li>
@@ -85,6 +91,10 @@ export const PrivacidadPage: React.FC = () => (
           <p>
             Conservamos los mensajes del formulario hasta 12 meses después del último contacto contigo y luego los eliminamos, salvo
             que sigamos trabajando juntos o una ley nos obligue a guardarlos más tiempo.
+          </p>
+          <p>
+            Las solicitudes del informe del Filtro ATS (tu correo y el PDF) se eliminan de Netlify y de nuestro correo a más tardar 30
+            días después de enviarte el informe.
           </p>
         </Section>
 
@@ -112,8 +122,18 @@ export const PrivacidadPage: React.FC = () => (
 
         <Section title="7. Cómo los protegemos">
           <p>
-            El sitio solo funciona por conexión cifrada (HTTPS), aplica cabeceras de seguridad que impiden ejecutar código de terceros,
-            y el acceso a los mensajes está restringido a las cuentas del responsable. Si detectas un problema de seguridad, repórtalo a{' '}
+            Aplicamos controles de seguridad alineados con buenas prácticas como la norma ISO/IEC 27001 (Atlas Tech Col no cuenta con
+            certificación ISO/IEC 27001):
+          </p>
+          <ul className="list-disc pl-6 space-y-1.5">
+            <li><strong>Minimización:</strong> pedimos solo los datos necesarios; tu hoja de vida se analiza en tu dispositivo y no sale de él.</li>
+            <li><strong>Cifrado en tránsito:</strong> el sitio solo funciona por HTTPS y aplica cabeceras de seguridad que impiden ejecutar código de terceros.</li>
+            <li><strong>Acceso restringido:</strong> solo las cuentas del responsable pueden ver los mensajes y las solicitudes.</li>
+            <li><strong>Retención limitada:</strong> borramos los datos en los plazos de la sección 4.</li>
+            <li><strong>Protección contra abuso:</strong> filtros contra bots y límites de envíos repetidos.</li>
+          </ul>
+          <p>
+            Si detectas un problema de seguridad, repórtalo a{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand-emeraldDark underline underline-offset-2">
               {CONTACT_EMAIL}
             </a>

@@ -4,12 +4,14 @@ import {
   ArrowRight,
   Check as CheckIcon,
   CircleAlert,
+  Download,
   FileSearch,
   FileText,
   Info,
   Lightbulb,
   Loader2,
   Lock,
+  Mail,
   RotateCcw,
   Upload,
   X,
@@ -19,6 +21,9 @@ import ToolModal, { Field, fieldClass } from './ToolModal';
 import { ACCEPTED_CV, CVReadError, extractCV, type ExtractedCV } from '../../utils/ats/extract';
 import { analyzeCV, formatYears, type ATSOptions, type ATSResult, type CategoryResult, type Check } from '../../utils/ats/analyze';
 import { COUNTRIES, EDUCATION_LEVELS, EXPERIENCE_LEVELS, JOB_AREAS, SCHEDULES } from '../../utils/ats/catalog';
+import { buildATSReportPdf, makeReportCode } from '../../utils/ats/reportPdf';
+import { ATS_RETENTION_DAYS, EMAIL_MAX, isValidEmail, secondsUntilNextSend, sendATSReport } from '../../utils/ats/sendReport';
+import { downloadPdfBlob } from '../../utils/requestPdf';
 
 type Step = 'subir' | 'datos' | 'analizando' | 'resultado';
 
@@ -405,6 +410,150 @@ const CategoryCard: React.FC<{ cat: CategoryResult }> = ({ cat }) => (
   </article>
 );
 
+/* --------------------------- Informe en PDF --------------------------- */
+
+const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ result, options }) => {
+  // Un código por resultado: el mismo en el PDF descargado y en el enviado por correo.
+  const [code] = useState(makeReportCode);
+  const [downloading, setDownloading] = useState(false);
+  const [email, setEmail] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [botField, setBotField] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const download = async () => {
+    setDownloading(true);
+    setError(null);
+    try {
+      const pdf = await buildATSReportPdf(result, options, code);
+      downloadPdfBlob(pdf, `informe-ats-${code}.pdf`);
+    } catch {
+      setError('No pudimos crear el PDF. Intenta de nuevo.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!isValidEmail(email.trim())) return setError('Escribe un correo válido.');
+    if (!consent) return setError('Para enviarte el informe necesitamos tu autorización de tratamiento de datos.');
+    const wait = secondsUntilNextSend();
+    if (wait > 0) return setError(`Espera ${wait} segundos antes de enviar otra solicitud.`);
+    setSending(true);
+    try {
+      const pdf = await buildATSReportPdf(result, options, code);
+      await sendATSReport({ email, code, total: result.total, pdf, botField });
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'No pudimos enviar la solicitud. Intenta de nuevo.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <section className="rounded-3xl border-2 border-brand-emerald bg-white p-5 sm:p-7" aria-labelledby="ats-informe">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h4 id="ats-informe" className="text-lg font-extrabold font-display text-neutral-900">Recibe tu informe completo en PDF</h4>
+          <p className="mt-1 text-sm text-neutral-600">
+            Todos los cálculos, las gráficas y las recomendaciones para mejorar tu hoja de vida. Código del informe: <strong className="font-mono text-neutral-900">{code}</strong>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={download}
+          disabled={downloading}
+          className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm bg-neutral-900 text-white hover:bg-black disabled:opacity-60 transition-colors"
+        >
+          {downloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          Descargar PDF
+        </button>
+      </div>
+
+      <div className="mt-5 border-t border-neutral-200 pt-5">
+        {sent ? (
+          <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-neutral-800 flex gap-3">
+            <CheckIcon size={20} className="shrink-0 text-emerald-700 mt-0.5" />
+            <p>
+              <strong>Solicitud recibida.</strong> Te enviaremos el informe <strong className="font-mono">{code}</strong> a <strong>{email.trim().toLowerCase()}</strong> en un
+              máximo de 24 horas hábiles. Si no lo ves, revisa la carpeta de spam. Mientras tanto puedes descargarlo con el botón de arriba.
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={send} noValidate name="informe-ats" className="space-y-4">
+            <p className="text-sm font-bold text-neutral-900 flex items-center gap-2">
+              <Mail size={16} className="text-emerald-700" />
+              ¿Lo prefieres por correo?
+            </p>
+            {/* Campo trampa para bots: las personas no lo ven. */}
+            <p className="hidden" aria-hidden="true">
+              <label>
+                No llenar: <input name="bot-field" tabIndex={-1} autoComplete="off" value={botField} onChange={(e) => setBotField(e.target.value)} />
+              </label>
+            </p>
+            <Field label="Tu correo electrónico" htmlFor="ats-email">
+              <input
+                id="ats-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={EMAIL_MAX}
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nombre@correo.com"
+                className={fieldClass}
+              />
+            </Field>
+            <label className="flex items-start gap-3 text-xs text-neutral-700 leading-relaxed cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                required
+                className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600"
+              />
+              <span>
+                Autorizo a Atlas Tech Col, conforme a la Ley 1581 de 2012 y el Decreto 1074 de 2015, a tratar mi correo y este informe{' '}
+                <strong>únicamente para enviármelo</strong>. Entiendo que el informe no incluye mi hoja de vida ni mis datos de contacto, que la solicitud se procesa con
+                Netlify y Google (Gmail) como encargados, que se elimina a más tardar {ATS_RETENTION_DAYS} días después del envío y que puedo conocer, actualizar,
+                rectificar o suprimir mis datos y revocar esta autorización en cualquier momento. He leído la{' '}
+                <a href="/privacidad" target="_blank" rel="noopener" className="font-bold text-emerald-700 underline underline-offset-2">
+                  política de tratamiento de datos
+                </a>
+                .
+              </span>
+            </label>
+            <button
+              type="submit"
+              disabled={sending}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-brand-emerald text-white hover:bg-emerald-600 disabled:opacity-60 transition-colors"
+            >
+              {sending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
+              {sending ? 'Enviando…' : 'Enviarme el informe'}
+            </button>
+            <p className="text-xs text-neutral-500 flex items-start gap-1.5">
+              <Lock size={13} className="shrink-0 mt-0.5" />
+              Conexión cifrada (HTTPS). Lo recibirás en un máximo de 24 horas hábiles. No usamos tu correo para publicidad ni lo compartimos.
+            </p>
+          </form>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-semibold text-neutral-900 flex items-start gap-2">
+            <CircleAlert size={16} className="shrink-0 mt-0.5" />
+            {error}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+};
+
 const Results: React.FC<{ result: ATSResult; cv: ExtractedCV; options: ATSOptions; onEdit: () => void; onRestart: () => void }> = ({
   result,
   cv,
@@ -534,10 +683,12 @@ const Results: React.FC<{ result: ATSResult; cv: ExtractedCV; options: ATSOption
         </div>
       </section>
 
+      <ReportSection result={result} options={options} />
+
       <section className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 leading-relaxed">
         <strong className="text-neutral-800">Sobre este puntaje.</strong> Se calcula con reglas fijas y públicas (las ves en cada categoría): el mismo CV con las mismas opciones
         siempre obtiene el mismo resultado. Cada empresa configura su ATS a su manera, así que tómalo como una guía para mejorar, no como una garantía de que te
-        llamen. Nadie ve tu hoja de vida: el análisis se hizo en tu dispositivo.
+        llamen. Nadie ve tu hoja de vida: el análisis se hizo en tu dispositivo, y el informe por correo solo lleva los resultados.
       </section>
 
       <div className="flex flex-col sm:flex-row gap-3 justify-end">
@@ -575,7 +726,7 @@ export const ATSFilterTool: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   return (
     <ToolModal
       title="Filtro ATS para hojas de vida"
-      subtitle="Producto completo · Gratis · Tu CV no sale de tu dispositivo"
+      subtitle="En Línea · Gratis · Tu CV no sale de tu dispositivo"
       icon={FileSearch}
       tone="bg-emerald-50 text-brand-emerald border-emerald-200"
       onClose={onClose}

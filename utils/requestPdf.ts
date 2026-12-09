@@ -23,10 +23,10 @@ const HELVETICA_WIDTHS = [
   500, 500, 500, 334, 260, 334, 584,
 ];
 
-const PAGE_W = 595.28; // A4
-const PAGE_H = 841.89;
-const MARGIN = 56;
-const CONTENT_W = PAGE_W - MARGIN * 2;
+export const PAGE_W = 595.28; // A4
+export const PAGE_H = 841.89;
+export const MARGIN = 56;
+export const CONTENT_W = PAGE_W - MARGIN * 2;
 
 const charWidth = (ch: string, bold: boolean) => {
   const base = ch.normalize('NFD')[0] ?? ch;
@@ -35,11 +35,11 @@ const charWidth = (ch: string, bold: boolean) => {
   return bold ? w * 1.08 : w;
 };
 
-const textWidth = (text: string, size: number, bold = false) =>
+export const textWidth = (text: string, size: number, bold = false) =>
   ([...text].reduce((sum, ch) => sum + charWidth(ch, bold), 0) * size) / 1000;
 
 /** Deja solo caracteres que la codificación WinAnsi de la fuente sabe dibujar. */
-const toWinAnsi = (text: string) =>
+export const toWinAnsi = (text: string) =>
   text
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
@@ -49,10 +49,10 @@ const toWinAnsi = (text: string) =>
     .replace(/[\u202F\u2009]/g, ' ')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
 
-const escapePdf = (text: string) => text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+export const escapePdf = (text: string) => text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 
 /** Parte un texto en líneas que caben en el ancho dado, respetando los saltos de línea originales. */
-const wrap = (text: string, size: number, maxWidth: number, bold = false): string[] => {
+export const wrap = (text: string, size: number, maxWidth: number, bold = false): string[] => {
   const lines: string[] = [];
   for (const paragraph of text.split(/\r?\n/).map(toWinAnsi)) {
     let line = '';
@@ -78,21 +78,21 @@ const wrap = (text: string, size: number, maxWidth: number, bold = false): strin
   return lines;
 };
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 // Paleta de AtlasTechCol: blanco, verde y negro, con grises neutros (sin tonos azulados).
-const DARK: Rgb = [0.039, 0.039, 0.039]; // #0a0a0a
-const MUTED: Rgb = [0.451, 0.451, 0.451]; // #737373
-const BODY: Rgb = [0.149, 0.149, 0.149]; // #262626
-const EMERALD: Rgb = [0, 0.824, 0.416];
-const BORDER: Rgb = [0.898, 0.898, 0.898]; // #e5e5e5
+export const DARK: Rgb = [0.039, 0.039, 0.039]; // #0a0a0a
+export const MUTED: Rgb = [0.451, 0.451, 0.451]; // #737373
+export const BODY: Rgb = [0.149, 0.149, 0.149]; // #262626
+export const EMERALD: Rgb = [0, 0.824, 0.416];
+export const BORDER: Rgb = [0.898, 0.898, 0.898]; // #e5e5e5
 
-const rgb = (c: Rgb) => c.map((n) => n.toFixed(3)).join(' ');
+export const rgb = (c: Rgb) => c.map((n) => n.toFixed(3)).join(' ');
 
 /** Imagen JPEG lista para incrustar: sus bytes como texto Latin-1 (un carácter por byte). */
 export type PdfImage = { bytes: string; width: number; height: number };
 
 /** Ruta de un rectángulo con esquinas redondeadas (curvas de Bézier). */
-const roundedRect = (x: number, y: number, w: number, h: number, r: number) => {
+export const roundedRect = (x: number, y: number, w: number, h: number, r: number) => {
   const k = r * 0.5523;
   const f = (n: number) => n.toFixed(2);
   return [
@@ -107,6 +107,47 @@ const roundedRect = (x: number, y: number, w: number, h: number, r: number) => {
     `${f(x)} ${f(y + r - k)} ${f(x + r - k)} ${f(y)} ${f(x + r)} ${f(y)} c`,
     'h f',
   ].join(' ');
+};
+
+/** Convierte las páginas (operadores de dibujo) en un archivo PDF, con el logo como imagen opcional. */
+export const serializePdf = (pages: string[][], logo: PdfImage | null): Blob => {
+  // Objetos: 1 catálogo, 2 páginas, 3–4 fuentes, luego (página, contenido) por cada página.
+  const objects: string[] = [];
+  const firstPage = logo ? 6 : 5;
+  const pageIds = pages.map((_, i) => firstPage + i * 2);
+  if (logo) {
+    objects[5] =
+      `<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB ` +
+      `/BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${logo.bytes}\nendstream`;
+  }
+  const xObjects = logo ? ' /XObject << /Logo 5 0 R >>' : '';
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`;
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pages.forEach((page, i) => {
+    const content = page.join('\n');
+    objects[pageIds[i]] =
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xObjects} >> /Contents ${pageIds[i] + 1} 0 R >>`;
+    objects[pageIds[i] + 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+  });
+
+  // Cada carácter ocupa un byte (Latin-1), así que la longitud del texto es la posición en bytes.
+  let pdf = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+  const offsets: number[] = [];
+  for (let id = 1; id < objects.length; id++) {
+    offsets[id] = pdf.length;
+    pdf += `${id} 0 obj\n${objects[id]}\nendobj\n`;
+  }
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+  for (let id = 1; id < objects.length; id++) pdf += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  return new Blob([bytes], { type: 'application/pdf' });
 };
 
 /** Arma el PDF y lo devuelve como Blob listo para descargar. */
@@ -200,50 +241,14 @@ export const buildRequestPdf = (data: RequestCopy, logo: PdfImage | null = null,
     );
   });
 
-  // Objetos: 1 catálogo, 2 páginas, 3–4 fuentes, luego (página, contenido) por cada página.
-  const objects: string[] = [];
-  const firstPage = logo ? 6 : 5;
-  const pageIds = pages.map((_, i) => firstPage + i * 2);
-  if (logo) {
-    objects[5] =
-      `<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB ` +
-      `/BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${logo.bytes}\nendstream`;
-  }
-  const xObjects = logo ? ' /XObject << /Logo 5 0 R >>' : '';
-  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-  objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`;
-  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-  pages.forEach((page, i) => {
-    const content = page.join('\n');
-    objects[pageIds[i]] =
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xObjects} >> /Contents ${pageIds[i] + 1} 0 R >>`;
-    objects[pageIds[i] + 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
-  });
-
-  // Cada carácter ocupa un byte (Latin-1), así que la longitud del texto es la posición en bytes.
-  let pdf = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
-  const offsets: number[] = [];
-  for (let id = 1; id < objects.length; id++) {
-    offsets[id] = pdf.length;
-    pdf += `${id} 0 obj\n${objects[id]}\nendobj\n`;
-  }
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
-  for (let id = 1; id < objects.length; id++) pdf += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-
-  const bytes = new Uint8Array(pdf.length);
-  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
-  return new Blob([bytes], { type: 'application/pdf' });
+  return serializePdf(pages, logo);
 };
 
 /**
  * Carga el logo del sitio y lo pasa a JPEG con fondo blanco (el PDF lo incrusta tal cual, sin librerías).
  * Si algo falla, el PDF se genera igual sin el logo.
  */
-const loadLogo = async (src = '/logo-simbolo.png', size = 256): Promise<PdfImage | null> => {
+export const loadLogo = async (src = '/logo-simbolo.png', size = 256): Promise<PdfImage | null> => {
   try {
     const img = new Image();
     img.src = src;
@@ -274,22 +279,27 @@ export const preloadRequestPdfLogo = () => {
 };
 
 /**
- * Descarga la copia en PDF con un nombre de archivo que incluye el código de referencia.
+ * Descarga un PDF con el nombre de archivo dado.
  * El archivo se entrega como binario genérico (application/octet-stream) y no como application/pdf:
  * con el tipo PDF, Safari en iPhone y iPad abre el visor en lugar de descargar, aunque el enlace
  * pida descargar. Con el binario, todos los navegadores lo guardan en Descargas con su nombre .pdf.
  */
-export const downloadRequestPdf = async (data: RequestCopy) => {
-  const pdf = buildRequestPdf(data, await preloadRequestPdfLogo());
+export const downloadPdfBlob = (pdf: Blob, fileName: string) => {
   const blob = new Blob([pdf], { type: 'application/octet-stream' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `solicitud-${data.ticketId.replace(/[^A-Za-z0-9-]/g, '')}.pdf`;
+  a.download = fileName;
   a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
   a.remove();
   // En iPhone la descarga empieza unos segundos después del clic: el enlace temporal vive un minuto.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+};
+
+/** Descarga la copia en PDF con un nombre de archivo que incluye el código de referencia. */
+export const downloadRequestPdf = async (data: RequestCopy) => {
+  const pdf = buildRequestPdf(data, await preloadRequestPdfLogo());
+  downloadPdfBlob(pdf, `solicitud-${data.ticketId.replace(/[^A-Za-z0-9-]/g, '')}.pdf`);
 };
