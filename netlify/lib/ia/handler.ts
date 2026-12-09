@@ -1,0 +1,173 @@
+/**
+ * Manejador de POST /api/chat: la única puerta entre la página y el modelo. La key vive solo aquí,
+ * en el servidor, y solo viaja en la cabecera Authorization hacia AI_BASE_URL.
+ */
+import { allowedOrigins, readConfig } from './config';
+import { encodeEvent, translateStream, type ChatEvent } from './stream';
+import { validateBody } from './validate';
+
+export const SYSTEM_PROMPT = [
+  'Eres la IA de AtlasTechCol, el asistente de Atlas Tech Col, una empresa colombiana que crea páginas web, aplicaciones y software a la medida.',
+  'Responde siempre en español, con claridad y brevedad, y usa listas cuando ayuden.',
+  'No inventes precios, plazos, garantías ni promesas de Atlas Tech Col: si te preguntan por eso, invita a escribir en atlastechcol.com/contacto.',
+  'Si no sabes algo, dilo con honestidad.',
+].join(' ');
+
+export const MAX_BODY_BYTES = 64 * 1024;
+export const MAX_TOKENS = 2048;
+const DEFAULT_TIMEOUT_MS = 55_000;
+
+export type ChatDeps = {
+  env: Record<string, string | undefined>;
+  fetchImpl: typeof fetch;
+  /** Freno por visitante (IP). */
+  allow: (key: string, now: number) => boolean;
+  /** Freno global de la instancia. */
+  allowGlobal: (key: string, now: number) => boolean;
+  now: () => number;
+  timeoutMs?: number;
+};
+
+const SECURITY_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+const jsonError = (status: number, error: string) =>
+  new Response(JSON.stringify({ error }), {
+    status,
+    headers: { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' },
+  });
+
+const ndjson = (body: ReadableStream<Uint8Array>) =>
+  new Response(body, {
+    status: 200,
+    headers: { ...SECURITY_HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8' },
+  });
+
+/** Respuesta con un único error amable, en el mismo formato que una respuesta normal. */
+const errorStream = (message: string) => {
+  const events: ChatEvent[] = [{ type: 'error', message }, { type: 'done' }];
+  return ndjson(
+    new ReadableStream({
+      start(controller) {
+        events.forEach((e) => controller.enqueue(encodeEvent(e)));
+        controller.close();
+      },
+    }),
+  );
+};
+
+const providerMessage = (status: number) => {
+  if (status === 429) return 'Se acabó el cupo gratuito de la IA por hoy. Vuelve a intentarlo mañana.';
+  if (status === 401 || status === 403) return 'La IA no está bien configurada.';
+  if (status === 404) return 'El modelo de IA no está disponible en este momento.';
+  return 'La IA no respondió. Intenta de nuevo en un momento.';
+};
+
+const TIMEOUT_MESSAGE = 'La IA tardó demasiado en responder. Intenta con una pregunta más corta.';
+
+const clientIp = (req: Request) =>
+  req.headers.get('x-nf-client-connection-ip')?.trim() ||
+  req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+  'local';
+
+/** Lee el cuerpo con un tope real de bytes; no confía en Content-Length. null = demasiado grande. */
+const readLimited = async (req: Request, maxBytes: number): Promise<string | null> => {
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+};
+
+export const handleChat = async (req: Request, deps: ChatDeps): Promise<Response> => {
+  if (req.method !== 'POST') return jsonError(405, 'Método no permitido.');
+
+  if (!(req.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
+    return jsonError(415, 'La solicitud debe ser JSON.');
+  }
+
+  const origin = req.headers.get('origin');
+  if (!origin || !allowedOrigins(deps.env).includes(origin)) return jsonError(403, 'Origen no permitido.');
+
+  const config = readConfig(deps.env);
+  if (!config) return jsonError(503, 'La IA no está configurada todavía.');
+
+  const now = deps.now();
+  if (!deps.allow(clientIp(req), now) || !deps.allowGlobal('global', now)) {
+    return jsonError(429, 'Vas muy rápido. Espera un minuto y vuelve a escribir.');
+  }
+
+  const raw = await readLimited(req, MAX_BODY_BYTES);
+  if (raw === null) return jsonError(413, 'El mensaje es demasiado largo.');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return jsonError(400, 'La solicitud no tiene el formato esperado.');
+  }
+  const body = validateBody(parsed);
+  if (!body.ok) return jsonError(400, body.error);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  const siteUrl = deps.env.SITE_URL || deps.env.URL;
+
+  let upstream: Response;
+  try {
+    upstream = await deps.fetchImpl(`${config.baseUrl}/chat/completions`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        'Content-Type': 'application/json',
+        ...(siteUrl ? { 'HTTP-Referer': siteUrl } : {}),
+        'X-OpenRouter-Title': 'AtlasTechCol',
+      },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...body.messages],
+        stream: true,
+        max_tokens: MAX_TOKENS,
+        reasoning: { enabled: true },
+      }),
+    });
+  } catch {
+    clearTimeout(timer);
+    // Nunca se registra el error original: podría incluir datos de la petición.
+    console.warn(controller.signal.aborted ? '[ia] el proveedor tardó demasiado' : '[ia] no se pudo contactar al proveedor');
+    return errorStream(TIMEOUT_MESSAGE);
+  }
+
+  if (!upstream.ok || !upstream.body) {
+    clearTimeout(timer);
+    upstream.body?.cancel().catch(() => {});
+    console.warn(
+      upstream.status === 401 || upstream.status === 403
+        ? `[ia] el proveedor rechazó la key (${upstream.status}): key inválida o revocada`
+        : `[ia] el proveedor respondió ${upstream.status}`,
+    );
+    return errorStream(providerMessage(upstream.status));
+  }
+
+  // El límite de tiempo deja de correr cuando la respuesta termina.
+  const stopTimer = new TransformStream<Uint8Array, Uint8Array>({ flush: () => clearTimeout(timer) });
+  return ndjson(translateStream(upstream.body).pipeThrough(stopTimer));
+};

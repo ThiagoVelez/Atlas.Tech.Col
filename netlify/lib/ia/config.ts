@@ -7,10 +7,42 @@ export type AIConfig = { baseUrl: string; apiKey: string; model: string };
 export const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 export const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** La key solo viaja cifrada: http únicamente hacia este mismo equipo (Ollama local, por ejemplo). */
+const isSafeBaseUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname));
+  } catch {
+    return false;
+  }
+};
+
 export const readConfig = (env: Record<string, string | undefined>): AIConfig | null => {
   const apiKey = env.AI_API_KEY?.trim();
   if (!apiKey) return null;
   const baseUrl = (env.AI_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, '');
+  if (!isSafeBaseUrl(baseUrl)) return null;
   const model = env.AI_MODEL?.trim() || DEFAULT_MODEL;
   return { baseUrl, apiKey, model };
+};
+
+const originOf = (value: string | undefined) => {
+  if (!value) return null;
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Orígenes desde los que se acepta el chat: el dominio del sitio y los de Netlify (URL principal y
+ * la de la rama o vista previa). localhost solo cuando lo pide el servidor de desarrollo.
+ */
+export const allowedOrigins = (env: Record<string, string | undefined>): string[] => {
+  const origins = [env.SITE_URL, env.URL, env.DEPLOY_PRIME_URL].map(originOf).filter((o): o is string => !!o);
+  if (env.AI_ALLOW_LOCALHOST === '1') origins.push('http://localhost:3000', 'http://127.0.0.1:3000');
+  return [...new Set(origins)];
 };
