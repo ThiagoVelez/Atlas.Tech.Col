@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "images": "node scripts/optimize-images.mjs",
-    "muestra": "node plantillas/negocio-local/generar.mjs"
+    "muestra": "node plantillas/negocio-local/generar.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",
@@ -49,7 +50,8 @@
     "tailwindcss": "^3.4.19",
     "tsx": "^4.22.4",
     "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "vite": "^6.2.0",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@tailwindcss/typography": {
