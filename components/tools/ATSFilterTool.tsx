@@ -22,6 +22,7 @@ import { analyzeCV, formatYears, type ATSOptions, type ATSResult, type CategoryR
 import { COUNTRIES, EDUCATION_LEVELS, EXPERIENCE_LEVELS, JOB_AREAS, SCHEDULES } from '../../utils/ats/catalog';
 import { buildATSReportPdf, makeReportCode } from '../../utils/ats/reportPdf';
 import { downloadPdfBlob } from '../../utils/requestPdf';
+import ATSAISection from './ATSAISection';
 
 type Step = 'subir' | 'datos' | 'analizando' | 'resultado';
 
@@ -410,7 +411,7 @@ const CategoryCard: React.FC<{ cat: CategoryResult }> = ({ cat }) => (
 
 /* --------------------------- Informe en PDF --------------------------- */
 
-const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ result, options }) => {
+const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions; aiText: string | null }> = ({ result, options, aiText }) => {
   const [code] = useState(makeReportCode);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -419,7 +420,7 @@ const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ r
     setDownloading(true);
     setError(null);
     try {
-      const pdf = await buildATSReportPdf(result, options, code);
+      const pdf = await buildATSReportPdf(result, options, code, new Date(), aiText);
       downloadPdfBlob(pdf, `informe-ats-${code}.pdf`);
     } catch {
       setError('No pudimos crear el PDF. Intenta de nuevo.');
@@ -434,7 +435,7 @@ const ReportSection: React.FC<{ result: ATSResult; options: ATSOptions }> = ({ r
         <div>
           <h4 id="ats-informe" className="text-lg font-extrabold font-display text-neutral-900">Descarga tu informe completo en PDF</h4>
           <p className="mt-1 text-sm text-neutral-600">
-            Todos los cálculos, las gráficas y las recomendaciones para mejorar tu hoja de vida. Se crea en tu dispositivo: no lo enviamos a ningún lado.
+            Todos los cálculos, las gráficas y las recomendaciones para mejorar tu hoja de vida.{aiText ? ' Incluye las sugerencias de Esmeralda.' : ''} Se crea en tu dispositivo: no lo enviamos a ningún lado.
           </p>
         </div>
         <button
@@ -464,6 +465,7 @@ const Results: React.FC<{ result: ATSResult; cv: ExtractedCV; options: ATSOption
   onEdit,
   onRestart,
 }) => {
+  const [aiText, setAIText] = useState<string | null>(null);
   const data = result.categories.map((c) => ({ name: c.short, score: c.measured ? c.score : 0, measured: c.measured }));
   const weakest = [...result.categories].filter((c) => c.measured).sort((a, b) => a.score - b.score)[0];
   const country = COUNTRIES.find((c) => c.value === options.country)?.label;
@@ -586,12 +588,14 @@ const Results: React.FC<{ result: ATSResult; cv: ExtractedCV; options: ATSOption
         </div>
       </section>
 
-      <ReportSection result={result} options={options} />
+      <ATSAISection cv={cv} result={result} options={options} onText={setAIText} />
+
+      <ReportSection result={result} options={options} aiText={aiText} />
 
       <section className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 leading-relaxed">
         <strong className="text-neutral-800">Sobre este puntaje.</strong> Se calcula con reglas fijas y públicas (las ves en cada categoría): el mismo CV con las mismas opciones
         siempre obtiene el mismo resultado. Cada empresa configura su ATS a su manera, así que tómalo como una guía para mejorar, no como una garantía de que te
-        llamen. Nadie ve tu hoja de vida: el análisis y el PDF se hacen en tu dispositivo.
+        llamen. Nadie ve tu hoja de vida: el análisis y el PDF se hacen en tu dispositivo. Solo si usas a Esmeralda se envía el texto, sin tus datos personales.
       </section>
 
       <div className="flex flex-col sm:flex-row gap-3 justify-end">
@@ -629,7 +633,7 @@ export const ATSFilterTool: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   return (
     <ToolModal
       title="Filtro ATS para hojas de vida"
-      subtitle="En Línea · Gratis · Tu CV no sale de tu dispositivo"
+      subtitle="En Línea · Gratis · Con IA opcional"
       icon={FileSearch}
       tone="bg-emerald-50 text-brand-emerald border-emerald-200"
       onClose={onClose}

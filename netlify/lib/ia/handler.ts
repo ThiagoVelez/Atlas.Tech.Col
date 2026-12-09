@@ -4,7 +4,15 @@
  */
 import { allowedOrigins, readConfig } from './config';
 import { encodeEvent, TIMEOUT_MESSAGE, translateStream, type ChatEvent } from './stream';
-import { validateBody } from './validate';
+import { validateBody, type ChatMessage } from './validate';
+
+/** Lo que cambia entre usos de la IA (chat, Filtro ATS): instrucciones, validación y tamaño de respuesta. */
+export type AIRoute = {
+  systemPrompt: string;
+  validate: (raw: unknown) => { ok: true; messages: ChatMessage[]; error?: undefined } | { ok: false; error: string; messages?: undefined };
+  maxTokens: number;
+  reasoning: boolean;
+};
 
 export const SYSTEM_PROMPT = [
   'Eres Esmeralda, la IA de AtlasTechCol, el asistente de Atlas Tech Col, una empresa colombiana que crea páginas web, aplicaciones y software a la medida.',
@@ -98,7 +106,9 @@ const readLimited = async (req: Request, maxBytes: number): Promise<string | nul
   return new TextDecoder().decode(bytes);
 };
 
-export const handleChat = async (req: Request, deps: ChatDeps): Promise<Response> => {
+export const CHAT_ROUTE: AIRoute = { systemPrompt: SYSTEM_PROMPT, validate: validateBody, maxTokens: MAX_TOKENS, reasoning: true };
+
+export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = CHAT_ROUTE): Promise<Response> => {
   if (req.method !== 'POST') return jsonError(405, 'Método no permitido.');
 
   if (!(req.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
@@ -128,7 +138,7 @@ export const handleChat = async (req: Request, deps: ChatDeps): Promise<Response
   } catch {
     return jsonError(400, 'La solicitud no tiene el formato esperado.');
   }
-  const body = validateBody(parsed);
+  const body = route.validate(parsed);
   if (!body.ok) return jsonError(400, body.error);
 
   const controller = new AbortController();
@@ -152,10 +162,10 @@ export const handleChat = async (req: Request, deps: ChatDeps): Promise<Response
       },
       body: JSON.stringify({
         model: config.model,
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...body.messages],
+        messages: [{ role: 'system', content: route.systemPrompt }, ...body.messages],
         stream: true,
-        max_tokens: MAX_TOKENS,
-        reasoning: { enabled: true },
+        max_tokens: route.maxTokens,
+        reasoning: { enabled: route.reasoning },
       }),
     });
   } catch {

@@ -41,7 +41,30 @@ export const makeReportCode = () => {
   return `ATS-${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 };
 
-export const buildATSReportPdf = async (result: ATSResult, options: ATSOptions, code: string, issuedAt = new Date()): Promise<Blob> => {
+/** Markdown sencillo de Esmeralda → bloques para el PDF (sin emojis ni signos que la fuente no tiene). */
+const aiBlocks = (markdown: string) =>
+  markdown
+    .replace(/\r\n/g, '\n')
+    .replace(/[^\x20-\x7E\xA0-\xFF\n‘’“”–—…]/g, '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !/^(?:-{3,}|\*{3,}|_{3,})$/.test(line))
+    .map((line) => {
+      const clean = (t: string) => t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\*(.+)\*$/, '$1');
+      const heading = /^#{1,6}\s+(.*)$/.exec(line);
+      if (heading) return { kind: 'h' as const, text: clean(heading[1]) };
+      const bullet = /^(?:[-*]|\d+[.)])\s+(.*)$/.exec(line);
+      if (bullet) return { kind: 'li' as const, text: clean(bullet[1]) };
+      return { kind: 'p' as const, text: clean(line) };
+    });
+
+export const buildATSReportPdf = async (
+  result: ATSResult,
+  options: ATSOptions,
+  code: string,
+  issuedAt = new Date(),
+  aiText: string | null = null,
+): Promise<Blob> => {
   const logo = await preloadRequestPdfLogo();
   const pages: string[][] = [[]];
   let y = PAGE_H - MARGIN;
@@ -201,6 +224,35 @@ export const buildATSReportPdf = async (result: ATSResult, options: ATSOptions, 
     paragraph(result.keywords.missing.join(', ') || 'Ninguna: ¡muy bien!', 10, BODY);
   }
 
+  /* Sugerencias de Esmeralda (IA), si la persona las pidió */
+  if (aiText?.trim()) {
+    heading('Sugerencias de Esmeralda (IA)');
+    paragraph('Generadas con el texto de tu hoja de vida sin datos personales. La IA puede equivocarse: revisa cada una y completa los espacios como [X %] con tus datos reales.', 8.5, MUTED);
+    y -= 6;
+    for (const block of aiBlocks(aiText)) {
+      if (block.kind === 'h') {
+        ensure(40);
+        y -= 4;
+        text(block.text, MARGIN, 11, GREEN_DARK, true);
+        y -= 16;
+      } else if (block.kind === 'li') {
+        const lines = wrap(block.text, 10, CONTENT_W - 14);
+        ensure(Math.min(lines.length, 3) * 14);
+        rect(MARGIN + 2, y + 6.5, 3.5, 3.5, EMERALD);
+        for (const line of lines) {
+          ensure(14);
+          text(line, MARGIN + 14, 10, BODY);
+          y -= 14;
+        }
+        y -= 2;
+      } else {
+        paragraph(block.text, 10, BODY, MARGIN, CONTENT_W, false, 14);
+        y -= 2;
+      }
+    }
+    y -= 6;
+  }
+
   /* Detalle por categoría */
   heading('Detalle de cada puntaje');
   for (const c of result.categories) {
@@ -245,7 +297,7 @@ export const buildATSReportPdf = async (result: ATSResult, options: ATSOptions, 
   /* Nota final */
   ensure(60);
   paragraph(
-    'Sobre este puntaje: se calcula con reglas fijas y públicas (las explicadas arriba). El mismo CV con las mismas opciones siempre obtiene el mismo resultado. Cada empresa configura su ATS a su manera, así que tómalo como una guía para mejorar y no como una garantía de que te llamen. Tu hoja de vida se analizó en tu dispositivo y no se envió a ningún servidor.',
+    'Sobre este puntaje: se calcula con reglas fijas y públicas (las explicadas arriba). El mismo CV con las mismas opciones siempre obtiene el mismo resultado. Cada empresa configura su ATS a su manera, así que tómalo como una guía para mejorar y no como una garantía de que te llamen. Tu hoja de vida se analizó en tu dispositivo.' + (aiText ? ' Para las sugerencias de Esmeralda se envió, con tu autorización, el texto sin tus datos personales.' : ' No se envió a ningún servidor.'),
     8.5,
     MUTED,
   );

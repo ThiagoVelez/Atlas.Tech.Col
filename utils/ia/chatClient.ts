@@ -26,7 +26,11 @@ const CUT = 'La respuesta se cortó. Intenta de nuevo.';
 const isEvent = (value: unknown): value is ChatEvent =>
   !!value && typeof value === 'object' && ['reasoning', 'content', 'error', 'done'].includes((value as { type?: string }).type ?? '');
 
-export const streamChat = async (messages: ChatMessage[], { signal, onEvent, fetchImpl = fetch }: Options): Promise<void> => {
+export const streamChat = (messages: ChatMessage[], options: Options): Promise<void> =>
+  streamAI('/api/chat', { messages: trimHistory(messages) }, options);
+
+/** Envía `body` a una ruta de IA del sitio (/api/chat, /api/ats-ia) y entrega los eventos a medida que llegan. */
+export const streamAI = async (endpoint: string, body: unknown, { signal, onEvent, fetchImpl = fetch }: Options): Promise<void> => {
   let finished = false;
   const emit = (event: ChatEvent) => {
     if (finished) return;
@@ -36,10 +40,10 @@ export const streamChat = async (messages: ChatMessage[], { signal, onEvent, fet
 
   let res: Response;
   try {
-    res = await fetchImpl('/api/chat', {
+    res = await fetchImpl(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: trimHistory(messages) }),
+      body: JSON.stringify(body),
       signal,
     });
   } catch {

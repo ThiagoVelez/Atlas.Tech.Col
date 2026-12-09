@@ -66,15 +66,19 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
   apply: 'serve',
   configureServer(server) {
     const devEnv = { ...env, AI_ALLOW_LOCALHOST: '1' };
-    let limiters: { allow: (k: string, n: number) => boolean; allowGlobal: (k: string, n: number) => boolean } | null = null;
+    type Limiters = { allow: (k: string, n: number) => boolean; allowGlobal: (k: string, n: number) => boolean };
+    const limiters: Record<string, Limiters> = {};
 
-    // Middleware directo (no devuelto) para que corra antes del proxy /api.
-    server.middlewares.use('/api/chat', async (req, res) => {
+    // Middleware directo (no devuelto) para que corra antes del proxy /api. /api/ats-ia es Esmeralda en el Filtro ATS.
+    const mount = (path: '/api/chat' | '/api/ats-ia') => server.middlewares.use(path, async (req, res) => {
       try {
         const { handleChat } = await server.ssrLoadModule('/netlify/lib/ia/handler.ts');
-        if (!limiters) {
+        const route = path === '/api/ats-ia' ? (await server.ssrLoadModule('/netlify/lib/ia/ats.ts')).ATS_ROUTE : undefined;
+        if (!limiters[path]) {
           const { createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
-          limiters = { allow: createRateLimiter(6, 60_000), allowGlobal: createRateLimiter(60, 60_000) };
+          limiters[path] = path === '/api/ats-ia'
+            ? { allow: createRateLimiter(3, 10 * 60_000), allowGlobal: createRateLimiter(20, 60_000) }
+            : { allow: createRateLimiter(6, 60_000), allowGlobal: createRateLimiter(60, 60_000) };
         }
 
         const chunks: Buffer[] = [];
@@ -85,18 +89,17 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
         }
         headers.set('x-forwarded-for', req.socket.remoteAddress ?? 'local');
         const method = req.method ?? 'GET';
-        const request = new Request(`http://localhost/api/chat`, {
+        const request = new Request(`http://localhost${path}`, {
           method,
           headers,
           body: method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks),
         });
 
-        const response: Response = await handleChat(request, {
-          env: devEnv,
-          fetchImpl: fetch,
-          ...limiters,
-          now: Date.now,
-        });
+        const response: Response = await handleChat(
+          request,
+          { env: devEnv, fetchImpl: fetch, ...limiters[path], now: Date.now },
+          route,
+        );
         res.statusCode = response.status;
         response.headers.forEach((value, name) => res.setHeader(name, value));
         if (!response.body) return res.end();
@@ -114,6 +117,8 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
         res.end();
       }
     });
+    mount('/api/chat');
+    mount('/api/ats-ia');
   },
 });
 

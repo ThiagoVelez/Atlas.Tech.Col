@@ -61,8 +61,15 @@ export const PrivacidadPage: React.FC = () => (
           </p>
           <p>
             <strong>Herramientas y demos.</strong> Funcionan dentro de tu navegador: los archivos y datos que uses en ellas no se envían
-            a nuestros servidores (por ejemplo, la hoja de vida que analizas en el Filtro ATS y su informe en PDF). Si en la herramienta de cotizaciones marcas “recordar”, los datos de tu negocio se guardan solo en tu
+            a nuestros servidores (por ejemplo, la hoja de vida que analizas en el Filtro ATS y su informe en PDF, salvo lo que autorices enviar a la IA). Si en la herramienta de cotizaciones marcas “recordar”, los datos de tu negocio se guardan solo en tu
             navegador y puedes borrarlos desmarcando la opción.
+          </p>
+          <p>
+            <strong>Esmeralda, la IA de AtlasTechCol.</strong> Lo que le escribes en el chat (/ia) se envía al modelo de IA solo para
+            responderte; no guardamos las conversaciones y se borran al recargar la página. En el Filtro ATS, la IA es opcional: solo si
+            la autorizas enviamos el texto de tu hoja de vida <strong>sin tu nombre, correo, teléfono, enlaces, documento ni otros datos
+            personales</strong>, junto con las opciones que elegiste, para generar sugerencias de mejora. Antes de enviarlo puedes ver
+            exactamente qué se envía. No escribas en la IA contraseñas ni datos sensibles.
           </p>
           <p>El sitio no usa cookies de publicidad ni de seguimiento.</p>
         </Section>
@@ -76,6 +83,10 @@ export const PrivacidadPage: React.FC = () => (
             <li><strong>Netlify</strong>: aloja el sitio y guarda los mensajes del formulario.</li>
             <li><strong>Google (Gmail)</strong>: recibe el aviso por correo de cada mensaje nuevo.</li>
             <li><strong>Cloudflare</strong>: medición de visitas, sin datos personales.</li>
+            <li>
+              <strong>OpenRouter</strong> y el proveedor del modelo de IA que usa: procesan los mensajes a Esmeralda y, si lo autorizas,
+              el texto de tu hoja de vida sin datos personales. Con los modelos gratuitos, el proveedor puede registrar lo que recibe.
+            </li>
             <li><strong>GitHub</strong>: aloja los instaladores de la sección de descargas.</li>
           </ul>
           <p>Al autorizar el tratamiento aceptas esta transferencia para las finalidades descritas.</p>
@@ -116,7 +127,7 @@ export const PrivacidadPage: React.FC = () => (
             certificación ISO/IEC 27001):
           </p>
           <ul className="list-disc pl-6 space-y-1.5">
-            <li><strong>Minimización:</strong> pedimos solo los datos necesarios; tu hoja de vida se analiza en tu dispositivo y no sale de él.</li>
+            <li><strong>Minimización:</strong> pedimos solo los datos necesarios; tu hoja de vida se analiza en tu dispositivo y, si usas la IA, se envía sin tus datos personales.</li>
             <li><strong>Cifrado en tránsito:</strong> el sitio solo funciona por HTTPS y aplica cabeceras de seguridad que impiden ejecutar código de terceros.</li>
             <li><strong>Acceso restringido:</strong> solo las cuentas del responsable pueden ver los mensajes del formulario.</li>
             <li><strong>Retención limitada:</strong> borramos los datos en los plazos de la sección 4.</li>

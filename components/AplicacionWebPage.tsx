@@ -74,8 +74,8 @@ const SERVICES_DATA: ServiceItem[] = [
     categoryLabel: 'En Línea',
     product: true,
     badge: 'Empleo',
-    description: 'Sube tu hoja de vida y descubre si pasaría los filtros ATS que usan las empresas. Recibe un puntaje de 0 a 100 explicado, gráficas de tus puntos débiles y consejos concretos para mejorarla.',
-    features: ['PDF, Word o texto', 'Puntaje honesto por categoría', 'Gráfica de barras y de radar', 'Tu CV no sale de tu dispositivo'],
+    description: 'Sube tu hoja de vida y descubre si pasaría los filtros ATS que usan las empresas. Recibe un puntaje de 0 a 100 explicado, gráficas de tus puntos débiles y consejos concretos para mejorarla. Si quieres, Esmeralda (nuestra IA) te reescribe el perfil y los logros.',
+    features: ['PDF, Word o texto', 'Puntaje honesto por categoría', 'Gráficas de barras y de radar', 'Mejoras con IA (opcional)', 'Informe en PDF'],
     icon: FileSearch,
     color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
     action: 'ats'
