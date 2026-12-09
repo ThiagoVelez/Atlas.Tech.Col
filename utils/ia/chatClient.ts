@@ -24,10 +24,34 @@ const OFFLINE = 'No hay conexión con la IA. Revisa tu internet e intenta de nue
 const CUT = 'La respuesta se cortó. Intenta de nuevo.';
 
 const isEvent = (value: unknown): value is ChatEvent =>
-  !!value && typeof value === 'object' && ['reasoning', 'content', 'error', 'done'].includes((value as { type?: string }).type ?? '');
+  !!value && typeof value === 'object' && ['reasoning', 'content', 'error', 'done', 'sources'].includes((value as { type?: string }).type ?? '');
 
-export const streamChat = (messages: ChatMessage[], options: Options): Promise<void> =>
-  streamAI('/api/chat', { messages: trimHistory(messages) }, options);
+const isWebUrl = (value: unknown) => {
+  if (typeof value !== 'string') return false;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
+/** Las fuentes llegan del servidor, pero se revisan otra vez: solo título de texto y enlace http(s). */
+const cleanSources = (event: ChatEvent): ChatEvent | null => {
+  if (event.type !== 'sources') return event;
+  if (!Array.isArray(event.items)) return null;
+  const items = event.items
+    .filter((i) => i && typeof i.title === 'string' && i.title && isWebUrl(i.url))
+    .map(({ title, url }) => ({ title, url }));
+  return { type: 'sources', provider: event.provider, items };
+};
+
+/** Envía la conversación al chat. Con `search`, el servidor busca en internet antes de responder. */
+export const streamChat = (messages: ChatMessage[], { search, ...options }: Options & { search?: boolean }): Promise<void> => {
+  // Solo viaja lo que el servidor usa: la página guarda más cosas en cada mensaje (por ejemplo, fuentes).
+  const plain = messages.map(({ role, content }) => ({ role, content }));
+  return streamAI('/api/chat', { messages: trimHistory(plain), ...(search ? { search: true } : {}) }, options);
+};
 
 /** Envía `body` a una ruta de IA del sitio (/api/chat, /api/ats-ia) y entrega los eventos a medida que llegan. */
 export const streamAI = async (endpoint: string, body: unknown, { signal, onEvent, fetchImpl = fetch }: Options): Promise<void> => {
@@ -70,7 +94,10 @@ export const streamAI = async (endpoint: string, body: unknown, { signal, onEven
     if (!line.trim()) return;
     try {
       const parsed: unknown = JSON.parse(line);
-      if (isEvent(parsed)) emit(parsed);
+      if (isEvent(parsed)) {
+        const event = cleanSources(parsed);
+        if (event) emit(event);
+      }
     } catch {
       /* línea rota: se ignora */
     }

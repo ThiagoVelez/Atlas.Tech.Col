@@ -23,6 +23,53 @@ describe('streamChat', () => {
     expect(JSON.parse(init.body as string)).toEqual({ messages: msgs });
   });
 
+  test('con search: true lo envía en el cuerpo y sin él no aparece', async () => {
+    const fetchImpl = vi.fn(async () => ndjson(['{"type":"done"}\n']));
+    await streamChat(msgs, { onEvent: () => {}, fetchImpl: fetchImpl as unknown as typeof fetch, search: true });
+    await streamChat(msgs, { onEvent: () => {}, fetchImpl: fetchImpl as unknown as typeof fetch });
+    const bodies = (fetchImpl.mock.calls as unknown as [string, RequestInit][]).map(([, init]) => JSON.parse(init.body as string));
+    expect(bodies[0]).toEqual({ messages: msgs, search: true });
+    expect(bodies[1]).toEqual({ messages: msgs });
+  });
+
+  test('solo envía role y content aunque los mensajes traigan más campos', async () => {
+    const fetchImpl = vi.fn(async () => ndjson(['{"type":"done"}\n']));
+    const withSources = [
+      { role: 'user' as const, content: 'hola' },
+      { role: 'assistant' as const, content: 'Hola [1]', sources: { provider: 'tavily', items: [{ title: 'T', url: 'https://e.com' }] } },
+      { role: 'user' as const, content: 'gracias' },
+    ];
+    await streamChat(withSources, { onEvent: () => {}, fetchImpl: fetchImpl as unknown as typeof fetch });
+    const body = JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.messages).toEqual([
+      { role: 'user', content: 'hola' },
+      { role: 'assistant', content: 'Hola [1]' },
+      { role: 'user', content: 'gracias' },
+    ]);
+  });
+
+  test('entrega el evento sources y quita enlaces que no son http(s)', async () => {
+    const sources = {
+      type: 'sources',
+      provider: 'wikipedia',
+      items: [
+        { title: 'Bueno', url: 'https://es.wikipedia.org/wiki/A' },
+        { title: 'Malo', url: 'javascript:alert(1)' },
+        { title: 5, url: 'https://e.com' },
+      ],
+    };
+    const events = await collect(async () => ndjson([JSON.stringify(sources) + '\n', '{"type":"done"}\n']));
+    expect(events).toEqual([
+      { type: 'sources', provider: 'wikipedia', items: [{ title: 'Bueno', url: 'https://es.wikipedia.org/wiki/A' }] },
+      { type: 'done' },
+    ]);
+  });
+
+  test('ignora un evento sources sin lista de fuentes', async () => {
+    const events = await collect(async () => ndjson(['{"type":"sources","provider":"tavily"}\n{"type":"done"}\n']));
+    expect(events).toEqual([{ type: 'done' }]);
+  });
+
   test('lee eventos aunque una línea llegue partida', async () => {
     const events = await collect(async () => ndjson(['{"type":"content","text":"Ho"}\n{"type":"content","te', 'xt":"la"}\n{"type":"done"}\n']));
     expect(events).toEqual([{ type: 'content', text: 'Ho' }, { type: 'content', text: 'la' }, { type: 'done' }]);
