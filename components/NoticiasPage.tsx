@@ -3,7 +3,7 @@ import { BookOpen, Gift, Sparkles } from 'lucide-react';
 import Picture from './Picture';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import { NEWS, isNewsVisible, type NewsItem } from '../content/noticias';
+import { NEWS, formatNewsDate, isNewsVisible, type NewsItem } from '../content/noticias';
 
 /** Hora actual, actualizada cada segundo (para la cuenta regresiva y la programación). */
 const useNow = () => {
@@ -121,7 +121,7 @@ const ChristmasCard: React.FC<{ item: NewsItem; now: number }> = ({ item, now })
             <Gift size={13} aria-hidden="true" />
             {item.category}
           </span>
-          <span className="text-xs text-neutral-500">{item.date}</span>
+          <span className="text-xs text-neutral-500">{formatNewsDate(item)}</span>
         </div>
 
         <h2
@@ -154,7 +154,7 @@ const NewsCard: React.FC<{ item: NewsItem }> = ({ item }) => (
   <article className="rounded-3xl border border-brand-border bg-white p-6 sm:p-8 shadow-card-soft">
     <div className="flex items-center gap-2">
       <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">{item.category}</span>
-      <span className="text-xs text-neutral-500">{item.date}</span>
+      <span className="text-xs text-neutral-500">{formatNewsDate(item)}</span>
     </div>
     <h2 className="mt-3 text-xl sm:text-2xl font-bold font-display text-neutral-900">{item.title}</h2>
     <p className="mt-2 text-neutral-600 leading-relaxed">{item.summary}</p>
