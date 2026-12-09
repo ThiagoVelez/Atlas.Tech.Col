@@ -6,11 +6,12 @@ describe('readConfig', () => {
     expect(readConfig({})).toBeNull();
   });
 
-  test('usa OpenRouter y Nemotron por defecto', () => {
+  test('usa OpenRouter y Gemma por defecto, con modelos de respaldo', () => {
     expect(readConfig({ AI_API_KEY: 'k' })).toEqual({
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: 'k',
       model: 'google/gemma-4-26b-a4b-it:free',
+      fallbacks: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'openrouter/free'],
     });
   });
 
@@ -19,7 +20,14 @@ describe('readConfig', () => {
       baseUrl: 'http://localhost:11434/v1',
       apiKey: 'k',
       model: 'qwen3',
+      fallbacks: [],
     });
+  });
+
+  test('los respaldos se configuran, no repiten el principal y son máximo 2', () => {
+    const env = { AI_API_KEY: 'k', AI_MODEL: 'a:free', AI_FALLBACK_MODELS: ' a:free, b:free ,c:free,d:free' };
+    expect(readConfig(env)?.fallbacks).toEqual(['b:free', 'c:free']);
+    expect(readConfig({ AI_API_KEY: 'k', AI_FALLBACK_MODELS: 'none' })?.fallbacks).toEqual([]);
   });
 });
 

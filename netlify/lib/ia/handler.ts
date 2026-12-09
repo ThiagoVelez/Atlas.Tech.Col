@@ -167,6 +167,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
       },
       body: JSON.stringify({
         model: config.model,
+        ...(config.fallbacks.length ? { models: [config.model, ...config.fallbacks] } : {}),
         messages: [{ role: 'system', content: route.systemPrompt }, ...body.messages],
         stream: true,
         max_tokens: route.maxTokens,
