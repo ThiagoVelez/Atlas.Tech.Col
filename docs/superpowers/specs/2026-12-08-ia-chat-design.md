@@ -124,7 +124,7 @@ de error) y que alguien use `/api/chat` como IA gratis desde fuera del sitio. De
 2. **Guardia en el build:** si `dist/` contiene algo con forma de key (`sk-or-v1-…`, `sk-…` de 32+
    caracteres) o el valor de `AI_API_KEY`, o si alguna variable `VITE_*` contiene una key, el build
    falla y no se publica.
-3. **Guardia en el repositorio:** antes de cada build (`prebuild`, también en Netlify), un script
+3. **Guardia en el repositorio:** dentro del comando de build (también en Netlify), un script
    revisa los archivos que Git sigue y falla si encuentra una key. Además, se recomienda activar en
    GitHub el secret scanning con push protection.
 4. **Puerta de la función:**
