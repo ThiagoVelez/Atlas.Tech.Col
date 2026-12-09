@@ -66,10 +66,17 @@ const saveMessage = async (deps: ContactDeps, data: ContactData, ticket: string)
       }),
       signal: withTimeout(TIMEOUT_MS),
     });
+    if (!res.ok) logFailure('supabase', ticket, `HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
     return res.ok;
-  } catch {
+  } catch (err) {
+    logFailure('supabase', ticket, err instanceof Error ? err.name : 'error');
     return false;
   }
+};
+
+/** Deja rastro en los logs de la función sin datos del cliente ni claves: solo servicio, ticket y causa. */
+const logFailure = (service: 'supabase' | 'resend', ticket: string, detail: string) => {
+  console.error(`[contacto] Falló ${service} para ${ticket}: ${detail}`);
 };
 
 const sendEmail = async (
@@ -99,8 +106,10 @@ const sendEmail = async (
       }),
       signal: withTimeout(TIMEOUT_MS),
     });
+    if (!res.ok) logFailure('resend', extra.idempotencyKey, `HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
     return res.ok;
-  } catch {
+  } catch (err) {
+    logFailure('resend', extra.idempotencyKey, err instanceof Error ? err.name : 'error');
     return false;
   }
 };
