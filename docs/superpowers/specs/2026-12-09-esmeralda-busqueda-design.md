@@ -52,15 +52,15 @@ servidor aparte; se puede sumar después como otro buscador más, sin tocar el c
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ Pregúntale a Esmeralda                                    │
-│ [+]  [Búsqueda ×]                                    (↑) │
+│ [+] [Búsqueda ×]  Pregúntale a Esmeralda             (↑) │
 └──────────────────────────────────────────────────────────┘
   [+] abre:  ┌──────────────────────────────┐
              │ Búsqueda en internet      ✓  │
              └──────────────────────────────┘
 ```
 
-- El **+** va a la izquierda, en la misma fila del botón de enviar. Al activar la búsqueda aparece
+- El **+** va a la izquierda, en la misma fila del texto y del botón de enviar, para que la barra siga
+  compacta. Al activar la búsqueda aparece
   una pastilla "Búsqueda" con una X para quitarla. El modo sigue activo durante la conversación hasta
   quitarlo; "Nueva conversación" lo apaga.
 - Bajo cada respuesta con búsqueda: **Fuentes** con los enlaces (título y dominio), que abren en una
