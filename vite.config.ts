@@ -67,7 +67,7 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
   configureServer(server) {
     const devEnv = { ...env, AI_ALLOW_LOCALHOST: '1' };
     type Limit = (k: string, n: number) => boolean;
-    type Limiters = { allow: Limit; allowGlobal: Limit; allowSearch?: Limit };
+    type Limiters = { allow: Limit; allowGlobal: Limit; allowSearch?: Limit; searchState?: { tavilyPausedUntil: number } };
     const limiters: Record<string, Limiters> = {};
 
     // Middleware directo (no devuelto) para que corra antes del proxy /api. /api/ats-ia es Esmeralda en el Filtro ATS.
@@ -81,7 +81,8 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
               ? (await server.ssrLoadModule('/netlify/lib/ia/quimica.ts')).QUIMICA_ROUTE
               : undefined;
         if (!limiters[path]) {
-          const { createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
+          const { allowAll, createRateLimiter } = await server.ssrLoadModule('/netlify/lib/ia/rateLimit.ts');
+          const { createSearchState } = await server.ssrLoadModule('/netlify/lib/ia/search.ts');
           limiters[path] = path === '/api/ats-ia'
             ? { allow: createRateLimiter(3, 10 * 60_000), allowGlobal: createRateLimiter(20, 60_000) }
             : path === '/api/quimica-ia'
@@ -93,7 +94,8 @@ const iaDevFunction = (env: Record<string, string>): Plugin => ({
                   return {
                     allow: createRateLimiter(6, 60_000),
                     allowGlobal: createRateLimiter(60, 60_000),
-                    allowSearch: (k: string, n: number) => searchPerIp(k, n) && searchGlobal('global', n),
+                    allowSearch: (k: string, n: number) => allowAll(n, [searchPerIp, k], [searchGlobal, 'global']),
+                    searchState: createSearchState(),
                   };
                 })();
         }
