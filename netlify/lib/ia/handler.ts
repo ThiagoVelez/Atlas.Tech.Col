@@ -167,6 +167,9 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
       },
       body: JSON.stringify({
         model: config.model,
+        // Respaldos de OpenRouter: si el principal está saturado (429) o caído, prueba el siguiente.
+        // Solo se manda con respaldos, para no molestar a servidores que no conocen el campo.
+        ...(config.fallbacks.length ? { models: [config.model, ...config.fallbacks] } : {}),
         messages: [{ role: 'system', content: route.systemPrompt }, ...body.messages],
         stream: true,
         max_tokens: route.maxTokens,
