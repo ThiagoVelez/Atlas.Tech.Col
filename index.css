@@ -175,7 +175,29 @@ section {
   to { transform: rotateX(-22deg) rotateY(360deg); }
 }
 
+/* ── Noticias: tarjeta de Navidad ── */
+.pixel-snow {
+  animation: pixelSnow 10s steps(40, end) infinite;
+}
+
+@keyframes pixelSnow {
+  from { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate(12px, 450px); }
+  to { transform: translate(-6px, 900px); opacity: 0.4; }
+}
+
+.xmas-light {
+  animation: xmasBlink 1.4s steps(1, end) infinite;
+}
+
+@keyframes xmasBlink {
+  50% { opacity: 0.35; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pixel-snow { display: none; }
+  .xmas-light { animation: none; }
   .pixel-caret, .mascot-bob, .pixel-float { animation: none; }
   .edu-cube { animation: none; transform: rotateX(-22deg) rotateY(35deg); }
 }

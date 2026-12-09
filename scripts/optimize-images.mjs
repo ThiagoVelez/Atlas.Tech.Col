@@ -16,6 +16,7 @@ const PUBLIC = path.resolve('public');
 /** file: archivo en public/. widths: anchos reducidos. max: ancho máximo de la versión completa. */
 const IMAGES = [
   { file: 'mascota-atlas.webp', widths: [480], max: 720 },
+  { file: 'mascota-navidad.webp', widths: [480], max: 720 },
   { file: 'la-union-aerea.webp', widths: [480] },
   { file: 'cali.webp', widths: [640] },
   { file: 'medellin.webp', widths: [640] },

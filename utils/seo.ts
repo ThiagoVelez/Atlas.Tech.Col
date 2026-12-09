@@ -40,8 +40,7 @@ const PAGE_META: Record<string, PageMeta> = {
   },
   '/noticias': {
     title: `Noticias | ${SITE}`,
-    description: 'Muy pronto: novedades, lanzamientos y proyectos nuevos de Atlas Tech Col.',
-    noIndex: true,
+    description: 'Novedades, lanzamientos, eventos y mensajes de Atlas Tech Col.',
   },
   '/aplicacion-web': {
     title: `Aplicación Web: apps demo en línea | ${SITE}`,

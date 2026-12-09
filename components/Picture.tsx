@@ -20,6 +20,12 @@ const IMAGE_SETS: Record<string, ImageSet> = {
     avif: '/mascota-atlas-480.avif 480w, /mascota-atlas.avif 720w',
     webp: '/mascota-atlas-480.webp 480w, /mascota-atlas-720.webp 720w',
   },
+  '/mascota-navidad.webp': {
+    width: 1008,
+    height: 1248,
+    avif: '/mascota-navidad-480.avif 480w, /mascota-navidad.avif 720w',
+    webp: '/mascota-navidad-480.webp 480w, /mascota-navidad-720.webp 720w',
+  },
   '/la-union-aerea.webp': {
     width: 739,
     height: 415,

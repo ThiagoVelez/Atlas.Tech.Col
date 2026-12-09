@@ -9,7 +9,7 @@ import { POSTS } from '../content/blog';
 export const STATIC_ROUTES = ['/', '/servicios', '/negocio-en-linea', '/que-hacemos', '/nosotros', '/contacto', '/blog', '/noticias', '/aplicacion-web', '/ia', '/descargas', '/privacidad'] as const;
 
 /** Rutas que existen pero aún no deben aparecer en Google (sin contenido todavía). */
-export const NOINDEX_ROUTES: readonly string[] = ['/noticias', '/ia'];
+export const NOINDEX_ROUTES: readonly string[] = ['/ia'];
 
 export const INTERNAL_ROUTES: readonly string[] = [
   ...STATIC_ROUTES,

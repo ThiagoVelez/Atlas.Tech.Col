@@ -1,6 +1,6 @@
 import React from 'react';
 import Picture from './Picture';
-import { ArrowRight, BookOpen, Bot, Mail, Newspaper, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Bot, Mail, type LucideIcon } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 
@@ -57,15 +57,6 @@ const ComingSoon: React.FC<ComingSoonProps> = ({ title, text, badgeIcon: BadgeIc
 
     <Footer />
   </div>
-);
-
-export const NoticiasPage: React.FC = () => (
-  <ComingSoon
-    title="Noticias"
-    text="Estamos preparando este espacio para contarte las novedades de Atlas Tech Col: proyectos nuevos, lanzamientos y eventos de tecnología en el Valle del Cauca."
-    badgeIcon={Newspaper}
-    action={{ href: '/blog', label: 'Mientras tanto, lee el blog', icon: BookOpen }}
-  />
 );
 
 export const IAPage: React.FC = () => (
