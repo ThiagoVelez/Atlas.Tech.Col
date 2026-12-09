@@ -1,7 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Picture from './Picture';
 import { Menu, X, ArrowRight, ChevronDown } from 'lucide-react';
 import { useCurrentPath } from '../utils/router';
+
+// El acceso a la cuenta carga aparte (trae el cliente de Supabase) y solo existe si el sitio tiene Supabase configurado.
+const NavbarCuenta = lazy(() => import('./NavbarCuenta'));
+const ACCOUNTS_ENABLED = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
 type NavLink = { name: string; href: string; description?: string };
 
@@ -207,6 +211,11 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
 
           {/* Botón de contacto */}
           <div className="hidden xl:flex items-center gap-3">
+            {ACCOUNTS_ENABLED && (
+              <Suspense fallback={null}>
+                <NavbarCuenta variant="desktop" currentPath={currentPath} />
+              </Suspense>
+            )}
             <a
               href="/contacto"
               aria-current={isContacto ? 'page' : undefined}
@@ -257,6 +266,11 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
               <div id="menu-movil-mas" className="ml-3 pl-3 border-l-2 border-emerald-100 space-y-1">
                 {MORE_LINKS.map(mobileLink)}
               </div>
+            )}
+            {ACCOUNTS_ENABLED && (
+              <Suspense fallback={null}>
+                <NavbarCuenta variant="mobile" currentPath={currentPath} />
+              </Suspense>
             )}
           </nav>
         )}

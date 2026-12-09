@@ -3,6 +3,7 @@
  * guarda el mensaje en Supabase y lo envía por correo con Resend. Las claves (SUPABASE_SECRET_KEY y
  * RESEND_API_KEY) viven solo aquí, en las variables de entorno del servidor: nunca llegan al navegador.
  */
+import { readLimited } from '../ia/body';
 import { allowedOrigins } from '../ia/config';
 import { clientEmail, ownerEmail, type Email } from './email';
 import { validateContact, type ContactData } from './validate';
@@ -66,12 +67,29 @@ const saveMessage = async (deps: ContactDeps, data: ContactData, ticket: string)
       }),
       signal: withTimeout(TIMEOUT_MS),
     });
-    if (!res.ok) logFailure('supabase', ticket, `HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+    if (!res.ok) logFailure('supabase', ticket, await failureDetail(res));
     return res.ok;
   } catch (err) {
     logFailure('supabase', ticket, err instanceof Error ? err.name : 'error');
     return false;
   }
+};
+
+/**
+ * Causa de un fallo para los logs: solo el estado HTTP y el código corto del error (por ejemplo 42501 o
+ * validation_error). Nunca el texto completo de la respuesta: Postgres y Resend pueden repetir en él
+ * valores de la fila o direcciones de correo, que son datos personales.
+ */
+const failureDetail = async (res: Response) => {
+  let code = '';
+  try {
+    const body = (await res.json()) as { code?: unknown; name?: unknown };
+    const raw = typeof body.code === 'string' ? body.code : typeof body.name === 'string' ? body.name : '';
+    code = raw.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40);
+  } catch {
+    /* la respuesta no era JSON */
+  }
+  return `HTTP ${res.status}${code ? ` ${code}` : ''}`;
 };
 
 /** Deja rastro en los logs de la función sin datos del cliente ni claves: solo servicio, ticket y causa. */
@@ -106,7 +124,7 @@ const sendEmail = async (
       }),
       signal: withTimeout(TIMEOUT_MS),
     });
-    if (!res.ok) logFailure('resend', extra.idempotencyKey, `HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+    if (!res.ok) logFailure('resend', extra.idempotencyKey, await failureDetail(res));
     return res.ok;
   } catch (err) {
     logFailure('resend', extra.idempotencyKey, err instanceof Error ? err.name : 'error');
@@ -125,9 +143,8 @@ export const handleContact = async (req: Request, deps: ContactDeps): Promise<Re
     return json(403, { error: 'Origen no permitido.' });
   }
 
-  const declared = Number(req.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_BODY_CHARS * 4) return json(413, { error: 'El mensaje es demasiado grande.' });
-  const raw = await req.text().catch(() => null);
+  // Tope real de bytes mientras se lee (no se confía en Content-Length); en caracteres, el mensaje se revisa después.
+  const raw = await readLimited(req, MAX_BODY_CHARS * 4).catch(() => null);
   if (raw === null || raw.length > MAX_BODY_CHARS) return json(413, { error: 'El mensaje es demasiado grande.' });
   let body: unknown;
   try {

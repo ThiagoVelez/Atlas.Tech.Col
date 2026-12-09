@@ -3,6 +3,7 @@ import { ArrowUp, Check, Globe, Plus, RotateCcw, SquarePen, Square, X } from 'lu
 import Navbar from './Navbar';
 import EsmeraldaSidebar from './EsmeraldaSidebar';
 import EsmeraldaSources from './EsmeraldaSources';
+import IAAccesoRequerido from './IAAccesoRequerido';
 import { streamChat, type ChatMessage } from '../utils/ia/chatClient';
 import { renderText } from '../utils/ia/renderText';
 import { supabase } from '../utils/supabase';
@@ -53,10 +54,10 @@ const EsmeraldaIcon: React.FC<{ size: number; glowing?: boolean; className?: str
 );
 
 /**
- * Chat con Esmeralda, la IA de AtlasTechCol. Sin sesión, la conversación vive solo en memoria y se borra al
- * recargar; con sesión (Supabase) se guarda en la cuenta y el menú lateral muestra el historial.
+ * Chat con Esmeralda, la IA de AtlasTechCol. Solo para cuentas: la conversación se guarda en la cuenta
+ * (Supabase) y el menú lateral muestra el historial. El servidor exige además la sesión en cada mensaje.
  */
-const IAChatPage: React.FC = () => {
+const EsmeraldaChat: React.FC = () => {
   const [messages, setMessages] = useState<UIMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
@@ -178,8 +179,13 @@ const IAChatPage: React.FC = () => {
     let answer = '';
     let sources: Sources | undefined;
 
+    // El token se pide justo antes de enviar: supabase-js lo renueva si estaba por vencer.
+    const { data: sessionData } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
+    const accessToken = sessionData.session?.access_token;
+
     await streamChat(conversation, {
       signal: controller.signal,
+      accessToken,
       search: searchMode,
       onEvent: (event) => {
         if (event.type === 'sources') {
@@ -532,6 +538,15 @@ const IAChatPage: React.FC = () => {
       </main>
     </div>
   );
+};
+
+/** Puerta de /ia: sin sesión muestra la invitación a registrarse; con sesión, el chat. */
+const IAChatPage: React.FC = () => {
+  const { user, loading } = useAuth();
+  if (!supabase) return <IAAccesoRequerido accountsEnabled={false} />;
+  if (loading) return <IAAccesoRequerido loading />;
+  if (!user) return <IAAccesoRequerido />;
+  return <EsmeraldaChat />;
 };
 
 export default IAChatPage;

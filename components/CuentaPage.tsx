@@ -4,10 +4,13 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
+import { signOutAndClear } from '../utils/auth';
+import { MAX_PASSWORD, MIN_PASSWORD, passwordProblem } from '../utils/passwordPolicy';
+import { safeReturnPath } from '../utils/returnPath';
+import { useCurrentSearch } from '../utils/router';
 
 type Mode = 'login' | 'register' | 'forgot' | 'recovery';
 
-const MIN_PASSWORD = 8;
 const inputClass =
   'w-full px-4 py-3 bg-slate-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-emerald focus:bg-white transition-all text-slate-900';
 
@@ -17,7 +20,9 @@ const friendlyError = (message: string) => {
   if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.';
   if (m.includes('email not confirmed')) return 'Confirma tu correo con el enlace que te enviamos y vuelve a intentar.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Demasiados intentos. Espera unos minutos e intenta de nuevo.';
-  if (m.includes('password') && m.includes('characters')) return `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`;
+  if (m.includes('weak') || m.includes('pwned') || (m.includes('password') && m.includes('characters'))) {
+    return 'Esa contraseña no es lo bastante segura. Usa al menos 12 caracteres y no una contraseña común o filtrada.';
+  }
   if (m.includes('same password')) return 'La nueva contraseña debe ser distinta de la anterior.';
   return 'No pudimos completar la solicitud. Intenta de nuevo en un momento.';
 };
@@ -25,7 +30,11 @@ const friendlyError = (message: string) => {
 /** Cuenta de usuario: registro, inicio y cierre de sesión, y recuperar contraseña (Supabase Auth). */
 export const CuentaPage: React.FC = () => {
   const { user, loading } = useAuth();
-  const [mode, setMode] = useState<Mode>('login');
+  const search = useCurrentSearch();
+  const params = new URLSearchParams(search);
+  // A dónde volver después de entrar (solo rutas internas; cualquier otra cosa se ignora).
+  const next = safeReturnPath(params.get('volver'));
+  const [mode, setMode] = useState<Mode>(params.get('modo') === 'registro' ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,8 +51,18 @@ export const CuentaPage: React.FC = () => {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const switchMode = (next: Mode) => {
-    setMode(next);
+  // Los enlaces "Registrarse" / "Iniciar sesión" del menú cambian el modo aunque ya se esté en /cuenta.
+  useEffect(() => {
+    setMode((current) => (current === 'recovery' ? current : new URLSearchParams(search).get('modo') === 'registro' ? 'register' : 'login'));
+  }, [search]);
+
+  // Con sesión y una ruta de retorno válida (por ejemplo /ia), se vuelve a ella sin pasos extra.
+  useEffect(() => {
+    if (user && !loading && mode !== 'recovery' && next) window.location.replace(next);
+  }, [user, loading, mode, next]);
+
+  const switchMode = (target: Mode) => {
+    setMode(target);
     setError(null);
     setNotice(null);
     setPassword('');
@@ -61,22 +80,34 @@ export const CuentaPage: React.FC = () => {
       if (mode === 'login') {
         const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (err) throw err;
-        window.location.assign('/ia');
+        setPassword('');
       } else if (mode === 'register') {
-        if (password.length < MIN_PASSWORD) throw new Error(`password characters`);
+        const problem = passwordProblem(password, email);
+        if (problem) {
+          setError(problem);
+          return;
+        }
         const { data, error: err } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: redirectTo } });
-        if (err) throw err;
-        if (data.session) window.location.assign('/ia');
-        else setNotice('Te enviamos un correo para confirmar tu cuenta. Abre el enlace y luego inicia sesión.');
+        // "Ya registrado" no se muestra: daría a un extraño una forma de saber qué correos tienen cuenta.
+        if (err && !/already|registered|exists/i.test(err.message)) throw err;
+        setPassword('');
+        if (data?.session) return;
+        setNotice('Revisa tu correo: si podemos crear la cuenta, te llegará un enlace para confirmarla. Luego inicia sesión.');
       } else if (mode === 'forgot') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
         if (err) throw err;
         // Mismo mensaje exista o no la cuenta, para no revelar qué correos están registrados.
         setNotice('Si ese correo tiene una cuenta, te enviamos un enlace para crear una contraseña nueva.');
       } else {
-        if (password.length < MIN_PASSWORD) throw new Error(`password characters`);
+        const problem = passwordProblem(password, user?.email ?? '');
+        if (problem) {
+          setError(problem);
+          return;
+        }
         const { error: err } = await supabase.auth.updateUser({ password });
         if (err) throw err;
+        // Cambiar la contraseña cierra las demás sesiones abiertas (por si alguien más había entrado).
+        await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
         setPassword('');
         setMode('login');
         setNotice('Listo, cambiamos tu contraseña.');
@@ -90,7 +121,11 @@ export const CuentaPage: React.FC = () => {
   };
 
   const signOut = async () => {
-    await supabase?.auth.signOut();
+    await signOutAndClear();
+    setEmail('');
+    setPassword('');
+    setError(null);
+    setMode('login');
     setNotice('Cerraste sesión.');
   };
 
@@ -176,13 +211,17 @@ export const CuentaPage: React.FC = () => {
                     type="password"
                     required
                     minLength={mode === 'login' ? undefined : MIN_PASSWORD}
-                    maxLength={72}
+                    maxLength={MAX_PASSWORD}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={inputClass}
                   />
-                  {mode !== 'login' && <p className="mt-1 text-xs text-slate-500">Mínimo {MIN_PASSWORD} caracteres.</p>}
+                  {mode !== 'login' && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Mínimo {MIN_PASSWORD} caracteres. Mejor una frase larga; evita contraseñas comunes o que incluyan tu correo.
+                    </p>
+                  )}
                 </div>
               )}
 

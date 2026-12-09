@@ -23,6 +23,15 @@ describe('streamChat', () => {
     expect(JSON.parse(init.body as string)).toEqual({ messages: msgs });
   });
 
+  test('con accessToken envía Authorization: Bearer y sin él no manda la cabecera', async () => {
+    const fetchImpl = vi.fn(async () => ndjson(['{"type":"done"}\n']));
+    await streamChat(msgs, { onEvent: () => {}, fetchImpl: fetchImpl as unknown as typeof fetch, accessToken: 'a.b.c' });
+    await streamChat(msgs, { onEvent: () => {}, fetchImpl: fetchImpl as unknown as typeof fetch });
+    const headers = (fetchImpl.mock.calls as unknown as [string, RequestInit][]).map(([, init]) => init.headers as Record<string, string>);
+    expect(headers[0].Authorization).toBe('Bearer a.b.c');
+    expect(headers[1].Authorization).toBeUndefined();
+  });
+
   test('con search: true lo envía en el cuerpo y sin él no aparece', async () => {
     const fetchImpl = vi.fn(async () => ndjson(['{"type":"done"}\n']));
     await streamChat(msgs, { onEvent: () => {}, fetchImpl: fetchImpl as unknown as typeof fetch, search: true });

@@ -68,6 +68,23 @@ export const useCurrentPath = () => {
   return path;
 };
 
+/** Parte "?a=b" de la dirección actual; se actualiza igual que useCurrentPath. */
+export const useCurrentSearch = () => {
+  const [search, setSearch] = useState(() => window.location.search);
+
+  useEffect(() => {
+    const update = () => setSearch(window.location.search);
+    window.addEventListener('popstate', update);
+    window.addEventListener(NAV_EVENT, update);
+    return () => {
+      window.removeEventListener('popstate', update);
+      window.removeEventListener(NAV_EVENT, update);
+    };
+  }, []);
+
+  return search;
+};
+
 /**
  * Intercepta clics en enlaces <a href="/ruta-interna"> para navegar sin recargar.
  * Respeta Ctrl/Cmd/Shift+clic y el botón central (abrir en otra pestaña).

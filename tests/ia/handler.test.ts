@@ -13,14 +13,18 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request('https://atlas.co/api/chat', {
     method: 'POST',
     body: typeof body === 'string' ? body : JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', Origin: ORIGIN, ...headers },
+    headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${TOKEN}`, ...headers },
   });
+
+// La verificación de la sesión se prueba aparte (tests/ia/auth.test.ts); aquí se da por buena.
+const TOKEN = 'aaa.bbb.ccc';
+const verifyUser = async () => ({ ok: true as const, userId: '11111111-1111-4111-8111-111111111111' });
 
 const valid = { messages: [{ role: 'user', content: 'hola' }] };
 
 const deps = (over: Partial<ChatDeps> = {}) => {
   const fetchImpl = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => okStream());
-  return { env, fetchImpl, allow: () => true, allowGlobal: () => true, now: () => 0, ...over } as ChatDeps & {
+  return { env, fetchImpl, verifyUser, allow: () => true, allowGlobal: () => true, now: () => 0, ...over } as ChatDeps & {
     fetchImpl: typeof fetchImpl;
   };
 };

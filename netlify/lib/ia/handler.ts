@@ -2,6 +2,8 @@
  * Manejador de POST /api/chat: la única puerta entre la página y el modelo. La key vive solo aquí,
  * en el servidor, y solo viaja en la cabecera Authorization hacia AI_BASE_URL.
  */
+import { createVerifyUser, type VerifyUser } from './auth';
+import { readLimited } from './body';
 import { allowedOrigins, readConfig } from './config';
 import { buildSearchPrompt, searchWeb, type SearchResult, type SearchState } from './search';
 import { encodeEvent, TIMEOUT_MESSAGE, translateStream, type ChatEvent } from './stream';
@@ -19,6 +21,8 @@ export type AIRoute = {
   timeoutMs?: number;
   /** Si puede buscar en internet antes de responder (solo el chat). */
   allowSearch?: boolean;
+  /** Si exige una sesión de Supabase válida (cerrado por defecto: sin Supabase configurado responde 503). */
+  requireAuth?: boolean;
 };
 
 export const SYSTEM_PROMPT = [
@@ -41,6 +45,10 @@ export type ChatDeps = {
   fetchImpl: typeof fetch;
   /** Freno por visitante (IP). */
   allow: (key: string, now: number) => boolean;
+  /** Freno por cuenta (id de usuario), solo en rutas con requireAuth. */
+  allowUser?: (key: string, now: number) => boolean;
+  /** Verifica la sesión; si no se da, se usa Supabase Auth con deps.env y deps.fetchImpl. Solo para pruebas. */
+  verifyUser?: VerifyUser;
   /** Freno global de la instancia. */
   allowGlobal: (key: string, now: number) => boolean;
   now: () => number;
@@ -95,37 +103,13 @@ const clientIp = (req: Request) =>
   req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
   'local';
 
-/** Lee el cuerpo con un tope real de bytes; no confía en Content-Length. null = demasiado grande. */
-const readLimited = async (req: Request, maxBytes: number): Promise<string | null> => {
-  if (!req.body) return '';
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(bytes);
-};
-
 export const CHAT_ROUTE: AIRoute = {
   systemPrompt: SYSTEM_PROMPT,
   validate: validateBody,
   maxTokens: MAX_TOKENS,
   reasoning: false,
   allowSearch: true,
+  requireAuth: true,
 };
 
 /** Si dan más de esto para el modelo después de buscar, se le dejan igual unos segundos. */
@@ -151,6 +135,20 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
   const now = deps.now();
   if (!deps.allow(clientIp(req), now) || !deps.allowGlobal('global', now)) {
     return jsonError(429, 'Vas muy rápido. Espera un minuto y vuelve a escribir.');
+  }
+
+  // Esmeralda solo atiende a cuentas: la sesión se confirma con Supabase en el servidor, antes de leer
+  // el cuerpo, de buscar en internet o de llamar al modelo.
+  if (route.requireAuth) {
+    const auth = await (deps.verifyUser ?? createVerifyUser(deps.env, deps.fetchImpl))(req);
+    if (!auth.ok) {
+      return auth.status === 503
+        ? jsonError(503, 'No pudimos verificar tu sesión en este momento. Intenta de nuevo en unos minutos.')
+        : jsonError(401, 'Inicia sesión para usar Esmeralda.');
+    }
+    if (deps.allowUser && !deps.allowUser(auth.userId, now)) {
+      return jsonError(429, 'Vas muy rápido. Espera un minuto y vuelve a escribir.');
+    }
   }
 
   const raw = await readLimited(req, MAX_BODY_BYTES);
