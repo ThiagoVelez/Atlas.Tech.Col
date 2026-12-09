@@ -168,25 +168,25 @@ export const CuentaPage: React.FC = () => {
   const signedIn = Boolean(user) && mode !== 'recovery';
 
   return (
-    <div className="min-h-screen bg-white text-slate-700 flex flex-col font-sans overflow-x-clip">
+    <div className="h-dvh overflow-hidden bg-white text-slate-700 flex flex-col font-sans">
       <Navbar />
-      <main className="flex-grow bg-gradient-to-b from-emerald-50/60 via-white to-white">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <main className="flex min-h-0 flex-1 items-center overflow-y-auto overscroll-contain bg-gradient-to-b from-emerald-50/60 via-white to-white">
+        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
           <div className="grid overflow-hidden rounded-3xl border border-brand-border bg-white shadow-xl shadow-emerald-900/5 md:grid-cols-[1fr_1.1fr]">
             {/* Panel de la mascota: arriba en celular, a la izquierda en PC. */}
-            <aside className="relative flex flex-col items-center justify-center gap-5 overflow-hidden border-b border-brand-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 px-6 py-8 text-center text-slate-900 md:border-b-0 md:border-r md:py-12">
+            <aside className="relative flex flex-row items-center justify-center gap-4 overflow-hidden border-b border-brand-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 px-5 py-3 text-center text-slate-900 md:flex-col md:gap-5 md:border-b-0 md:border-r md:px-6 md:py-8">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_1px_1px,rgba(16,185,129,0.35)_1px,transparent_0)] [background-size:22px_22px]"
               />
-              <div className="relative w-32 sm:w-40 md:w-56">
+              <div className="relative w-20 shrink-0 md:w-44">
                 <Picture src="/mascota-atlas.webp" sizes="(min-width: 768px) 224px, 160px" alt="" className="w-full h-auto mix-blend-multiply mascot-bob" />
-                <span aria-hidden="true" className="pixel-chip absolute -top-2 -right-6 z-10 bg-white px-2 py-1 font-pixel text-xs text-brand-emeraldDark">
+                <span aria-hidden="true" className="pixel-chip absolute -top-2 -right-6 z-10 hidden md:block bg-white px-2 py-1 font-pixel text-xs text-brand-emeraldDark">
                   {signedIn ? '¡A CHATEAR!' : GREETING[mode]}
                 </span>
               </div>
-              <div className="relative space-y-2">
-                <p className="font-display text-xl font-extrabold tracking-tight md:text-2xl">Tu cuenta Atlas Tech Col</p>
+              <div className="relative space-y-2 text-left md:text-center">
+                <p className="font-display text-base font-extrabold tracking-tight md:text-2xl">Tu cuenta Atlas Tech Col</p>
                 <ul className="mx-auto hidden max-w-xs space-y-2 text-left text-sm text-slate-600 md:block">
                   <li className="flex items-start gap-2">
                     <Sparkles size={16} className="mt-0.5 shrink-0 text-brand-emeraldDark" aria-hidden="true" />
@@ -205,7 +205,7 @@ export const CuentaPage: React.FC = () => {
             </aside>
 
             {/* Formulario */}
-            <section className="space-y-6 px-5 py-8 sm:px-8 md:px-10 md:py-12">
+            <section className="space-y-5 px-5 py-5 sm:px-8 md:px-10 md:py-8">
               <div className="space-y-2">
                 <p className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 tracking-wide font-display">
                   <UserRound size={14} aria-hidden="true" />
