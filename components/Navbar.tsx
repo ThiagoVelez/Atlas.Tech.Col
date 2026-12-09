@@ -163,13 +163,13 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
       <header className={`sticky top-0 z-50 backdrop-blur-xl ${isMenuOpen ? 'bg-white' : 'bg-white/90'} border-b border-brand-border/90 shadow-sm transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
           {/* Logo y marca */}
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-4 min-w-0 xl:shrink-0">
             <a
               aria-label="Atlas Tech Col Inicio"
               className="flex items-center gap-2.5 sm:gap-3.5 group focus:outline-none min-w-0"
               href="/"
             >
-              <div className="w-10 h-10 sm:w-14 sm:h-14 xl:w-12 xl:h-12 2xl:w-14 2xl:h-14 shrink-0 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-1.5 sm:p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
+              <div className="w-10 h-10 sm:w-14 sm:h-14 xl:w-12 xl:h-12 shrink-0 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-1.5 sm:p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
                 <Picture
                   src="/logo-simbolo.png"
                   sizes="56px"
@@ -178,7 +178,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
                   className="w-full h-full object-contain"
                 />
               </div>
-              <span className="font-display font-extrabold text-xl sm:text-3xl xl:text-2xl 2xl:text-3xl text-slate-900 tracking-tight whitespace-nowrap">
+              <span className="font-display font-extrabold text-xl sm:text-3xl xl:text-2xl text-slate-900 tracking-tight whitespace-nowrap">
                 Atlas<span className="text-brand-emerald">Tech</span><span className="text-slate-900">Col</span>
               </span>
             </a>
@@ -193,7 +193,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
           </div>
 
           {/* Menú de navegación principal */}
-          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 text-sm font-medium text-slate-600" aria-label="Principal">
+          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 text-sm font-medium text-slate-600" aria-label="Principal">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
