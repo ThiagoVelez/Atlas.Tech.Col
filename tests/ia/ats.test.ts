@@ -58,7 +58,7 @@ describe('handleChat con ATS_ROUTE', () => {
     const sent = JSON.parse((d.fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(sent.messages[0]).toEqual({ role: 'system', content: ATS_SYSTEM_PROMPT });
     expect(sent.messages).toHaveLength(2);
-    expect(sent.max_tokens).toBe(1500);
+    expect(sent.max_tokens).toBe(700);
     expect(sent.reasoning).toEqual({ enabled: false });
   });
   test('sin autorización → 400 y no llama al modelo', async () => {

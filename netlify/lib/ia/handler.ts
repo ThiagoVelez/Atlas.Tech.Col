@@ -12,6 +12,8 @@ export type AIRoute = {
   validate: (raw: unknown) => { ok: true; messages: ChatMessage[]; error?: undefined } | { ok: false; error: string; messages?: undefined };
   maxTokens: number;
   reasoning: boolean;
+  /** Límite de tiempo propio de la ruta (si no, el de deps o 55 s). */
+  timeoutMs?: number;
 };
 
 export const SYSTEM_PROMPT = [
@@ -147,7 +149,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  }, deps.timeoutMs ?? route.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   const siteUrl = deps.env.SITE_URL || deps.env.URL;
 
   let upstream: Response;
