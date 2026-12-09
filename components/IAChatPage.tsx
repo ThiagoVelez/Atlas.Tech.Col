@@ -106,7 +106,7 @@ const IAChatPage: React.FC = () => {
   useEffect(() => {
     if (!plusOpen) return;
     searchItemRef.current?.focus();
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       if (!plusRef.current?.contains(e.target as Node)) setPlusOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -115,10 +115,10 @@ const IAChatPage: React.FC = () => {
         plusButtonRef.current?.focus();
       }
     };
-    document.addEventListener('mousedown', onDown);
+    document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
     };
   }, [plusOpen]);
@@ -217,8 +217,11 @@ const IAChatPage: React.FC = () => {
         {/* Botón + con las funciones extra; por ahora, la búsqueda en internet. */}
         <div
           ref={plusRef}
+          // Solo al pasar el foco a otro elemento (Tab). Con relatedTarget nulo (toque en celular, donde los
+          // botones no reciben foco) no se cierra: el clic afuera ya lo maneja el listener de abajo.
           onBlur={(e) => {
-            if (plusOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setPlusOpen(false);
+            const next = e.relatedTarget as Node | null;
+            if (plusOpen && next && !e.currentTarget.contains(next)) setPlusOpen(false);
           }}
           className="relative flex shrink-0 items-center gap-1.5"
         >
