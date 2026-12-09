@@ -9,7 +9,7 @@ export type ChatEvent =
   | { type: 'done' };
 
 export const MODEL_ERROR_MESSAGE = 'El modelo tuvo un problema. Intenta de nuevo.';
-export const TIMEOUT_MESSAGE = 'La IA tardó demasiado en responder. Intenta con una pregunta más corta.';
+export const TIMEOUT_MESSAGE = 'La IA tardó demasiado en responder. Intenta de nuevo o pide una respuesta más corta.';
 export const EMPTY_MESSAGE = 'La IA no dio una respuesta. Intenta de nuevo.';
 export const LENGTH_NOTICE = '\n\n(La respuesta se cortó por ser muy larga. Escribe "continúa" para seguir.)';
 

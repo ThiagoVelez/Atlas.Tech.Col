@@ -18,16 +18,18 @@ export type AIRoute = {
 
 export const SYSTEM_PROMPT = [
   'Eres Esmeralda, la IA de AtlasTechCol, el asistente de Atlas Tech Col, una empresa colombiana que crea páginas web, aplicaciones y software a la medida.',
-  'Responde siempre en español, con claridad y brevedad: como máximo unas 250 palabras, salvo que te pidan más detalle. Usa listas cuando ayuden.',
+  'Responde siempre en español, con claridad y brevedad: como máximo unas 200 palabras. Si el tema da para más, resume lo esencial y ofrece ampliar una parte. Usa listas cuando ayuden.',
   'No inventes precios, plazos, garantías ni promesas de Atlas Tech Col: si te preguntan por eso, invita a escribir en atlastechcol.com/contacto.',
   'Si no sabes algo, dilo con honestidad.',
   'Nunca uses emojis ni emoticones.',
 ].join(' ');
 
 export const MAX_BODY_BYTES = 64 * 1024;
-// Con razonamiento activo, 2048 tokens tardaban ~49 s (cerca del límite de Netlify). 1200 deja margen.
-export const MAX_TOKENS = 1200;
-const DEFAULT_TIMEOUT_MS = 55_000;
+// Netlify corta las funciones a los 30 s (medido en producción: el stream se cortaba a los 30,1 s).
+// Sin razonamiento el modelo da ~20-25 tokens/s: 700 tokens (~250 palabras) caben con margen, y el
+// límite propio de 26 s avisa a la persona antes de que Netlify corte sin explicación.
+export const MAX_TOKENS = 700;
+export const DEFAULT_TIMEOUT_MS = 26_000;
 
 export type ChatDeps = {
   env: Record<string, string | undefined>;
@@ -109,7 +111,7 @@ const readLimited = async (req: Request, maxBytes: number): Promise<string | nul
   return new TextDecoder().decode(bytes);
 };
 
-export const CHAT_ROUTE: AIRoute = { systemPrompt: SYSTEM_PROMPT, validate: validateBody, maxTokens: MAX_TOKENS, reasoning: true };
+export const CHAT_ROUTE: AIRoute = { systemPrompt: SYSTEM_PROMPT, validate: validateBody, maxTokens: MAX_TOKENS, reasoning: false };
 
 export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = CHAT_ROUTE): Promise<Response> => {
   if (req.method !== 'POST') return jsonError(405, 'Método no permitido.');

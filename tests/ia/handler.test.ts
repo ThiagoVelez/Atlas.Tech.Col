@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { handleChat, SYSTEM_PROMPT, type ChatDeps } from '../../netlify/lib/ia/handler';
+import { DEFAULT_TIMEOUT_MS, handleChat, SYSTEM_PROMPT, type ChatDeps } from '../../netlify/lib/ia/handler';
 import { readEvents, streamFrom } from './helpers';
 
 // No tiene forma de key real a propósito, para que el guardia del repositorio no la marque.
@@ -119,7 +119,9 @@ describe('handleChat: llamada al proveedor', () => {
     expect(body.messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT });
     expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'hola' });
     expect(body.stream).toBe(true);
-    expect(body.max_tokens).toBe(1200);
+    expect(body.max_tokens).toBe(700);
+    // Sin razonamiento: responde más rápido y cabe en el límite de 30 s de Netlify.
+    expect(body.reasoning).toEqual({ enabled: false });
     expect(init!.body as string).not.toContain(KEY);
   });
 
@@ -202,8 +204,13 @@ describe('handleChat: correcciones de la revisión', () => {
     expect(events[0]).toEqual({ type: 'error', message: expect.stringContaining('unos minutos') });
   });
 
+  test('el límite propio de tiempo avisa antes del corte de Netlify (30 s)', () => {
+    expect(DEFAULT_TIMEOUT_MS).toBeLessThan(30_000);
+  });
+
   test('la IA se llama Esmeralda y pide respuestas breves', () => {
     expect(SYSTEM_PROMPT).toContain('Esmeralda');
-    expect(SYSTEM_PROMPT).toMatch(/250 palabras/);
+    expect(SYSTEM_PROMPT).toMatch(/200 palabras/);
+    expect(SYSTEM_PROMPT).toMatch(/emojis/);
   });
 });
