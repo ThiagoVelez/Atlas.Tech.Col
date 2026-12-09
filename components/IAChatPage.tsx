@@ -149,7 +149,7 @@ const IAChatPage: React.FC = () => {
   const composer = (
     <div className="w-full">
       <form
-        className="rounded-[28px] border border-brand-border bg-brand-surfaceSubtle px-3 pt-2 pb-2 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] transition-colors focus-within:border-brand-emeraldDark/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-emerald/20"
+        className="flex items-end gap-2 rounded-[28px] border border-brand-border bg-brand-surfaceSubtle py-2 pl-5 pr-2 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] transition-colors focus-within:border-brand-emeraldDark/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-emerald/20"
         onSubmit={(e) => {
           e.preventDefault();
           send(draft);
@@ -167,9 +167,10 @@ const IAChatPage: React.FC = () => {
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Pregúntale a Esmeralda"
-          className="block w-full resize-none border-0 bg-transparent px-3 py-3 text-[16px] leading-relaxed text-brand-heading placeholder:text-brand-muted focus:outline-none focus:ring-0"
+          className="block min-w-0 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-[16px] leading-relaxed text-brand-heading placeholder:text-brand-muted focus:outline-none focus:ring-0"
         />
-        <div className="flex items-center justify-end">
+        {/* El botón va en la misma fila que el texto y baja con él cuando el mensaje crece. */}
+        <div className="shrink-0">
           {busy ? (
             <button
               type="button"
