@@ -3,7 +3,7 @@
  * en el servidor, y solo viaja en la cabecera Authorization hacia AI_BASE_URL.
  */
 import { allowedOrigins, readConfig } from './config';
-import { buildSearchPrompt, searchWeb, type SearchResult } from './search';
+import { buildSearchPrompt, searchWeb, type SearchResult, type SearchState } from './search';
 import { encodeEvent, TIMEOUT_MESSAGE, translateStream, type ChatEvent } from './stream';
 import { validateBody, type ChatMessage } from './validate';
 
@@ -47,6 +47,8 @@ export type ChatDeps = {
   timeoutMs?: number;
   /** Freno de la búsqueda en internet (por visitante y global). Sin él, no se busca. */
   allowSearch?: (key: string, now: number) => boolean;
+  /** Pausa de Tavily tras un fallo; se crea una vez por instancia. */
+  searchState?: SearchState;
 };
 
 const SECURITY_HEADERS = {
@@ -168,8 +170,10 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
   if (route.allowSearch && body.search && deps.allowSearch) {
     if (deps.allowSearch(clientIp(req), now)) {
       const lastQuestion = body.messages[body.messages.length - 1].content;
-      search = await searchWeb(lastQuestion, { env: deps.env, fetchImpl: deps.fetchImpl });
+      search = await searchWeb(lastQuestion, { env: deps.env, fetchImpl: deps.fetchImpl, state: deps.searchState, signal: req.signal });
       searchMs = Math.max(0, deps.now() - now);
+      // Si el visitante se fue mientras se buscaba, no se gasta una llamada al modelo.
+      if (req.signal.aborted) return new Response(null, { status: 499 });
     } else {
       search = { provider: 'none', items: [] };
     }

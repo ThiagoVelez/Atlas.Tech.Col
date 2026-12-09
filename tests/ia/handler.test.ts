@@ -328,6 +328,22 @@ describe('handleChat: búsqueda en internet', () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  test('si el visitante se va durante la búsqueda, no se llama al modelo', async () => {
+    const visitor = new AbortController();
+    const fetchImpl = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).startsWith(TAVILY)) {
+        return new Promise<Response>((_, reject) => init!.signal!.addEventListener('abort', () => reject(new DOMException('a', 'AbortError'))));
+      }
+      return Promise.resolve(okStream());
+    });
+    const req = new Request(post(searchBody), { signal: visitor.signal });
+    const pending = handleChat(req, deps({ env: searchEnv, fetchImpl, allowSearch: () => true }));
+    await new Promise((r) => setTimeout(r, 20));
+    visitor.abort();
+    await pending;
+    expect(fetchImpl.mock.calls.map(([u]) => String(u)).filter((u) => !u.startsWith(TAVILY))).toEqual([]);
+  });
+
   test('el tiempo de búsqueda se descuenta del límite del modelo', async () => {
     vi.useFakeTimers();
     try {

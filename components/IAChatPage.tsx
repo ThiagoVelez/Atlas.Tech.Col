@@ -63,6 +63,8 @@ const IAChatPage: React.FC = () => {
   const [plusOpen, setPlusOpen] = useState(false);
   const plusRef = useRef<HTMLDivElement>(null);
   const searchItemRef = useRef<HTMLButtonElement>(null);
+  const plusButtonRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const busy = phase !== 'idle';
   const empty = messages.length === 0;
@@ -99,7 +101,8 @@ const IAChatPage: React.FC = () => {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  // El menú del + se cierra con Escape o con un clic afuera; al abrirlo, el foco va a su opción.
+  // El menú del + se cierra con Escape (el foco vuelve al +), con un clic afuera o al salir con Tab;
+  // al abrirlo, el foco va a su opción.
   useEffect(() => {
     if (!plusOpen) return;
     searchItemRef.current?.focus();
@@ -107,7 +110,10 @@ const IAChatPage: React.FC = () => {
       if (!plusRef.current?.contains(e.target as Node)) setPlusOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPlusOpen(false);
+      if (e.key === 'Escape') {
+        setPlusOpen(false);
+        plusButtonRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
@@ -209,8 +215,15 @@ const IAChatPage: React.FC = () => {
           Escribe tu mensaje para Esmeralda
         </label>
         {/* Botón + con las funciones extra; por ahora, la búsqueda en internet. */}
-        <div ref={plusRef} className="relative flex shrink-0 items-center gap-1.5">
+        <div
+          ref={plusRef}
+          onBlur={(e) => {
+            if (plusOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setPlusOpen(false);
+          }}
+          className="relative flex shrink-0 items-center gap-1.5"
+        >
           <button
+            ref={plusButtonRef}
             type="button"
             onClick={() => setPlusOpen((v) => !v)}
             aria-label="Más opciones"
@@ -270,7 +283,8 @@ const IAChatPage: React.FC = () => {
           maxLength={4000}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Pregúntale a Esmeralda"
+          // Con la búsqueda activa el texto es más corto: en celular, al lado de la pastilla, cabe en una línea.
+          placeholder={searchMode ? 'Busca en internet' : 'Pregúntale a Esmeralda'}
           className="block min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-[16px] leading-relaxed text-brand-heading placeholder:text-brand-muted focus:outline-none focus:ring-0"
         />
         {/* El botón va en la misma fila que el texto y baja con él cuando el mensaje crece. */}
@@ -308,6 +322,7 @@ const IAChatPage: React.FC = () => {
 
       <main className="relative flex-grow flex">
         <EsmeraldaSidebar
+          returnFocusTo={menuButtonRef}
           open={menuOpen}
           onToggle={() => setMenuOpen((v) => !v)}
           mobileOpen={mobileMenuOpen}
@@ -330,6 +345,7 @@ const IAChatPage: React.FC = () => {
         <div className="z-30 sticky flex h-12 items-center justify-between px-2 lg:hidden" style={{ top: navHeight }}>
           <button
             type="button"
+            ref={menuButtonRef}
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Abrir menú de Esmeralda"
             aria-expanded={mobileMenuOpen}

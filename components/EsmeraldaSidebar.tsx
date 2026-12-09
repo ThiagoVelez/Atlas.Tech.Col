@@ -17,6 +17,8 @@ type Props = {
   onNewChat: () => void;
   conversations: ConversationSummary[];
   activeId: string | null;
+  /** Celular: a dónde vuelve el foco al cerrar el menú (el botón que lo abrió). */
+  returnFocusTo?: React.RefObject<HTMLElement | null>;
 };
 
 const itemBase =
@@ -26,14 +28,49 @@ const itemBase =
  * Menú lateral de Esmeralda. En escritorio se abre y se recoge a una franja de íconos; en celular sale
  * desde la izquierda sobre el chat. Tiene la conversación nueva, el historial y la configuración.
  */
-const EsmeraldaSidebar: React.FC<Props> = ({ open, onToggle, onCloseMobile, mobileOpen, top, onNewChat, conversations, activeId }) => {
+const EsmeraldaSidebar: React.FC<Props> = ({
+  open,
+  onToggle,
+  onCloseMobile,
+  mobileOpen,
+  top,
+  onNewChat,
+  conversations,
+  activeId,
+  returnFocusTo,
+}) => {
   const settingsRef = useRef<HTMLDialogElement>(null);
   const closeMobileRef = useRef<HTMLButtonElement>(null);
 
-  // En celular, al abrir el menú el foco pasa a él (teclado y lectores de pantalla).
+  const drawerRef = useRef<HTMLElement>(null);
+  const wasMobileOpen = useRef(false);
+
+  // En celular, al abrir el menú el foco pasa a él (teclado y lectores de pantalla). Al cerrarlo vuelve al
+  // botón que lo abrió, salvo que una acción ya lo haya llevado a otro lado (por ejemplo, al escribir).
   useEffect(() => {
     if (mobileOpen) closeMobileRef.current?.focus();
-  }, [mobileOpen]);
+    else if (wasMobileOpen.current) {
+      const active = document.activeElement;
+      if (!active || active === document.body || drawerRef.current?.contains(active)) returnFocusTo?.current?.focus();
+    }
+    wasMobileOpen.current = mobileOpen;
+  }, [mobileOpen, returnFocusTo]);
+
+  // Mientras está abierto en celular, Tab da la vuelta dentro del menú en vez de irse al chat de atrás.
+  const keepFocusInside = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Tab') return;
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')];
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   // En celular, Escape cierra el menú.
   useEffect(() => {
@@ -168,8 +205,10 @@ const EsmeraldaSidebar: React.FC<Props> = ({ open, onToggle, onCloseMobile, mobi
           style={{ top }}
         />
         <aside
+          ref={drawerRef}
           aria-label="Menú de Esmeralda"
           inert={!mobileOpen}
+          onKeyDown={keepFocusInside}
           className={`fixed bottom-0 left-0 z-40 w-[min(85vw,300px)] border-r border-brand-border bg-brand-surfaceSubtle shadow-xl transition-transform duration-200 motion-reduce:transition-none ${
             mobileOpen ? 'translate-x-0' : '-translate-x-full'
           }`}

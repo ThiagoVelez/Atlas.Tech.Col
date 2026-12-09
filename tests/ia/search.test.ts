@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { buildSearchPrompt, searchWeb, type SearchResult } from '../../netlify/lib/ia/search';
+import { buildSearchPrompt, createSearchState, searchWeb, type SearchResult } from '../../netlify/lib/ia/search';
 
 const TAVILY_URL = 'https://api.tavily.com/search';
 const KEY = 'clave-de-buscador-de-prueba';
@@ -178,7 +178,101 @@ describe('searchWeb: limpieza contra inyección', () => {
   });
 });
 
+/** fetch que nunca responde hasta que lo cancelan. */
+const hang = (init?: RequestInit) =>
+  new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('a', 'AbortError'))));
+
+describe('searchWeb: tiempos y pausas', () => {
+  test('aunque los dos buscadores se cuelguen, la búsqueda no pasa de 8 s en total', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const fetchImpl = vi.fn((_u: string | URL | Request, init?: RequestInit) => hang(init));
+      let result: SearchResult | undefined;
+      void searchWeb('pregunta', { env: withKey, fetchImpl }).then((r) => (result = r));
+      await vi.advanceTimersByTimeAsync(7_900);
+      expect(result).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(result).toEqual({ provider: 'none', items: [] });
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  test('si Tavily falla, las búsquedas de los próximos 5 minutos van directo a Wikipedia', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const state = createSearchState();
+      let t = 0;
+      const now = () => t;
+      const tavily = vi.fn(() => json({ detail: 'cupo' }, 432));
+      const fetchImpl = router({ tavily, wiki: () => wikiOk() });
+      expect((await searchWeb('a', { env: withKey, fetchImpl, state, now })).provider).toBe('wikipedia');
+      t = 4 * 60_000;
+      expect((await searchWeb('b', { env: withKey, fetchImpl, state, now })).provider).toBe('wikipedia');
+      expect(tavily).toHaveBeenCalledTimes(1);
+      t = 5 * 60_000 + 1;
+      await searchWeb('c', { env: withKey, fetchImpl, state, now });
+      expect(tavily).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('si Tavily responde sin resultados no se pausa', async () => {
+    const state = createSearchState();
+    const tavily = vi.fn(() => tavilyOk([]));
+    const fetchImpl = router({ tavily, wiki: () => wikiOk() });
+    await searchWeb('a', { env: withKey, fetchImpl, state });
+    await searchWeb('b', { env: withKey, fetchImpl, state });
+    expect(tavily).toHaveBeenCalledTimes(2);
+  });
+
+  test('si el visitante se va durante la búsqueda, se detiene sin probar Wikipedia ni pausar Tavily', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const visitor = new AbortController();
+      const state = createSearchState();
+      const fetchImpl = vi.fn((_u: string | URL | Request, init?: RequestInit) => hang(init));
+      const pending = searchWeb('a', { env: withKey, fetchImpl, state, signal: visitor.signal });
+      await new Promise((r) => setTimeout(r, 10));
+      visitor.abort();
+      expect(await pending).toEqual({ provider: 'none', items: [] });
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(warn).not.toHaveBeenCalled();
+      const ok = router({ tavily: () => tavilyOk() });
+      expect((await searchWeb('b', { env: withKey, fetchImpl: ok, state })).provider).toBe('tavily');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('searchWeb: palabras clave para Wikipedia (casos difíciles)', () => {
+  test.each([
+    ['Hola. ¿Qué es la fotosíntesis?', 'fotosíntesis'],
+    ['¿Qué es Python 3.12?', 'Python 3.12'],
+    ['Hola. Explícame qué es un ATS', 'ATS'],
+  ])('%s', async (question, expected) => {
+    const fetchImpl = router({ wiki: () => wikiOk() });
+    await searchWeb(question, { env: noKey, fetchImpl });
+    expect(new URL(String(fetchImpl.mock.calls[0][0])).searchParams.get('gsrsearch')).toBe(expected);
+  });
+});
+
 describe('buildSearchPrompt', () => {
+  test('le dice al modelo la fecha de hoy para que note resultados viejos', () => {
+    const prompt = buildSearchPrompt(
+      { provider: 'tavily', items: [{ title: 'T', url: 'https://e.com', snippet: 's' }] },
+      new Date('2026-12-09T15:00:00Z'),
+    );
+    expect(prompt).toContain('Hoy es 9 de diciembre de 2026');
+    expect(prompt).toMatch(/más reciente/);
+  });
+
+
   const result: SearchResult = {
     provider: 'tavily',
     items: [
