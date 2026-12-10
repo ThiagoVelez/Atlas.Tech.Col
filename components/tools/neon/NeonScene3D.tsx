@@ -17,7 +17,15 @@ import { colorHex } from '../../../utils/neon/colors';
 import { metersByColor } from '../../../utils/neon/geometry';
 import type { NeonColorId, NeonDesign } from '../../../utils/neon/types';
 import { wallById, type Wall } from '../../../utils/neon/walls';
-import { ACRYLIC_GAP_M, ACRYLIC_THICKNESS_M, TUBE_RADIUS_M, acrylicSize, buildTubeSpecs, type TubeSpec } from './neonMeshes';
+import {
+  ACRYLIC_GAP_M,
+  ACRYLIC_THICKNESS_M,
+  TUBE_RADIUS_M,
+  acrylicSize,
+  buildTubeSpecs,
+  nightLightLevels,
+  type TubeSpec,
+} from './neonMeshes';
 
 export type NeonMode = 'dia' | 'noche';
 export type NeonQuality = 'ligera' | 'alta';
@@ -90,9 +98,12 @@ const WallPlane: React.FC<{ wall: Wall; size: number; mode: NeonMode; onReady: (
   return (
     <mesh receiveShadow position={[0, 0, 0]}>
       <planeGeometry args={[size, size]} />
+      {/* Material nuevo cuando llega la foto: three.js arma el programa del material la primera vez que lo dibuja
+          y, si fue sin foto, no siempre lo rehace al asignarla (la pared quedaba lisa tras cambiar de calidad). */}
       <meshStandardMaterial
+        key={map?.uuid ?? 'sin-foto'}
         map={map}
-        color={map ? (mode === 'noche' ? '#ffffff' : '#ffffff') : '#8a8a8a'}
+        color={map ? '#ffffff' : '#8a8a8a'}
         roughness={1 - wall.gloss * 0.55}
         metalness={0}
       />
@@ -122,6 +133,12 @@ const glowTexture = (() => {
 
 // ── Cartel ───────────────────────────────────────────────────────────────────
 
+const TUBE_HDR_GAIN = 1.8;
+const coreColor = (hex: string, quality: NeonQuality) => {
+  const c = new THREE.Color(mixWhite(hex, 0.25));
+  return quality === 'alta' ? c.multiplyScalar(TUBE_HDR_GAIN) : c;
+};
+
 const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> = ({ spec, mode, quality }) => {
   const geometries = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3(spec.points3.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
@@ -141,10 +158,13 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
   return (
     <group>
       <mesh geometry={geometries.core}>
-        <meshBasicMaterial color={mixWhite(hex, 0.25)} toneMapped={false} />
+        {/* En alta el tubo brilla por encima del blanco: solo él supera el umbral del bloom, no la pared. */}
+        <meshBasicMaterial color={coreColor(hex, quality)} toneMapped={false} />
       </mesh>
-      {/* Halo en capas aditivas (en calidad alta el bloom lo suaviza aún más). */}
-      {(quality === 'ligera' || quality === 'alta') && (
+      {/* Halo en capas aditivas solo en calidad ligera: en alta se dibuja en un búfer de alta precisión, donde
+          las capas de trazos que se cruzan suman muy por encima del blanco y el bloom las vuelve una mancha;
+          allí el bloom ya hace el halo. */}
+      {quality === 'ligera' && (
         <>
           <mesh geometry={geometries.halo}>
             <meshBasicMaterial color={hex} transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
@@ -158,22 +178,26 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
   );
 };
 
+// Luz a 50 cm de la pared: reparte la luz sin un punto quemado frente al cartel. La ganancia compensa la
+// distancia mayor (la luz cae con el cuadrado de la distancia).
+const NIGHT_LIGHT_Z_M = 0.5;
+const NIGHT_LIGHT_GAIN = 1.6;
+
 /** Luz de cada color sobre la pared: luces puntuales y un resplandor aditivo detrás del cartel. */
 const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }> = ({ design, specs, wall }) => {
   const lights = useMemo(() => {
-    const meters = metersByColor(design);
-    const total = meters.reduce((s, m) => s + m.meters, 0) || 1;
-    return meters
+    // Los 4 colores con más metros; la luz total tiene tope (ver nightLightLevels) para no quemar la pared.
+    const top = metersByColor(design)
       .slice()
       .sort((a, b) => b.meters - a.meters)
-      .slice(0, 4)
-      .map(({ color, meters: m }) => {
-        const pts = specs.filter((s) => s.color === color).flatMap((s) => s.points3);
-        const cx = pts.reduce((s, p) => s + p[0], 0) / Math.max(1, pts.length);
-        const cy = pts.reduce((s, p) => s + p[1], 0) / Math.max(1, pts.length);
-        return { color, cx, cy, share: m / total, meters: m };
-      });
-  }, [design, specs]);
+      .slice(0, 4);
+    return nightLightLevels(top, wall.reflect).map((l) => {
+      const pts = specs.filter((s) => s.color === l.color).flatMap((s) => s.points3);
+      const cx = pts.reduce((s, p) => s + p[0], 0) / Math.max(1, pts.length);
+      const cy = pts.reduce((s, p) => s + p[1], 0) / Math.max(1, pts.length);
+      return { ...l, cx, cy };
+    });
+  }, [design, specs, wall.reflect]);
   const { w, h } = acrylicSize(design);
   const glow = glowTexture();
   return (
@@ -182,8 +206,8 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
         <pointLight
           key={l.color}
           color={colorHex(l.color as NeonColorId)}
-          position={[l.cx, l.cy, 0.3]}
-          intensity={(0.2 + wall.reflect) * Math.min(3, 0.4 + l.meters) * 0.45}
+          position={[l.cx, l.cy, NIGHT_LIGHT_Z_M]}
+          intensity={l.intensity * NIGHT_LIGHT_GAIN}
           distance={0}
           decay={2}
         />
@@ -195,7 +219,7 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
             map={glow}
             color={colorHex(l.color as NeonColorId)}
             transparent
-            opacity={Math.min(0.2, (0.05 + wall.reflect * 0.15) * (0.35 + l.share * 0.65))}
+            opacity={l.glow}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             toneMapped={false}
@@ -238,7 +262,7 @@ const Bloom: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   const composer = useMemo(() => {
     const c = new EffectComposer(gl);
     c.addPass(new RenderPass(scene, camera));
-    c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.75, 0.4, 0.55));
+    c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.5, 0.3, 1.2));
     c.addPass(new OutputPass());
     return c;
   }, [gl, scene, camera]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -313,7 +337,7 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
   const { w, h } = acrylicSize(design);
   const distance = frameDistance(w, h);
   // Pared amplia: al girar hasta el límite nunca se ve su borde.
-  const wallSize = Math.max(12, Math.max(w, h) * 16);
+  const wallSize = Math.max(40, Math.max(w, h) * 16);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const readyRef = useRef(false);
   const night = mode === 'noche';

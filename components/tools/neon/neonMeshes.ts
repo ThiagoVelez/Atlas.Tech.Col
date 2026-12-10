@@ -33,3 +33,30 @@ export const buildTubeSpecs = (design: NeonDesign): TubeSpec[] => {
 
 /** El acrílico es el rectángulo del tablero. */
 export const acrylicSize = (design: NeonDesign) => ({ w: design.widthCm / 100, h: design.heightCm / 100 });
+
+/** Tope de la luz total del cartel sobre la pared (se multiplica por 0.2 + reflejo de la pared). */
+export const NIGHT_LIGHT_MAX = 1.1;
+/** Tope de opacidad del resplandor plano: más alto tapa la textura de la pared. */
+export const NIGHT_GLOW_MAX = 0.2;
+
+export type NightLightLevel = { color: NeonColorId; meters: number; share: number; intensity: number; glow: number };
+
+/**
+ * Luz nocturna de cada color sobre la pared. La luz total crece con los metros de neón hasta un tope y se
+ * reparte según los metros de cada color, así un cartel grande y de varios colores no quema la pared.
+ */
+export const nightLightLevels = (meters: { color: NeonColorId; meters: number }[], reflect: number): NightLightLevel[] => {
+  const total = meters.reduce((s, m) => s + m.meters, 0);
+  if (total <= 0) return [];
+  const budget = (0.2 + reflect) * Math.min(NIGHT_LIGHT_MAX, 0.3 + 0.25 * total);
+  return meters.map(({ color, meters: m }) => {
+    const share = m / total;
+    return {
+      color,
+      meters: m,
+      share,
+      intensity: budget * share,
+      glow: Math.min(NIGHT_GLOW_MAX, (0.05 + reflect * 0.15) * (0.35 + share * 0.65)),
+    };
+  });
+};

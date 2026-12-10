@@ -1,7 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import { ACRYLIC_GAP_M, TUBE_RADIUS_M, TUBE_Z_M, acrylicSize, buildTubeSpecs } from '../../components/tools/neon/neonMeshes';
+import {
+  ACRYLIC_GAP_M,
+  NIGHT_GLOW_MAX,
+  NIGHT_LIGHT_MAX,
+  TUBE_RADIUS_M,
+  TUBE_Z_M,
+  acrylicSize,
+  buildTubeSpecs,
+  nightLightLevels,
+} from '../../components/tools/neon/neonMeshes';
 import { emptyDesign } from '../../utils/neon/colors';
-import type { NeonDesign } from '../../utils/neon/types';
+import type { NeonColorId, NeonDesign } from '../../utils/neon/types';
 
 const board = (strokes: NeonDesign['strokes']): NeonDesign => ({ ...emptyDesign(), widthCm: 100, heightCm: 60, strokes });
 
@@ -29,5 +38,32 @@ describe('tubos 3D', () => {
     expect(ACRYLIC_GAP_M).toBeCloseTo(0.03);
     expect(TUBE_Z_M).toBeCloseTo(0.04);
     expect(acrylicSize(board([]))).toEqual({ w: 1, h: 0.6 });
+  });
+});
+
+describe('luz nocturna sobre la pared', () => {
+  const meters = (list: [string, number][]) => list.map(([color, m]) => ({ color: color as NeonColorId, meters: m }));
+  const total = (ls: { intensity: number }[]) => ls.reduce((s, l) => s + l.intensity, 0);
+
+  test('mucho neón de varios colores no supera el tope de luz total', () => {
+    const poco = nightLightLevels(meters([['rosado', 0.5]]), 0.35);
+    const mucho = nightLightLevels(meters([['rosado', 3], ['azul-hielo', 6], ['amarillo', 4]]), 0.35);
+    expect(total(mucho)).toBeGreaterThan(total(poco));
+    expect(total(mucho)).toBeLessThanOrEqual(NIGHT_LIGHT_MAX * (0.2 + 0.35) + 1e-9);
+  });
+  test('la luz se reparte según los metros de cada color', () => {
+    const [a, b] = nightLightLevels(meters([['rosado', 3], ['amarillo', 1]]), 0.5);
+    expect(a.intensity / b.intensity).toBeCloseTo(3);
+    expect(a.glow / b.glow).toBeGreaterThan(1);
+  });
+  test('una pared que refleja más recibe más luz', () => {
+    const m = meters([['rosado', 1]]);
+    expect(total(nightLightLevels(m, 0.9))).toBeGreaterThan(total(nightLightLevels(m, 0.15)));
+  });
+  test('el resplandor plano nunca pasa de su tope', () => {
+    for (const l of nightLightLevels(meters([['rosado', 20]]), 1)) expect(l.glow).toBeLessThanOrEqual(NIGHT_GLOW_MAX);
+  });
+  test('sin neón: sin luces', () => {
+    expect(nightLightLevels([], 0.5)).toEqual([]);
   });
 });
