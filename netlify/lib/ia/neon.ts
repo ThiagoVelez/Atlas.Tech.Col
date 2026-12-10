@@ -43,7 +43,7 @@ export const validateNeonBody = (raw: unknown): Result => {
   if (body.current !== undefined) {
     const draft = draftFromWire(body.current);
     if (!draft) return fail(FORMAT_ERROR);
-    // Se re-serializa desde lo validado: nunca viaja texto libre del navegador fuera del pedido.
+    // Se re-serializa desde lo validado: solo viajan trazos, colores conocidos y textos cortos (máx. 6 de 40 caracteres).
     lines.push(`Diseño actual: ${JSON.stringify(draftToWire(draft))}`);
   }
   const messages: ChatMessage[] = [{ role: 'user', content: lines.join('\n') }];
