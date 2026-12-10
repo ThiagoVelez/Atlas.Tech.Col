@@ -1,6 +1,22 @@
 /** Selector de pared con miniaturas reales y los créditos de cada foto. */
-import React from 'react';
+import { ImageOff } from 'lucide-react';
+import React, { useState } from 'react';
 import { WALLS } from '../../../utils/neon/walls';
+
+const thumbBox = 'w-full aspect-[4/3]';
+
+/** Miniatura que, si la foto no carga, muestra un recuadro neutro en vez del ícono de imagen rota. */
+const Thumb: React.FC<{ src: string }> = ({ src }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span data-thumb-fallback className={`${thumbBox} flex items-center justify-center bg-neutral-200 text-neutral-400`}>
+        <ImageOff size={18} aria-hidden="true" />
+      </span>
+    );
+  }
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className={`${thumbBox} object-cover bg-neutral-200`} />;
+};
 
 export const WallPicker: React.FC<{ value: string; onChange: (id: string) => void }> = ({ value, onChange }) => (
   <div>
@@ -18,7 +34,7 @@ export const WallPicker: React.FC<{ value: string; onChange: (id: string) => voi
               active ? 'border-brand-emerald' : 'border-transparent hover:border-neutral-300'
             }`}
           >
-            <img src={w.thumb} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover bg-neutral-200" />
+            <Thumb src={w.thumb} />
             <span className={`block px-1 py-1 text-[11px] leading-tight font-semibold truncate ${active ? 'text-neutral-900' : 'text-neutral-600'}`}>{w.label}</span>
           </button>
         );
