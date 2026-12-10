@@ -8,7 +8,9 @@ import { Check, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
 import { elementBounds, hitTest, removeElement, scaleElement, translateElement } from '../../../utils/neon/edit';
 import { textToPaths } from '../../../utils/neon/font';
-import { smoothPath } from '../../../utils/neon/geometry';
+import { designPaths, smoothPath } from '../../../utils/neon/geometry';
+import { acrylicRect, acrylicShape, silhouetteWidthCm } from '../../../utils/neon/acrylic';
+import { hasAcrylic } from '../../../utils/neon/colors';
 import type { Point } from '../../../utils/neon/types';
 import { wallById } from '../../../utils/neon/walls';
 import { newElementId, type NeonEditor } from './useNeonEditor';
@@ -142,6 +144,13 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     return design;
   }, [design, drag]);
   const shownBounds = selectedId ? elementBounds(shown, selectedId) : null;
+  const acrylicOverlay = useMemo(() => {
+    if (!hasAcrylic(shown)) return null;
+    const kind = acrylicShape(shown);
+    const paths = designPaths(shown).map((p) => p.points);
+    if (kind === 'tablero' || !paths.length) return null;
+    return { kind, rect: acrylicRect(shown), paths, width: silhouetteWidthCm(shown) };
+  }, [shown]);
 
   const addText = () => {
     const content = textValue.replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -188,6 +197,18 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         {/* Velo oscuro para que se distingan todos los colores mientras se dibuja. */}
         <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="#000" opacity={0.45} />
         <rect x={0} y={0} width={design.widthCm} height={design.heightCm} fill="#ffffff" fillOpacity={0.05} stroke="#ffffff" strokeOpacity={0.6} strokeWidth={view.w * 0.002} strokeDasharray={`${view.w * 0.01} ${view.w * 0.008}`} />
+
+        {/* Acrílico ajustado o con silueta: así se ve dónde va la lámina mientras se dibuja. */}
+        {acrylicOverlay?.kind === 'ajustado' && (
+          <rect x={acrylicOverlay.rect.x} y={acrylicOverlay.rect.y} width={acrylicOverlay.rect.w} height={acrylicOverlay.rect.h} rx={0.5} fill="#ffffff" fillOpacity={0.1} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={view.w * 0.002} pointerEvents="none" />
+        )}
+        {acrylicOverlay?.kind === 'silueta' && (
+          <g opacity={0.14} stroke="#ffffff" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={acrylicOverlay.width} pointerEvents="none">
+            {acrylicOverlay.paths.map((p, i) => (
+              <polyline key={i} points={toPoints(p)} />
+            ))}
+          </g>
+        )}
 
         <g filter="url(#neon-glow)" strokeLinecap="round" strokeLinejoin="round" fill="none" strokeWidth={TUBE_CM}>
           {shown.strokes.map((s) => (

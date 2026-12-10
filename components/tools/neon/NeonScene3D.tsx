@@ -14,7 +14,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PdfImage } from '../../../utils/requestPdf';
 import { colorHex } from '../../../utils/neon/colors';
-import { metersByColor } from '../../../utils/neon/geometry';
+import { designPaths, metersByColor } from '../../../utils/neon/geometry';
+import { acrylicRect, acrylicShape, silhouetteWidthCm, type CmRect } from '../../../utils/neon/acrylic';
 import type { NeonColorId, NeonDesign } from '../../../utils/neon/types';
 import { wallById, type Wall } from '../../../utils/neon/walls';
 import {
@@ -231,35 +232,133 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
 };
 
 /** Lámina de acrílico transparente donde va montado el neón, separada de la pared por 4 separadores metálicos. */
-const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mode }) => {
-  const { w, h } = acrylicSize(design);
+/** Centro de un rectángulo del tablero (cm, y hacia abajo) en metros de la escena. */
+const rectCenterM = (design: NeonDesign, r: CmRect): [number, number] => [
+  (r.x + r.w / 2 - design.widthCm / 2) / 100,
+  -(r.y + r.h / 2 - design.heightCm / 2) / 100,
+];
+
+/** Lámina cortada con la silueta del neón: textura con el relleno casi transparente y el canto más claro. */
+const silhouetteTexture = (design: NeonDesign, r: CmRect): THREE.CanvasTexture | null => {
+  if (typeof document === 'undefined') return null;
+  const ppc = Math.min(10, 2048 / Math.max(r.w, r.h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(2, Math.ceil(r.w * ppc));
+  canvas.height = Math.max(2, Math.ceil(r.h * ppc));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const width = silhouetteWidthCm(design);
+  const rimCm = Math.max(0.3, 2.5 / ppc);
+  const paths = designPaths(design);
+  ctx.setTransform(ppc, 0, 0, ppc, -r.x * ppc, -r.y * ppc);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const strokeAll = (style: string, lw: number) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = lw;
+    for (const p of paths) {
+      ctx.beginPath();
+      p.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    }
+  };
+  // Rojo: hasta el canto. Verde: el interior. Luego se pasa a blanco con transparencia según cada canal.
+  strokeAll('#ff0000', width);
+  strokeAll('#00ff00', Math.max(0.1, width - rimCm * 2));
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255;
+    const alpha = a * ((d[i] / 255) * 0.6 + (d[i + 1] / 255) * 0.12) / Math.max(1e-6, (d[i] + d[i + 1]) / 255);
+    d[i] = d[i + 1] = d[i + 2] = 255;
+    d[i + 3] = Math.round(Math.min(1, alpha) * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+};
+
+const Standoffs: React.FC<{ points: [number, number][] }> = ({ points }) => (
+  <>
+    {points.map(([x, y], i) => (
+      <mesh key={i} position={[x, y, ACRYLIC_GAP_M / 2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.006, 0.006, ACRYLIC_GAP_M, 12]} />
+        <meshStandardMaterial color="#b5b5b5" metalness={0.8} roughness={0.3} />
+      </mesh>
+    ))}
+  </>
+);
+
+const SheetZ = ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2;
+
+const RectAcrylic: React.FC<{ design: NeonDesign; mode: NeonMode; rect: CmRect }> = ({ design, mode, rect }) => {
+  const w = rect.w / 100;
+  const h = rect.h / 100;
+  const [cx, cy] = rectCenterM(design, rect);
   const inset = Math.min(0.04, Math.min(w, h) * 0.15);
   const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, ACRYLIC_THICKNESS_M)), [w, h]);
   useEffect(() => () => edges.dispose(), [edges]);
   const corners: [number, number][] = [
-    [-w / 2 + inset, h / 2 - inset],
-    [w / 2 - inset, h / 2 - inset],
-    [-w / 2 + inset, -h / 2 + inset],
-    [w / 2 - inset, -h / 2 + inset],
+    [cx - w / 2 + inset, cy + h / 2 - inset],
+    [cx + w / 2 - inset, cy + h / 2 - inset],
+    [cx - w / 2 + inset, cy - h / 2 + inset],
+    [cx + w / 2 - inset, cy - h / 2 + inset],
   ];
   return (
     <group>
-      <mesh position={[0, 0, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2]} castShadow>
+      <mesh position={[cx, cy, SheetZ]} castShadow>
         <boxGeometry args={[w, h, ACRYLIC_THICKNESS_M]} />
         <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.12 : 0.06} roughness={0.4} metalness={0} depthWrite={false} />
       </mesh>
       {/* Canto pulido: hace visible la lámina en la vista y en el PDF. */}
-      <lineSegments position={[0, 0, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2]} geometry={edges}>
+      <lineSegments position={[cx, cy, SheetZ]} geometry={edges}>
         <lineBasicMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.6 : 0.3} depthWrite={false} />
       </lineSegments>
-      {corners.map(([x, y], i) => (
-        <mesh key={i} position={[x, y, ACRYLIC_GAP_M / 2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.006, 0.006, ACRYLIC_GAP_M, 12]} />
-          <meshStandardMaterial color="#b5b5b5" metalness={0.8} roughness={0.3} />
-        </mesh>
-      ))}
+      <Standoffs points={corners} />
     </group>
   );
+};
+
+const SilhouetteAcrylic: React.FC<{ design: NeonDesign; mode: NeonMode; rect: CmRect }> = ({ design, mode, rect }) => {
+  const texture = useMemo(() => silhouetteTexture(design, rect), [design, rect]);
+  useEffect(() => () => texture?.dispose(), [texture]);
+  // Separadores en los puntos del neón más cercanos a cada esquina: siempre caen dentro de la lámina.
+  const standoffs = useMemo(() => {
+    const pts = designPaths(design).flatMap((p) => p.points);
+    const corners: [number, number][] = [
+      [rect.x, rect.y],
+      [rect.x + rect.w, rect.y],
+      [rect.x, rect.y + rect.h],
+      [rect.x + rect.w, rect.y + rect.h],
+    ];
+    const chosen = corners.map(([qx, qy]) =>
+      pts.reduce((best, p) => (Math.hypot(p[0] - qx, p[1] - qy) < Math.hypot(best[0] - qx, best[1] - qy) ? p : best), pts[0]),
+    );
+    return chosen
+      .filter((p, i) => chosen.findIndex((q) => q[0] === p[0] && q[1] === p[1]) === i)
+      .map(([x, y]) => [(x - design.widthCm / 2) / 100, -(y - design.heightCm / 2) / 100] as [number, number]);
+  }, [design, rect]);
+  if (!texture) return null;
+  const [cx, cy] = rectCenterM(design, rect);
+  return (
+    <group>
+      <mesh position={[cx, cy, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M]}>
+        <planeGeometry args={[rect.w / 100, rect.h / 100]} />
+        {/* Sin luz propia (como el canto del rectángulo): de noche la pared casi no tiene luz y la lámina desaparecería. */}
+        <meshBasicMaterial map={texture} transparent opacity={mode === 'dia' ? 1 : 0.55} depthWrite={false} />
+      </mesh>
+      <Standoffs points={standoffs} />
+    </group>
+  );
+};
+
+const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mode }) => {
+  const rect = useMemo(() => acrylicRect(design), [design]);
+  const shape = acrylicShape(design);
+  if (shape === 'silueta' && designPaths(design).length) return <SilhouetteAcrylic design={design} mode={mode} rect={rect} />;
+  return <RectAcrylic design={design} mode={mode} rect={rect} />;
 };
 
 // ── Bloom (solo calidad alta) ───────────────────────────────────────────────

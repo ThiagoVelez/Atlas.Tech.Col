@@ -2,6 +2,7 @@
  * Chat con Esmeralda dentro de Neón Studio 3D: describe el cartel y ella lo dibuja en el
  * tablero (sin iniciar sesión). El resultado entra al historial, así que Ctrl+Z lo deshace.
  */
+import { keepMounting } from '../../../utils/neon/acrylic';
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Send, Sparkles, Square } from 'lucide-react';
 import { requestNeonDrawing } from '../../../utils/neon/aiClient';
@@ -45,7 +46,7 @@ export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     setBusy(false);
     if (controller.signal.aborted) return add({ from: 'ia', text: 'Cancelado.' });
     if (result.ok) {
-      editor.set(result.design);
+      editor.set(keepMounting(editor.design, result.design));
       editor.select(null);
       setModify(true);
       add({ from: 'ia', text: 'Listo, dibujé el cartel. Puedes ajustarlo a mano o pedirme cambios.' });

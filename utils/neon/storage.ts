@@ -58,6 +58,8 @@ export const parseDesign = (raw: unknown): NeonDesign | null => {
     strokes: strokes as NeonStroke[],
     texts: texts as NeonText[],
     ...(typeof d.acrylic === 'boolean' ? { acrylic: d.acrylic } : {}),
+    ...(d.acrylicShape === 'tablero' || d.acrylicShape === 'ajustado' || d.acrylicShape === 'silueta' ? { acrylicShape: d.acrylicShape } : {}),
+    ...(typeof d.acrylicMarginCm === 'number' && Number.isFinite(d.acrylicMarginCm) ? { acrylicMarginCm: d.acrylicMarginCm } : {}),
   };
 };
 

@@ -65,6 +65,14 @@ describe('acrílico', () => {
     expect(parseDesign({ ...sample })?.acrylic).toBeUndefined();
     expect(hasAcrylic(parseDesign({ ...sample })!)).toBe(true);
   });
+  test('se guardan la forma y el margen; valores raros se ignoran', () => {
+    const s = memoryStorage();
+    saveDesign(s, { ...sample, acrylicShape: 'silueta', acrylicMarginCm: 4 });
+    expect(loadDesign(s)).toMatchObject({ acrylicShape: 'silueta', acrylicMarginCm: 4 });
+    const raro = parseDesign({ ...sample, acrylicShape: 'circulo', acrylicMarginCm: 'mucho' })!;
+    expect(raro.acrylicShape).toBeUndefined();
+    expect(raro.acrylicMarginCm).toBeUndefined();
+  });
   test('un valor que no es sí/no se ignora', () => {
     expect(hasAcrylic(parseDesign({ ...sample, acrylic: 'no' })!)).toBe(true);
   });

@@ -7,6 +7,7 @@ import {
   Box,
   Download,
   Eraser,
+  Crosshair,
   FilePlus2,
   Lightbulb,
   Loader2,
@@ -24,7 +25,8 @@ import {
   X,
 } from 'lucide-react';
 import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign, hasAcrylic } from '../../../utils/neon/colors';
-import { metersByColor } from '../../../utils/neon/geometry';
+import { designBounds, metersByColor } from '../../../utils/neon/geometry';
+import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMargin, acrylicShape, acrylicSizeLabel, centerDesign, keepMounting } from '../../../utils/neon/acrylic';
 import { buildNeonPdf } from '../../../utils/neon/reportPdf';
 import { wallById } from '../../../utils/neon/walls';
 import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
@@ -44,6 +46,8 @@ const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: numbe
   { id: 'seleccionar', label: 'Seleccionar', icon: MousePointer2 },
   { id: 'borrar', label: 'Borrar', icon: Eraser },
 ];
+
+const MARGINS = Array.from({ length: MAX_ACRYLIC_MARGIN_CM - MIN_ACRYLIC_MARGIN_CM + 1 }, (_, i) => MIN_ACRYLIC_MARGIN_CM + i);
 
 const MIN_HEIGHT_CM = 10;
 const MAX_HEIGHT_CM = 300;
@@ -67,6 +71,7 @@ const Segment: React.FC<{ active: boolean; onClick: () => void; children: React.
 const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const { design, set } = editor;
   const meters = metersByColor(design);
+  const sheetSize = acrylicSizeLabel(design);
   return (
     <div className="space-y-5 p-4">
       <section>
@@ -157,6 +162,42 @@ const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
             <span className="block text-xs text-neutral-500">Lámina transparente donde va montado el neón. Sale igual en la vista 3D y en el PDF.</span>
           </span>
         </label>
+        {hasAcrylic(design) && (
+          <div className="space-y-2 pl-6">
+            <p className="text-xs text-neutral-600">Forma del acrílico</p>
+            <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Forma del acrílico">
+              {ACRYLIC_SHAPES.map((sh) => (
+                <Segment key={sh.id} active={acrylicShape(design) === sh.id} onClick={() => set({ ...design, acrylicShape: sh.id })}>
+                  <span className="text-xs">{sh.label}</span>
+                </Segment>
+              ))}
+            </div>
+            {acrylicShape(design) !== 'tablero' && (
+              <>
+                <p className="text-xs text-neutral-600">Margen alrededor del neón</p>
+                <div className="grid grid-cols-4 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Margen del acrílico">
+                  {MARGINS.map((m) => (
+                    <Segment key={m} active={acrylicMargin(design) === m} onClick={() => set({ ...design, acrylicMarginCm: m })} label={`Margen de ${m} cm`}>
+                      <span className="text-xs">{m} cm</span>
+                    </Segment>
+                  ))}
+                </div>
+                <p className="text-xs text-neutral-500">
+                  {acrylicShape(design) === 'ajustado' ? 'Rectángulo que pasa por detrás de las letras.' : 'La lámina se corta siguiendo la forma de las letras.'}
+                  {sheetSize ? ` Medida: ${sheetSize}.` : ''}
+                </p>
+              </>
+            )}
+          </div>
+        )}
+        <button
+          type="button"
+          disabled={!designBounds(design)}
+          onClick={() => set(centerDesign(design))}
+          className={`${btn} w-full h-9 border border-neutral-300 text-neutral-800 hover:bg-neutral-100`}
+        >
+          <Crosshair size={16} /> Centrar diseño
+        </button>
       </section>
       <section>
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Metros de neón</h3>
@@ -265,7 +306,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           </button>
           <button
             type="button"
-            onClick={() => !isEmpty && window.confirm('¿Empezar un cartel nuevo? Se borra el diseño actual.') && editor.set({ ...emptyDesign(design.wallId), acrylic: design.acrylic })}
+            onClick={() => !isEmpty && window.confirm('¿Empezar un cartel nuevo? Se borra el diseño actual.') && editor.set(keepMounting(design, emptyDesign(design.wallId)))}
             disabled={isEmpty}
             className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`}
             aria-label="Cartel nuevo"

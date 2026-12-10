@@ -21,7 +21,8 @@ import {
   type PdfImage,
   type Rgb,
 } from '../requestPdf';
-import { colorHex, colorLabel, hasAcrylic } from './colors';
+import { acrylicLabel, acrylicSizeLabel } from './acrylic';
+import { colorHex, colorLabel } from './colors';
 import { metersByColor } from './geometry';
 import type { NeonDesign } from './types';
 
@@ -105,7 +106,9 @@ export const buildNeonPdf = (data: NeonPdfData, shots: NeonPdfShots, logo: PdfIm
   };
   row('Pared', data.wallLabel);
   row('Tamaño', `${Math.round(data.design.widthCm)} x ${Math.round(data.design.heightCm)} cm`);
-  row('Montaje', hasAcrylic(data.design) ? 'Con acrílico transparente' : 'Sin acrílico, directo a la pared');
+  row('Montaje', acrylicLabel(data.design));
+  const sheet = acrylicSizeLabel(data.design);
+  if (sheet) row('Medida del acrílico', sheet);
 
   y -= 10;
   text('COLORES Y METROS DE NEÓN', MARGIN, 8.5, MUTED, true);

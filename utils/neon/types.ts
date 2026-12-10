@@ -32,4 +32,10 @@ export type NeonDesign = {
   texts: NeonText[];
   /** Montado sobre lámina de acrílico transparente; si falta, sí (diseños anteriores a la casilla). */
   acrylic?: boolean;
+  /** Forma de la lámina: todo el tablero, rectángulo ajustado al neón o cortada con la silueta. Por defecto, tablero. */
+  acrylicShape?: AcrylicShape;
+  /** Margen del acrílico alrededor del neón en las formas ajustadas, de 2 a 5 cm (por defecto 3). */
+  acrylicMarginCm?: number;
 };
+
+export type AcrylicShape = 'tablero' | 'ajustado' | 'silueta';
