@@ -4,6 +4,7 @@
  * Datos: utils/neon/hersheyFonts.json (ver scripts/neon-fuente.mjs; MIT).
  */
 import fonts from './hersheyFonts.json';
+import { joinPaths, roundCorners } from './curves';
 import type { NeonText, Point } from './types';
 
 type Glyph = { d: string; o: number };
@@ -60,6 +61,9 @@ const rotate180 = (paths: Point[][]): Point[][] => {
   return paths.map((path) => path.map(([x, y]) => [2 * cx - x, 2 * cy - y] as Point));
 };
 
+/** Radio de doblez del texto, como fracción de su altura: el neón flex no hace esquinas vivas. */
+const BEND_RADIUS = 0.08;
+
 /** Caminos del texto en centímetros, ya ubicados en (text.x, text.y). Caracteres sin glifo se saltan. */
 export const textToPaths = (text: NeonText): Point[][] => {
   const scale = text.sizeCm / CAP_HEIGHT;
@@ -78,9 +82,10 @@ export const textToPaths = (text: NeonText): Point[][] => {
     let paths = glyph.paths;
     if (INVERTED.has(ch)) paths = rotate180(paths);
     const upper = ch !== ch.toLowerCase();
-    paths = [...paths, ...marks(ch, glyph.advance / 2, upper ? CAP_TOP : X_HEIGHT_TOP)];
+    paths = joinPaths([...paths, ...marks(ch, glyph.advance / 2, upper ? CAP_TOP : X_HEIGHT_TOP)]);
     for (const path of paths) {
-      out.push(path.map(([gx, gy]) => [text.x + (cursor + gx) * scale, text.y + (gy - CAP_TOP) * scale] as Point));
+      const placed = path.map(([gx, gy]) => [text.x + (cursor + gx) * scale, text.y + (gy - CAP_TOP) * scale] as Point);
+      out.push(roundCorners(placed, text.sizeCm * BEND_RADIUS));
     }
     cursor += glyph.advance;
   }

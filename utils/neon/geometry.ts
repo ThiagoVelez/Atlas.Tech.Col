@@ -108,3 +108,6 @@ export const designBounds = (design: NeonDesign): { minX: number; minY: number; 
   }
   return b;
 };
+
+// Dobleces de neón (en su propio archivo para que font.ts las use sin importar geometry.ts).
+export { joinPaths, roundCorners } from './curves';

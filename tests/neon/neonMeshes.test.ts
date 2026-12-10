@@ -28,6 +28,11 @@ describe('tubos 3D', () => {
     expect(spec.points3[0][2]).toBeCloseTo(TUBE_Z_M);
     expect(spec.segments).toBeGreaterThanOrEqual(100);
   });
+  test('el tubo sigue cada punto de las curvas: al menos 2 segmentos por punto', () => {
+    const points: [number, number][] = Array.from({ length: 60 }, (_, i) => [10 + Math.cos(i / 10) * 5, 10 + Math.sin(i / 10) * 5]);
+    const [spec] = buildTubeSpecs(board([{ id: 'a', color: 'azul', points }]));
+    expect(spec.segments).toBeGreaterThanOrEqual(spec.points3.length * 2);
+  });
   test('sin NaN y con al menos 8 segmentos', () => {
     const specs = buildTubeSpecs(board([{ id: 'a', color: 'azul', points: [[10, 10], [11, 10]] }]));
     expect(specs[0].segments).toBe(8);

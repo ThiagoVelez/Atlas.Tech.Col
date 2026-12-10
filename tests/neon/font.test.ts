@@ -60,3 +60,36 @@ describe('textToPaths', () => {
     expect(pts.some(([x, y]) => Number.isNaN(x) || Number.isNaN(y))).toBe(false);
   });
 });
+
+describe('texto suave como neón doblado', () => {
+  const maxTurn = (pts: [number, number][]) => {
+    let max = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]);
+      const b = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+      let d = Math.abs(b - a) * (180 / Math.PI);
+      if (d > 180) d = 360 - d;
+      max = Math.max(max, d);
+    }
+    return max;
+  };
+  for (const letra of ['A', 'O', 'R', 'S', 'a', 'e']) {
+    test(`la ${letra} no tiene quiebres bruscos`, () => {
+      for (const path of textToPaths(t(letra, { sizeCm: 12 }))) expect(maxTurn(path)).toBeLessThan(30);
+    });
+  }
+});
+
+describe('trazos que se tocan forman un solo tubo', () => {
+  test('la A: las dos piernas son un tubo, más el travesaño', () => {
+    expect(textToPaths(t('A'))).toHaveLength(2);
+  });
+  test('la M es un solo tubo', () => {
+    expect(textToPaths(t('M'))).toHaveLength(1);
+  });
+  test('la letra conserva su tamaño al redondear', () => {
+    const pts = flat(textToPaths(t('M')));
+    const ys = pts.map((p) => p[1]);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(9);
+  });
+});

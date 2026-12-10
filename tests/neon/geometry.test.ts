@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { designBounds, designPaths, metersByColor, pathLength, simplify, smoothPath } from '../../utils/neon/geometry';
+import { designBounds, designPaths, joinPaths, metersByColor, pathLength, roundCorners, simplify, smoothPath } from '../../utils/neon/geometry';
 import { emptyDesign } from '../../utils/neon/colors';
 import type { NeonDesign, Point } from '../../utils/neon/types';
 
@@ -64,5 +64,63 @@ describe('metros de neón', () => {
   test('designBounds abarca todos los trazos', () => {
     const d = withStrokes([{ id: 'a', color: 'rojo', points: [[5, 10], [20, 4]] }]);
     expect(designBounds(d)).toEqual({ minX: 5, minY: 4, maxX: 20, maxY: 10 });
+  });
+});
+
+/** Mayor giro (en grados) entre tramos seguidos de un camino. */
+const maxTurn = (pts: Point[]) => {
+  let max = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]);
+    const b = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+    let d = Math.abs(b - a) * (180 / Math.PI);
+    if (d > 180) d = 360 - d;
+    max = Math.max(max, d);
+  }
+  return max;
+};
+
+describe('roundCorners (dobleces como el neón real)', () => {
+  test('una esquina en L queda redondeada, sin quiebres fuertes', () => {
+    const out = roundCorners([[0, 0], [10, 0], [10, 10]], 2);
+    expect(maxTurn([[0, 0], [10, 0], [10, 10]])).toBeCloseTo(90);
+    expect(maxTurn(out)).toBeLessThan(20);
+    expect(out.some(([x, y]) => x === 10 && y === 0)).toBe(false);
+  });
+  test('conserva los extremos', () => {
+    const out = roundCorners([[0, 0], [10, 0], [10, 10]], 2);
+    expect(out[0]).toEqual([0, 0]);
+    expect(out[out.length - 1]).toEqual([10, 10]);
+  });
+  test('un tramo recto o de un punto no cambia', () => {
+    expect(roundCorners([[0, 0], [5, 0]], 2)).toEqual([[0, 0], [5, 0]]);
+    expect(roundCorners([[1, 1]], 2)).toEqual([[1, 1]]);
+  });
+  test('el redondeo no se come tramos cortos', () => {
+    const out = roundCorners([[0, 0], [1, 0], [1, 1]], 5);
+    for (const [x, y] of out) {
+      expect(x).toBeGreaterThanOrEqual(-1e-9);
+      expect(x).toBeLessThanOrEqual(1 + 1e-9);
+      expect(y).toBeGreaterThanOrEqual(-1e-9);
+      expect(y).toBeLessThanOrEqual(1 + 1e-9);
+    }
+  });
+});
+
+describe('joinPaths', () => {
+  test('une dos caminos que comparten un extremo', () => {
+    const out = joinPaths([[[0, 0], [5, 5]], [[5, 5], [10, 0]]]);
+    expect(out).toEqual([[[0, 0], [5, 5], [10, 0]]]);
+  });
+  test('también si hay que darle la vuelta a uno', () => {
+    const out = joinPaths([[[5, 5], [0, 0]], [[5, 5], [10, 0]]]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toHaveLength(3);
+  });
+  test('no une donde se encuentran tres caminos', () => {
+    expect(joinPaths([[[0, 0], [5, 5]], [[5, 5], [10, 0]], [[5, 5], [5, 10]]])).toHaveLength(3);
+  });
+  test('encadena varios', () => {
+    expect(joinPaths([[[0, 0], [1, 0]], [[1, 0], [2, 0]], [[2, 0], [3, 1]]])).toHaveLength(1);
   });
 });

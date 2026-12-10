@@ -27,7 +27,8 @@ export const buildTubeSpecs = (design: NeonDesign): TubeSpec[] => {
     .map(({ color, points, length }) => ({
       color,
       points3: points.map(([x, y]) => [(x - cx) / 100, -(y - cy) / 100, TUBE_Z_M] as [number, number, number]),
-      segments: Math.max(8, Math.ceil(length)),
+      // Bastantes segmentos para seguir cada doblez sin verse facetado (con tope para no cargar equipos modestos).
+      segments: Math.min(2400, Math.max(8, Math.ceil(length * 3), points.length * 2)),
     }));
 };
 

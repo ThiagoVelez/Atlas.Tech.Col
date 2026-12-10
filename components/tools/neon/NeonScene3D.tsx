@@ -135,7 +135,7 @@ const glowTexture = (() => {
 
 const TUBE_HDR_GAIN = 1.8;
 const coreColor = (hex: string, quality: NeonQuality) => {
-  const c = new THREE.Color(mixWhite(hex, 0.25));
+  const c = new THREE.Color(mixWhite(hex, 0.1));
   return quality === 'alta' ? c.multiplyScalar(TUBE_HDR_GAIN) : c;
 };
 
@@ -167,10 +167,10 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
       {quality === 'ligera' && (
         <>
           <mesh geometry={geometries.halo}>
-            <meshBasicMaterial color={hex} transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+            <meshBasicMaterial color={hex} transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
           </mesh>
           <mesh geometry={geometries.outer}>
-            <meshBasicMaterial color={hex} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+            <meshBasicMaterial color={hex} transparent opacity={0.06} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
           </mesh>
         </>
       )}
@@ -180,8 +180,8 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
 
 // Luz a 50 cm de la pared: reparte la luz sin un punto quemado frente al cartel. La ganancia compensa la
 // distancia mayor (la luz cae con el cuadrado de la distancia).
-const NIGHT_LIGHT_Z_M = 0.5;
-const NIGHT_LIGHT_GAIN = 1.6;
+const NIGHT_LIGHT_Z_M = 0.35;
+const NIGHT_LIGHT_GAIN = 0.25;
 
 /** Luz de cada color sobre la pared: luces puntuales y un resplandor aditivo detrás del cartel. */
 const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }> = ({ design, specs, wall }) => {
@@ -230,6 +230,7 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
   );
 };
 
+/** Lámina de acrílico transparente donde va montado el neón, separada de la pared por 4 separadores metálicos. */
 const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mode }) => {
   const { w, h } = acrylicSize(design);
   const inset = Math.min(0.04, Math.min(w, h) * 0.15);
@@ -243,7 +244,7 @@ const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mod
     <group>
       <mesh position={[0, 0, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2]} castShadow>
         <boxGeometry args={[w, h, ACRYLIC_THICKNESS_M]} />
-        <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.16 : 0.06} roughness={0.4} metalness={0} depthWrite={false} />
+        <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.09 : 0.04} roughness={0.4} metalness={0} depthWrite={false} />
       </mesh>
       {corners.map(([x, y], i) => (
         <mesh key={i} position={[x, y, ACRYLIC_GAP_M / 2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -329,9 +330,11 @@ export type NeonScene3DProps = {
   onQualityDrop?: () => void;
   captureRef?: React.MutableRefObject<NeonCapture | null>;
   resetRef?: React.MutableRefObject<(() => void) | null>;
+  /** Mostrar la lámina de acrílico de fondo (por defecto sí). */
+  acrylic?: boolean;
 };
 
-export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality, onQualityDrop, captureRef, resetRef }) => {
+export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality, onQualityDrop, captureRef, resetRef, acrylic = true }) => {
   const wall = wallById(design.wallId);
   const specs = useMemo(() => buildTubeSpecs(design), [design]);
   const { w, h } = acrylicSize(design);
@@ -362,7 +365,7 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
       style={{ background: '#0a0a0a' }}
     >
       <PerformanceMonitor bounds={() => [30, 60]} onDecline={() => alta && onQualityDrop?.()} />
-      <ambientLight intensity={night ? 0.06 : 1.25} />
+      <ambientLight intensity={night ? 0.035 : 1.25} />
       {!night && (
         <directionalLight
           position={[0.6, 1.4, 1.6]}
@@ -381,7 +384,7 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
           readyRef.current = r;
         }} />
       {night && <NightLight design={design} specs={specs} wall={wall} />}
-      <Acrylic design={design} mode={mode} />
+      {acrylic && <Acrylic design={design} mode={mode} />}
       {specs.map((spec, i) => (
         <Tube key={i} spec={spec} mode={mode} quality={quality} />
       ))}

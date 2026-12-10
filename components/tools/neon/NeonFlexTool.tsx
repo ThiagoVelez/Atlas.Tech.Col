@@ -18,6 +18,7 @@ import {
   PenLine,
   Redo2,
   RotateCcw,
+  Square,
   Sun,
   Type,
   Undo2,
@@ -189,6 +190,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     }
   };
   const [mode, setMode] = useState<NeonMode>('noche');
+  const [acrylic, setAcrylic] = useState(true);
   const [quality, setQuality] = useState<NeonQuality>('ligera');
   const [notice, setNotice] = useState<string | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -280,6 +282,15 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               Alta
             </Segment>
           </div>
+          <button
+            type="button"
+            onClick={() => setAcrylic((v) => !v)}
+            aria-pressed={acrylic}
+            title="Lámina de acrílico transparente donde va montado el neón"
+            className={`${btn} h-9 px-3 ${acrylic ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-neutral-100'}`}
+          >
+            <Square size={16} /> Acrílico
+          </button>
           <button type="button" onClick={() => resetRef.current?.()} className={`${btn} h-9 px-3 text-neutral-700 hover:bg-neutral-100`}>
             <RotateCcw size={16} /> Vista de frente
           </button>
@@ -352,6 +363,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                       design={design}
                       mode={mode}
                       quality={quality}
+                      acrylic={acrylic}
                       captureRef={captureRef}
                       resetRef={resetRef}
                       onQualityDrop={() => {
