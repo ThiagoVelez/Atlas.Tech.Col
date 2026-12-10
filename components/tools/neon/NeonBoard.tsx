@@ -1,0 +1,250 @@
+/**
+ * Tablero 2D del Simulador de Neón Flex: se dibuja en centímetros sobre la foto de la pared.
+ * Lápiz (con suavizado), línea, texto de un trazo, seleccionar/mover/escalar y borrar.
+ * Funciona con mouse y con el dedo (Pointer Events).
+ */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, X } from 'lucide-react';
+import { colorHex } from '../../../utils/neon/colors';
+import { elementBounds, hitTest, removeElement, scaleElement, translateElement } from '../../../utils/neon/edit';
+import { textToPaths } from '../../../utils/neon/font';
+import { smoothPath } from '../../../utils/neon/geometry';
+import type { Point } from '../../../utils/neon/types';
+import { wallById } from '../../../utils/neon/walls';
+import { newElementId, type NeonEditor } from './useNeonEditor';
+
+const TUBE_CM = 1;
+
+type Drag =
+  | { kind: 'draw'; points: Point[] }
+  | { kind: 'line'; from: Point; to: Point }
+  | { kind: 'move'; id: string; from: Point; to: Point }
+  | { kind: 'scale'; id: string; origin: Point; startDist: number; factor: number };
+
+const toPoints = (pts: Point[]) => pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+
+const isTyping = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+
+export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
+  const { design, set, tool, color, selectedId, select } = editor;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [textAt, setTextAt] = useState<Point | null>(null);
+  const [textValue, setTextValue] = useState('');
+  const [wallAspect, setWallAspect] = useState(2 / 3);
+  const wall = wallById(design.wallId);
+
+  // Proporción real de la foto de la pared, para que el patrón no la deforme.
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => img.naturalWidth && setWallAspect(img.naturalHeight / img.naturalWidth);
+    img.src = wall.src;
+  }, [wall.src]);
+
+  const margin = Math.max(design.widthCm, design.heightCm) * 0.12;
+  const view = { x: -margin, y: -margin, w: design.widthCm + margin * 2, h: design.heightCm + margin * 2 };
+  const handle = Math.max(view.w, view.h) * 0.022;
+
+  const toCm = (e: React.PointerEvent | PointerEvent): Point => {
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm) return [0, 0];
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    return [p.x, p.y];
+  };
+
+  // Atajos: deshacer, rehacer y borrar el elemento seleccionado.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        editor.undo();
+      } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        editor.redo();
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+        e.preventDefault();
+        set(removeElement(design, selectedId));
+        select(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editor, design, selectedId, set, select]);
+
+  const selectedBounds = selectedId ? elementBounds(design, selectedId) : null;
+
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return;
+    const p = toCm(e);
+    const tolerance = Math.max(2, view.w * 0.015);
+    if (tool === 'texto') {
+      setTextAt(p);
+      setTextValue('');
+      return;
+    }
+    if (tool === 'borrar') {
+      const id = hitTest(design, p, tolerance);
+      if (id) set(removeElement(design, id));
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (tool === 'lapiz') setDrag({ kind: 'draw', points: [p] });
+    else if (tool === 'linea') setDrag({ kind: 'line', from: p, to: p });
+    else if (tool === 'seleccionar') {
+      // La esquina inferior derecha del elemento seleccionado lo escala desde su esquina superior izquierda.
+      if (selectedBounds && Math.hypot(p[0] - selectedBounds.maxX, p[1] - selectedBounds.maxY) <= handle * 1.5) {
+        const origin: Point = [selectedBounds.minX, selectedBounds.minY];
+        setDrag({ kind: 'scale', id: selectedId!, origin, startDist: Math.max(0.5, Math.hypot(p[0] - origin[0], p[1] - origin[1])), factor: 1 });
+        return;
+      }
+      const id = hitTest(design, p, tolerance);
+      select(id);
+      if (id) setDrag({ kind: 'move', id, from: p, to: p });
+    }
+  };
+
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!drag) return;
+    const p = toCm(e);
+    if (drag.kind === 'draw') setDrag({ ...drag, points: [...drag.points, p] });
+    else if (drag.kind === 'line') setDrag({ ...drag, to: p });
+    else if (drag.kind === 'move') setDrag({ ...drag, to: p });
+    else setDrag({ ...drag, factor: Math.hypot(p[0] - drag.origin[0], p[1] - drag.origin[1]) / drag.startDist });
+  };
+
+  const onPointerUp = () => {
+    if (!drag) return;
+    if (drag.kind === 'draw') {
+      const points = smoothPath(drag.points);
+      if (points.length >= 2) set({ ...design, strokes: [...design.strokes, { id: newElementId(), color, points }] });
+    } else if (drag.kind === 'line') {
+      if (Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > 0.5) {
+        set({ ...design, strokes: [...design.strokes, { id: newElementId(), color, points: [drag.from, drag.to] }] });
+      }
+    } else if (drag.kind === 'move') {
+      const [dx, dy] = [drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]];
+      if (Math.hypot(dx, dy) > 0.05) set(translateElement(design, drag.id, dx, dy));
+    } else if (Math.abs(drag.factor - 1) > 0.01) {
+      set(scaleElement(design, drag.id, drag.factor, drag.origin));
+    }
+    setDrag(null);
+  };
+
+  // Lo que se ve mientras se arrastra: el diseño con el movimiento o la escala aplicados.
+  const shown = useMemo(() => {
+    if (drag?.kind === 'move') return translateElement(design, drag.id, drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]);
+    if (drag?.kind === 'scale') return scaleElement(design, drag.id, drag.factor, drag.origin);
+    return design;
+  }, [design, drag]);
+  const shownBounds = selectedId ? elementBounds(shown, selectedId) : null;
+
+  const addText = () => {
+    const content = textValue.replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (content && textAt) {
+      set({
+        ...design,
+        texts: [...design.texts, { id: newElementId(), content, x: textAt[0], y: textAt[1], sizeCm: editor.textSize, color, style: editor.textStyle }],
+      });
+    }
+    setTextAt(null);
+  };
+
+  const cursor = tool === 'seleccionar' ? 'default' : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : 'crosshair';
+
+  return (
+    <div className="relative w-full h-full min-h-[260px] bg-neutral-900">
+      <svg
+        ref={svgRef}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="absolute inset-0 w-full h-full select-none"
+        style={{ touchAction: 'none', cursor }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => setDrag(null)}
+        role="img"
+        aria-label="Tablero de dibujo del cartel de neón"
+      >
+        <defs>
+          <pattern id="neon-wall" patternUnits="userSpaceOnUse" x={view.x} y={view.y} width={wall.widthCm} height={wall.widthCm * wallAspect}>
+            <image href={wall.src} width={wall.widthCm} height={wall.widthCm * wallAspect} preserveAspectRatio="xMidYMid slice" />
+          </pattern>
+          <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation={TUBE_CM * 0.9} result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="url(#neon-wall)" />
+        {/* Velo oscuro para que se distingan todos los colores mientras se dibuja. */}
+        <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="#000" opacity={0.45} />
+        <rect x={0} y={0} width={design.widthCm} height={design.heightCm} fill="#ffffff" fillOpacity={0.05} stroke="#ffffff" strokeOpacity={0.6} strokeWidth={view.w * 0.002} strokeDasharray={`${view.w * 0.01} ${view.w * 0.008}`} />
+
+        <g filter="url(#neon-glow)" strokeLinecap="round" strokeLinejoin="round" fill="none" strokeWidth={TUBE_CM}>
+          {shown.strokes.map((s) => (
+            <polyline key={s.id} points={toPoints(s.points)} stroke={colorHex(s.color)} />
+          ))}
+          {shown.texts.map((t) =>
+            textToPaths(t).map((path, i) => <polyline key={`${t.id}-${i}`} points={toPoints(path)} stroke={colorHex(t.color)} />),
+          )}
+          {drag?.kind === 'draw' && drag.points.length > 1 && <polyline points={toPoints(drag.points)} stroke={colorHex(color)} opacity={0.8} />}
+          {drag?.kind === 'line' && <polyline points={toPoints([drag.from, drag.to])} stroke={colorHex(color)} opacity={0.8} />}
+        </g>
+
+        {shownBounds && tool === 'seleccionar' && (
+          <g pointerEvents="none">
+            <rect
+              x={shownBounds.minX - 1}
+              y={shownBounds.minY - 1}
+              width={shownBounds.maxX - shownBounds.minX + 2}
+              height={shownBounds.maxY - shownBounds.minY + 2}
+              fill="none"
+              stroke="#00d26a"
+              strokeWidth={view.w * 0.0025}
+              strokeDasharray={`${view.w * 0.008} ${view.w * 0.006}`}
+            />
+            <rect x={shownBounds.maxX - handle / 2} y={shownBounds.maxY - handle / 2} width={handle} height={handle} fill="#00d26a" stroke="#fff" strokeWidth={view.w * 0.002} />
+          </g>
+        )}
+      </svg>
+
+      {textAt && (
+        <form
+          className="absolute left-1/2 top-3 -translate-x-1/2 w-[min(92%,26rem)] flex items-center gap-2 p-2 rounded-xl bg-white shadow-lg border border-neutral-200"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addText();
+          }}
+        >
+          <input
+            autoFocus
+            value={textValue}
+            maxLength={60}
+            onChange={(e) => setTextValue(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setTextAt(null)}
+            placeholder="Escribe el texto del cartel"
+            aria-label="Texto del cartel"
+            className="flex-1 min-w-0 rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
+          />
+          <button type="submit" className="w-9 h-9 rounded-lg bg-brand-emerald text-white flex items-center justify-center" aria-label="Agregar texto">
+            <Check size={18} />
+          </button>
+          <button type="button" onClick={() => setTextAt(null)} className="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-700 flex items-center justify-center" aria-label="Cancelar">
+            <X size={18} />
+          </button>
+        </form>
+      )}
+    </div>
+  );
+};
+
+export default NeonBoard;

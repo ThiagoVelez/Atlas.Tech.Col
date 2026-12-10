@@ -1,0 +1,76 @@
+/**
+ * Estado del Simulador de Neón Flex: el diseño con deshacer/rehacer, la herramienta y el color
+ * activos, y el guardado automático en el navegador (medio segundo después de cada cambio).
+ */
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import { emptyDesign } from '../../../utils/neon/colors';
+import { historyReducer, type History } from '../../../utils/neon/history';
+import { loadDesign, saveDesign } from '../../../utils/neon/storage';
+import type { NeonColorId, NeonDesign, TextStyle } from '../../../utils/neon/types';
+
+export type Tool = 'lapiz' | 'linea' | 'texto' | 'seleccionar' | 'borrar';
+
+const initial = (): History => {
+  let design: NeonDesign | null = null;
+  try {
+    design = loadDesign(window.localStorage);
+  } catch {
+    design = null;
+  }
+  return { past: [], present: design ?? emptyDesign(), future: [] };
+};
+
+export const newElementId = () => Math.random().toString(36).slice(2, 10);
+
+export const useNeonEditor = () => {
+  const [history, dispatch] = useReducer(historyReducer, undefined, initial);
+  const [tool, setTool] = useState<Tool>('lapiz');
+  const [color, setColor] = useState<NeonColorId>('rosado');
+  const [textStyle, setTextStyle] = useState<TextStyle>('recta');
+  const [textSize, setTextSize] = useState(10);
+  const [selectedId, select] = useState<string | null>(null);
+  const design = history.present;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        saveDesign(window.localStorage, design);
+      } catch {
+        /* sin almacenamiento disponible: el diseño sigue en pantalla */
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [design]);
+
+  const set = useCallback((d: NeonDesign) => dispatch({ type: 'set', design: d }), []);
+  const undo = useCallback(() => dispatch({ type: 'undo' }), []);
+  const redo = useCallback(() => dispatch({ type: 'redo' }), []);
+  const reset = useCallback((d: NeonDesign) => dispatch({ type: 'reset', design: d }), []);
+
+  // Si el elemento seleccionado desaparece (deshacer, borrar), se quita la selección.
+  useEffect(() => {
+    if (selectedId && !design.strokes.some((s) => s.id === selectedId) && !design.texts.some((t) => t.id === selectedId)) select(null);
+  }, [design, selectedId]);
+
+  return {
+    design,
+    set,
+    undo,
+    redo,
+    reset,
+    canUndo: history.past.length > 0,
+    canRedo: history.future.length > 0,
+    tool,
+    setTool,
+    color,
+    setColor,
+    textStyle,
+    setTextStyle,
+    textSize,
+    setTextSize,
+    selectedId,
+    select,
+  };
+};
+
+export type NeonEditor = ReturnType<typeof useNeonEditor>;
