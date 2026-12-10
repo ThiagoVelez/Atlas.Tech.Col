@@ -10,9 +10,11 @@ import {
   FilePlus2,
   Lightbulb,
   Loader2,
+  MessageSquare,
   Minus,
   MousePointer2,
   Moon,
+  PanelRightClose,
   PenLine,
   Redo2,
   RotateCcw,
@@ -32,6 +34,7 @@ import WallPicker from './WallPicker';
 import type { NeonCapture, NeonMode, NeonQuality } from './NeonScene3D';
 import { useNeonEditor, type NeonEditor, type Tool } from './useNeonEditor';
 
+const CHAT_KEY = 'atlastech:neon:chat';
 const NeonScene3D = lazy(() => import('./NeonScene3D'));
 
 const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
@@ -168,6 +171,23 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const { design } = editor;
   const [tab, setTab] = useState<'tablero' | '3d'>('tablero');
   const [mobilePanel, setMobilePanel] = useState<'pared' | 'ia' | null>(null);
+  // En pantallas grandes el chat se puede ocultar para dar más espacio al cartel; se recuerda la elección.
+  const [chatOpen, setChatOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(CHAT_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const toggleChat = () => {
+    const next = !chatOpen;
+    setChatOpen(next);
+    try {
+      window.localStorage.setItem(CHAT_KEY, next ? '1' : '0');
+    } catch {
+      // Sin almacenamiento: la elección solo dura esta visita.
+    }
+  };
   const [mode, setMode] = useState<NeonMode>('noche');
   const [quality, setQuality] = useState<NeonQuality>('ligera');
   const [notice, setNotice] = useState<string | null>(null);
@@ -285,6 +305,16 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             </Segment>
           </div>
           <div className="flex-1" />
+          <button
+            type="button"
+            onClick={toggleChat}
+            aria-expanded={chatOpen}
+            aria-controls="neon-chat-panel"
+            className={`${btn} hidden lg:inline-flex h-9 px-3 border border-neutral-200 text-neutral-700 hover:bg-neutral-100`}
+          >
+            {chatOpen ? <PanelRightClose size={16} /> : <MessageSquare size={16} />}
+            {chatOpen ? 'Ocultar IA' : 'Mostrar IA'}
+          </button>
           <button type="button" onClick={() => setPdfOpen(true)} className={`${btn} h-9 px-3 bg-brand-emerald text-white hover:brightness-95`}>
             <Download size={16} /> <span>PDF</span>
           </button>
@@ -364,7 +394,11 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             </div>
           </main>
 
-          <aside className="hidden lg:flex w-80 shrink-0 border-l border-neutral-200 flex-col min-h-0">
+          {/* Oculto con CSS (no se desmonta) para no perder la conversación ni una respuesta en curso. */}
+          <aside
+            id="neon-chat-panel"
+            className={`hidden ${chatOpen ? 'lg:flex' : ''} w-80 shrink-0 border-l border-neutral-200 flex-col min-h-0`}
+          >
             <NeonChat editor={editor} />
           </aside>
         </div>
