@@ -13,7 +13,7 @@ import {
   Loader2,
   MessageSquare,
   Minus,
-  MousePointer2,
+  Move,
   Moon,
   PanelRightClose,
   PenLine,
@@ -44,7 +44,7 @@ const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: numbe
   { id: 'lapiz', label: 'Lápiz', icon: PenLine },
   { id: 'linea', label: 'Línea', icon: Minus },
   { id: 'texto', label: 'Texto', icon: Type },
-  { id: 'seleccionar', label: 'Seleccionar', icon: MousePointer2 },
+  { id: 'seleccionar', label: 'Mover', icon: Move },
   { id: 'borrar', label: 'Borrar', icon: Eraser },
 ];
 

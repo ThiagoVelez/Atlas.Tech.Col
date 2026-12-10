@@ -89,3 +89,24 @@ export const removeElement = (design: NeonDesign, id: string): NeonDesign => ({
   texts: design.texts.filter((t) => t.id !== id),
   ...(design.icons ? { icons: design.icons.filter((i) => i.id !== id) } : {}),
 });
+
+const ids = (design: NeonDesign) => [...design.strokes.map((s) => s.id), ...design.texts.map((t) => t.id), ...(design.icons ?? []).map((i) => i.id)];
+
+/**
+ * Elemento para agarrar con el mouse: el tubo tocado o, si no, el elemento cuyo recuadro contiene el
+ * punto (el más pequeño, para poder agarrar un ícono que está dentro de un marco).
+ */
+export const pickElement = (design: NeonDesign, p: Point, tolerance: number): string | null => {
+  const hit = hitTest(design, p, tolerance);
+  if (hit) return hit;
+  let best: string | null = null;
+  let bestArea = Infinity;
+  for (const id of ids(design)) {
+    const b = elementBounds(design, id);
+    if (!b) continue;
+    if (p[0] < b.minX - tolerance || p[0] > b.maxX + tolerance || p[1] < b.minY - tolerance || p[1] > b.maxY + tolerance) continue;
+    const area = (b.maxX - b.minX + tolerance) * (b.maxY - b.minY + tolerance);
+    if (area < bestArea) [best, bestArea] = [id, area];
+  }
+  return best;
+};

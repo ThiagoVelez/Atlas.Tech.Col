@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { elementBounds, hitTest, removeElement, scaleElement, translateElement } from '../../utils/neon/edit';
+import { elementBounds, hitTest, pickElement, removeElement, scaleElement, translateElement } from '../../utils/neon/edit';
 import { emptyDesign } from '../../utils/neon/colors';
 import type { NeonDesign } from '../../utils/neon/types';
 
@@ -41,5 +41,29 @@ describe('edición del tablero', () => {
   test('elementBounds', () => {
     expect(elementBounds(d, 'a')).toEqual({ minX: 10, minY: 10, maxX: 30, maxY: 10 });
     expect(elementBounds(d, 'zzz')).toBeNull();
+  });
+});
+
+describe('agarrar elementos para moverlos', () => {
+  const d: NeonDesign = {
+    ...emptyDesign(),
+    widthCm: 100,
+    heightCm: 60,
+    strokes: [{ id: 'marco', color: 'rojo', points: [[5, 5], [95, 5], [95, 55], [5, 55], [5, 5]] }],
+    icons: [{ id: 'salchicha', icon: 'sausage', x: 40, y: 20, sizeCm: 20, color: 'naranja' }],
+  };
+  test('dentro del área de un ícono, lejos de su línea, lo agarra', () => {
+    expect(hitTest(d, [50, 30], 1)).not.toBe('salchicha');
+    expect(pickElement(d, [50, 30], 1)).toBe('salchicha');
+  });
+  test('si varios contienen el punto, gana el más pequeño', () => {
+    expect(pickElement(d, [45, 25], 1)).toBe('salchicha');
+    expect(pickElement(d, [20, 30], 1)).toBe('marco');
+  });
+  test('sobre la línea gana el elemento tocado', () => {
+    expect(pickElement(d, [95, 30], 1)).toBe('marco');
+  });
+  test('fuera de todo, nada', () => {
+    expect(pickElement(d, [99, 59], 1)).toBeNull();
   });
 });

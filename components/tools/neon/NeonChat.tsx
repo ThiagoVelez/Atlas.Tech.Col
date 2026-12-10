@@ -49,8 +49,10 @@ export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     if (result.ok) {
       editor.set(keepMounting(editor.design, result.design));
       editor.select(null);
+      // Listo para reacomodar las piezas arrastrándolas.
+      editor.setTool('seleccionar');
       setModify(true);
-      add({ from: 'ia', text: 'Listo, dibujé el cartel. Puedes ajustarlo a mano o pedirme cambios.' });
+      add({ from: 'ia', text: 'Listo, dibujé el cartel. Arrastra cualquier pieza para acomodarla, o pídeme cambios.' });
     } else {
       add({ from: 'ia', text: result.error, error: true });
     }

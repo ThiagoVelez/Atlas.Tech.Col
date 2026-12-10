@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
-import { elementBounds, hitTest, removeElement, scaleElement, translateElement } from '../../../utils/neon/edit';
+import { elementBounds, hitTest, pickElement, removeElement, scaleElement, translateElement } from '../../../utils/neon/edit';
 import { textToPaths } from '../../../utils/neon/font';
 import { iconPaths } from '../../../utils/neon/icons';
 import { designPaths, smoothPath } from '../../../utils/neon/geometry';
@@ -32,7 +32,16 @@ const isTyping = (el: EventTarget | null) =>
 export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const { design, set, tool, color, selectedId, select } = editor;
   const svgRef = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [drag, setDragState] = useState<Drag | null>(null);
+  // El arrastre también vive en una ref: al soltar el mouse se usa la última posición aunque React
+  // todavía no haya pintado los últimos movimientos (si no, un arrastre rápido se quedaba corto).
+  const dragRef = useRef<Drag | null>(null);
+  const setDrag = (d: Drag | null) => {
+    dragRef.current = d;
+    setDragState(d);
+  };
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [overHandle, setOverHandle] = useState(false);
   const [textAt, setTextAt] = useState<Point | null>(null);
   const [textValue, setTextValue] = useState('');
   const [wallAspect, setWallAspect] = useState(2 / 3);
@@ -105,22 +114,35 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         setDrag({ kind: 'scale', id: selectedId!, origin, startDist: Math.max(0.5, Math.hypot(p[0] - origin[0], p[1] - origin[1])), factor: 1 });
         return;
       }
-      const id = hitTest(design, p, tolerance);
+      // Se agarra por cualquier parte del recuadro del elemento, no solo por el tubo.
+      const id = pickElement(design, p, tolerance);
       select(id);
       if (id) setDrag({ kind: 'move', id, from: p, to: p });
     }
   };
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!drag) return;
+    if (!dragRef.current) {
+      // Al pasar el mouse con la herramienta Mover: cursor de mover y recuadro del elemento que se agarraría.
+      if (tool !== 'seleccionar' || e.pointerType === 'touch') return;
+      const p = toCm(e);
+      const onHandle = !!selectedBounds && Math.hypot(p[0] - selectedBounds.maxX, p[1] - selectedBounds.maxY) <= handle * 1.5;
+      setOverHandle(onHandle);
+      const id = onHandle ? null : pickElement(design, p, Math.max(2, view.w * 0.015));
+      if (id !== hoverId) setHoverId(id);
+      return;
+    }
     const p = toCm(e);
-    if (drag.kind === 'draw') setDrag({ ...drag, points: [...drag.points, p] });
-    else if (drag.kind === 'line') setDrag({ ...drag, to: p });
-    else if (drag.kind === 'move') setDrag({ ...drag, to: p });
-    else setDrag({ ...drag, factor: Math.hypot(p[0] - drag.origin[0], p[1] - drag.origin[1]) / drag.startDist });
+    const current = dragRef.current;
+    if (!current) return;
+    if (current.kind === 'draw') setDrag({ ...current, points: [...current.points, p] });
+    else if (current.kind === 'line') setDrag({ ...current, to: p });
+    else if (current.kind === 'move') setDrag({ ...current, to: p });
+    else setDrag({ ...current, factor: Math.hypot(p[0] - current.origin[0], p[1] - current.origin[1]) / current.startDist });
   };
 
   const onPointerUp = () => {
+    const drag = dragRef.current;
     if (!drag) return;
     if (drag.kind === 'draw') {
       const points = smoothPath(drag.points);
@@ -145,6 +167,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     return design;
   }, [design, drag]);
   const shownBounds = selectedId ? elementBounds(shown, selectedId) : null;
+  const hoverBounds = tool === 'seleccionar' && !drag && hoverId && hoverId !== selectedId ? elementBounds(design, hoverId) : null;
   const acrylicOverlay = useMemo(() => {
     if (!hasAcrylic(shown)) return null;
     const kind = acrylicShape(shown);
@@ -164,7 +187,16 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     setTextAt(null);
   };
 
-  const cursor = tool === 'seleccionar' ? 'default' : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : 'crosshair';
+  const cursor =
+    tool === 'seleccionar'
+      ? drag?.kind === 'move'
+        ? 'grabbing'
+        : overHandle || drag?.kind === 'scale'
+          ? 'nwse-resize'
+          : hoverId
+            ? 'grab'
+            : 'default'
+      : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : 'crosshair';
 
   return (
     <div className="relative w-full h-full min-h-[260px] bg-neutral-900">
@@ -177,6 +209,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerLeave={() => !drag && setHoverId(null)}
         onPointerCancel={() => setDrag(null)}
         role="img"
         aria-label="Tablero de dibujo del cartel de neón"
@@ -225,6 +258,21 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           {drag?.kind === 'line' && <polyline points={toPoints([drag.from, drag.to])} stroke={colorHex(color)} opacity={0.8} />}
         </g>
 
+        {hoverBounds && (
+          <rect
+            x={hoverBounds.minX - 1}
+            y={hoverBounds.minY - 1}
+            width={hoverBounds.maxX - hoverBounds.minX + 2}
+            height={hoverBounds.maxY - hoverBounds.minY + 2}
+            fill="#ffffff"
+            fillOpacity={0.06}
+            stroke="#ffffff"
+            strokeOpacity={0.7}
+            strokeWidth={view.w * 0.0018}
+            strokeDasharray={`${view.w * 0.006} ${view.w * 0.006}`}
+            pointerEvents="none"
+          />
+        )}
         {shownBounds && tool === 'seleccionar' && (
           <g pointerEvents="none">
             <rect
