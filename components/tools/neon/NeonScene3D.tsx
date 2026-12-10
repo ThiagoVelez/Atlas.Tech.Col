@@ -183,7 +183,7 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
           key={l.color}
           color={colorHex(l.color as NeonColorId)}
           position={[l.cx, l.cy, 0.3]}
-          intensity={(0.2 + wall.reflect) * Math.min(3, 0.4 + l.meters) * 0.3}
+          intensity={(0.2 + wall.reflect) * Math.min(3, 0.4 + l.meters) * 0.45}
           distance={0}
           decay={2}
         />
@@ -195,7 +195,7 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
             map={glow}
             color={colorHex(l.color as NeonColorId)}
             transparent
-            opacity={Math.min(0.55, (0.08 + wall.reflect * 0.45) * (0.35 + l.share * 0.65))}
+            opacity={Math.min(0.2, (0.05 + wall.reflect * 0.15) * (0.35 + l.share * 0.65))}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             toneMapped={false}

@@ -61,32 +61,32 @@
   },
   {
     "id": "estuco",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Popcorn_Ceiling_Closeup_from_the_1980s.jpg",
-    "author": "Manuelito2021consupadre",
-    "source": "Wikimedia Commons",
-    "page": "https://commons.wikimedia.org/wiki/File:Popcorn_Ceiling_Closeup_from_the_1980s.jpg",
-    "license": "CC BY-SA 4.0",
-    "width": 3264,
-    "height": 2448
+    "url": "https://ambientcg.com/get?file=Plaster003_2K-JPG.zip",
+    "author": "ambientCG",
+    "source": "ambientCG",
+    "page": "https://ambientcg.com/view?id=Plaster003",
+    "license": "CC0",
+    "width": 2048,
+    "height": 2048
   },
   {
     "id": "baldosa",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/Ceramic_tiles_01.jpg",
-    "author": "Houss 2020",
-    "source": "Wikimedia Commons",
-    "page": "https://commons.wikimedia.org/wiki/File:Ceramic_tiles_01.jpg",
+    "url": "https://ambientcg.com/get?file=Tiles100_2K-JPG.zip",
+    "author": "ambientCG",
+    "source": "ambientCG",
+    "page": "https://ambientcg.com/view?id=Tiles100",
     "license": "CC0",
-    "width": 8160,
-    "height": 6144
+    "width": 2048,
+    "height": 2048
   },
   {
     "id": "fachada-color",
-    "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/2011-02-11_Stucco_paint_texture.jpg",
-    "author": "Ildar Sagdejev (Specious)",
-    "source": "Wikimedia Commons",
-    "page": "https://commons.wikimedia.org/wiki/File:2011-02-11_Stucco_paint_texture.jpg",
-    "license": "CC BY-SA 4.0",
-    "width": 3888,
-    "height": 2592
+    "url": "https://ambientcg.com/get?file=PaintedPlaster004_2K-JPG.zip",
+    "author": "ambientCG",
+    "source": "ambientCG",
+    "page": "https://ambientcg.com/view?id=PaintedPlaster004",
+    "license": "CC0",
+    "width": 2048,
+    "height": 2048
   }
 ]
