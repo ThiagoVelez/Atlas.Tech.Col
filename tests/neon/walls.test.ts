@@ -2,10 +2,11 @@ import { existsSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { WALLS, wallById } from '../../utils/neon/walls';
 
-const IDS = ['ladrillo', 'muro-verde', 'blanca', 'negra', 'madera', 'concreto', 'estuco', 'baldosa', 'fachada-color'];
+// Estuco, baldosa y fachada pintada vuelven cuando se puedan descargar sus fotos (Wikimedia limitó las descargas).
+const IDS = ['ladrillo', 'muro-verde', 'blanca', 'negra', 'madera', 'concreto'];
 
 describe('paredes', () => {
-  test('nueve materiales en orden', () => {
+  test('seis materiales con foto, en orden', () => {
     expect(WALLS.map((w) => w.id)).toEqual(IDS);
   });
   test('cada pared tiene créditos completos y valores de luz válidos', () => {

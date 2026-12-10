@@ -45,9 +45,11 @@ export const WALLS: readonly Wall[] = [
   wall('madera', 'Madera', 200, 0.45, 0.3, 'Daniel Case', 'CC BY-SA 3.0', 'Stained_wooden_clapboard_siding.jpg'),
   wall('concreto', 'Concreto a la vista', 160, 0.55, 0.15, 'Sisters.seamless', 'CC0',
     'Grey_speckled_rough_moderately_worn_grubby_seamless_concrete_building_wall_texture.jpg'),
-  wall('estuco', 'Estuco', 120, 0.75, 0.1, 'Manuelito2021consupadre', 'CC BY-SA 4.0', 'Popcorn_Ceiling_Closeup_from_the_1980s.jpg'),
-  wall('baldosa', 'Baldosa decorativa', 130, 0.6, 0.7, 'Houss 2020', 'CC0', 'Ceramic_tiles_01.jpg'),
-  wall('fachada-color', 'Fachada pintada', 160, 0.65, 0.2, 'Ildar Sagdejev (Specious)', 'CC BY-SA 4.0', '2011-02-11_Stucco_paint_texture.jpg'),
+  // Pendientes: Wikimedia limitó la descarga de sus fotos. Se activan al quitar el comentario
+  // y correr `npm run neon:fondos` (y volver a poner sus ids en tests/neon/walls.test.ts).
+  //   wall('estuco', 'Estuco', 120, 0.75, 0.1, 'Manuelito2021consupadre', 'CC BY-SA 4.0', 'Popcorn_Ceiling_Closeup_from_the_1980s.jpg'),
+  //   wall('baldosa', 'Baldosa decorativa', 130, 0.6, 0.7, 'Houss 2020', 'CC0', 'Ceramic_tiles_01.jpg'),
+  //   wall('fachada-color', 'Fachada pintada', 160, 0.65, 0.2, 'Ildar Sagdejev (Specious)', 'CC BY-SA 4.0', '2011-02-11_Stucco_paint_texture.jpg'),
 ];
 
 export const wallById = (id: string): Wall => WALLS.find((w) => w.id === id) ?? WALLS[0];
