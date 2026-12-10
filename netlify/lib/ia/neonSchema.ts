@@ -62,7 +62,9 @@ export const draftFromWire = (raw: unknown): AINeonDraft | null => {
 };
 
 /** Lee la respuesta de la IA (JSON puro o dentro de ```json). */
-export const parseAINeon = (text: string): { ok: true; draft: AINeonDraft } | { ok: false; error: string } => {
+export const parseAINeon = (
+  text: string,
+): { ok: true; draft: AINeonDraft; error?: undefined } | { ok: false; error: string; draft?: undefined } => {
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   if (start === -1 || end <= start) return { ok: false, error: INVALID_DRAWING };
