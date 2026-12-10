@@ -1,0 +1,407 @@
+/**
+ * Simulador de Neón Flex (Aplicación Web, En Línea): el local dibuja el cartel, lo pone sobre una
+ * pared real, se lo muestra al cliente en 3D de día y de noche, y le entrega un PDF.
+ */
+import React, { Suspense, lazy, useRef, useState } from 'react';
+import {
+  Box,
+  Download,
+  Eraser,
+  FilePlus2,
+  Lightbulb,
+  Loader2,
+  Minus,
+  MousePointer2,
+  Moon,
+  PenLine,
+  Redo2,
+  RotateCcw,
+  Sun,
+  Type,
+  Undo2,
+  X,
+} from 'lucide-react';
+import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign } from '../../../utils/neon/colors';
+import { metersByColor } from '../../../utils/neon/geometry';
+import { buildNeonPdf } from '../../../utils/neon/reportPdf';
+import { wallById } from '../../../utils/neon/walls';
+import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
+import NeonBoard from './NeonBoard';
+import NeonChat from './NeonChat';
+import WallPicker from './WallPicker';
+import type { NeonCapture, NeonMode, NeonQuality } from './NeonScene3D';
+import { useNeonEditor, type NeonEditor, type Tool } from './useNeonEditor';
+
+const NeonScene3D = lazy(() => import('./NeonScene3D'));
+
+const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
+  { id: 'lapiz', label: 'Lápiz', icon: PenLine },
+  { id: 'linea', label: 'Línea', icon: Minus },
+  { id: 'texto', label: 'Texto', icon: Type },
+  { id: 'seleccionar', label: 'Seleccionar', icon: MousePointer2 },
+  { id: 'borrar', label: 'Borrar', icon: Eraser },
+];
+
+const MIN_HEIGHT_CM = 10;
+const MAX_HEIGHT_CM = 300;
+const clampHeight = (cm: number) => (Number.isFinite(cm) ? Math.min(MAX_HEIGHT_CM, Math.max(MIN_HEIGHT_CM, Math.round(cm))) : 50);
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emerald disabled:opacity-40';
+
+const Segment: React.FC<{ active: boolean; onClick: () => void; children: React.ReactNode; label?: string }> = ({ active, onClick, children, label }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-pressed={active}
+    aria-label={label}
+    className={`${btn} px-3 h-9 ${active ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-neutral-100'}`}
+  >
+    {children}
+  </button>
+);
+
+const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
+  const { design, set } = editor;
+  const meters = metersByColor(design);
+  return (
+    <div className="space-y-5 p-4">
+      <section>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Pared</h3>
+        <WallPicker value={design.wallId} onChange={(wallId) => set({ ...design, wallId })} />
+      </section>
+      <section>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Color del neón</h3>
+        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Color del neón">
+          {NEON_COLORS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={editor.color === c.id}
+              title={c.label}
+              aria-label={c.label}
+              onClick={() => editor.setColor(c.id)}
+              className={`h-9 rounded-lg border-2 ${editor.color === c.id ? 'border-neutral-900 ring-2 ring-brand-emerald ring-offset-1' : 'border-neutral-200'}`}
+              style={{ background: c.hex, boxShadow: `0 0 10px ${c.hex}88` }}
+            />
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-neutral-600">{colorLabel(editor.color)}</p>
+      </section>
+      {editor.tool === 'texto' && (
+        <section className="space-y-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Texto</h3>
+          <div className="flex gap-1 p-1 bg-neutral-100 rounded-lg">
+            {(['recta', 'cursiva'] as const).map((s) => (
+              <Segment key={s} active={editor.textStyle === s} onClick={() => editor.setTextStyle(s)}>
+                {s === 'recta' ? 'Recta' : 'Cursiva'}
+              </Segment>
+            ))}
+          </div>
+          <label className="flex items-center justify-between gap-2 text-sm text-neutral-700">
+            Alto de las letras (cm)
+            <input
+              type="number"
+              min={2}
+              max={100}
+              value={editor.textSize}
+              onChange={(e) => editor.setTextSize(Math.min(100, Math.max(2, Number(e.target.value) || 10)))}
+              className="w-20 rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
+            />
+          </label>
+        </section>
+      )}
+      <section className="space-y-2">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Tamaño del cartel</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-xs text-neutral-600">
+            Ancho (cm)
+            <input
+              type="number"
+              min={20}
+              max={300}
+              defaultValue={design.widthCm}
+              key={`w-${design.widthCm}`}
+              onBlur={(e) => set({ ...design, widthCm: clampWidth(Number(e.target.value)) })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              className="mt-1 w-full rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
+            />
+          </label>
+          <label className="text-xs text-neutral-600">
+            Alto (cm)
+            <input
+              type="number"
+              min={MIN_HEIGHT_CM}
+              max={MAX_HEIGHT_CM}
+              defaultValue={design.heightCm}
+              key={`h-${design.heightCm}`}
+              onBlur={(e) => set({ ...design, heightCm: clampHeight(Number(e.target.value)) })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              className="mt-1 w-full rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
+            />
+          </label>
+        </div>
+      </section>
+      <section>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Metros de neón</h3>
+        {meters.length === 0 ? (
+          <p className="text-xs text-neutral-500">Aún no hay neón dibujado.</p>
+        ) : (
+          <ul className="space-y-1">
+            {meters.map((m) => (
+              <li key={m.color} className="flex items-center gap-2 text-sm">
+                <span className="w-3 h-3 rounded-full border border-neutral-300" style={{ background: colorHex(m.color) }} />
+                <span className="flex-1 text-neutral-700">{colorLabel(m.color)}</span>
+                <span className="font-semibold tabular-nums">{m.meters.toFixed(2).replace('.', ',')} m</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+};
+
+export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const editor = useNeonEditor();
+  const { design } = editor;
+  const [tab, setTab] = useState<'tablero' | '3d'>('tablero');
+  const [mobilePanel, setMobilePanel] = useState<'pared' | 'ia' | null>(null);
+  const [mode, setMode] = useState<NeonMode>('noche');
+  const [quality, setQuality] = useState<NeonQuality>('ligera');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [negocio, setNegocio] = useState('');
+  const [cliente, setCliente] = useState('');
+  const captureRef = useRef<NeonCapture | null>(null);
+  const resetRef = useRef<(() => void) | null>(null);
+  const isEmpty = design.strokes.length === 0 && design.texts.length === 0;
+
+  const flash = (text: string) => {
+    setNotice(text);
+    window.setTimeout(() => setNotice((n) => (n === text ? null : n)), 4500);
+  };
+
+  const downloadPdf = async () => {
+    if (isEmpty) return flash('Dibuja algo antes de descargar el PDF.');
+    setPdfBusy(true);
+    const previous = { tab, mode };
+    try {
+      const logo = preloadRequestPdfLogo();
+      setTab('3d');
+      // Espera a que la vista 3D esté montada y tenga su función de captura.
+      for (let i = 0; i < 100 && !captureRef.current; i++) await wait(100);
+      if (!captureRef.current) throw new Error('sin vista 3D');
+      setMode('dia');
+      await wait(450);
+      const dia = await captureRef.current!('frente');
+      setMode('noche');
+      await wait(450);
+      const noche = await captureRef.current!('frente');
+      const angulo = await captureRef.current!('angulo');
+      const pdf = buildNeonPdf({ design, wallLabel: wallById(design.wallId).label, negocio, cliente }, { dia, noche, angulo }, await logo);
+      downloadPdfBlob(pdf, `cartel-neon-${new Date().toISOString().slice(0, 10)}.pdf`);
+      setPdfOpen(false);
+    } catch {
+      flash('No pudimos generar el PDF. Intenta de nuevo.');
+    } finally {
+      setMode(previous.mode);
+      setTab(previous.tab);
+      setPdfBusy(false);
+    }
+  };
+
+  const toolbar = (
+    <div className="flex flex-nowrap items-center gap-1.5 w-max">
+      {tab === 'tablero' ? (
+        <>
+          <div className="flex gap-1 p-1 bg-neutral-100 rounded-xl">
+            {TOOLS.map(({ id, label, icon: Icon }) => (
+              <Segment key={id} active={editor.tool === id} onClick={() => editor.setTool(id)} label={label}>
+                <Icon size={16} />
+                <span className="hidden xl:inline">{label}</span>
+              </Segment>
+            ))}
+          </div>
+          <button type="button" onClick={editor.undo} disabled={!editor.canUndo} className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
+            <Undo2 size={17} />
+          </button>
+          <button type="button" onClick={editor.redo} disabled={!editor.canRedo} className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`} aria-label="Rehacer" title="Rehacer (Ctrl+Y)">
+            <Redo2 size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => !isEmpty && window.confirm('¿Empezar un cartel nuevo? Se borra el diseño actual.') && editor.set(emptyDesign(design.wallId))}
+            disabled={isEmpty}
+            className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`}
+            aria-label="Cartel nuevo"
+            title="Cartel nuevo"
+          >
+            <FilePlus2 size={17} />
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="flex gap-1 p-1 bg-neutral-100 rounded-xl">
+            <Segment active={mode === 'dia'} onClick={() => setMode('dia')}>
+              <Sun size={16} /> Día
+            </Segment>
+            <Segment active={mode === 'noche'} onClick={() => setMode('noche')}>
+              <Moon size={16} /> Noche
+            </Segment>
+          </div>
+          <div className="flex gap-1 p-1 bg-neutral-100 rounded-xl" aria-label="Calidad">
+            <Segment active={quality === 'ligera'} onClick={() => setQuality('ligera')}>
+              Ligera
+            </Segment>
+            <Segment active={quality === 'alta'} onClick={() => setQuality('alta')}>
+              Alta
+            </Segment>
+          </div>
+          <button type="button" onClick={() => resetRef.current?.()} className={`${btn} h-9 px-3 text-neutral-700 hover:bg-neutral-100`}>
+            <RotateCcw size={16} /> Vista de frente
+          </button>
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-neutral-900/60">
+      <div className="flex flex-col w-full h-full bg-white">
+        {/* Barra superior */}
+        <div className="shrink-0 flex flex-wrap items-center gap-2 px-3 sm:px-4 py-2 border-b border-neutral-200">
+          <span className="hidden sm:flex w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-brand-emerald items-center justify-center">
+            <Lightbulb size={17} />
+          </span>
+          <div className="flex gap-1 p-1 bg-neutral-100 rounded-xl">
+            <Segment active={tab === 'tablero'} onClick={() => setTab('tablero')}>
+              <PenLine size={16} /> Tablero
+            </Segment>
+            <Segment active={tab === '3d'} onClick={() => setTab('3d')}>
+              <Box size={16} /> Vista 3D
+            </Segment>
+          </div>
+          <div className="flex-1" />
+          <button type="button" onClick={() => setPdfOpen(true)} className={`${btn} h-9 px-3 bg-brand-emerald text-white hover:brightness-95`}>
+            <Download size={16} /> <span>PDF</span>
+          </button>
+          <button type="button" data-tool-close onClick={onClose} className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`} aria-label="Cerrar">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 flex">
+          <aside className="hidden lg:block w-72 shrink-0 border-r border-neutral-200 overflow-y-auto">
+            <SidePanel editor={editor} />
+          </aside>
+
+          <main className="flex-1 min-w-0 flex flex-col">
+            <div className="shrink-0 px-3 py-2 border-b border-neutral-200 overflow-x-auto">{toolbar}</div>
+            {/* En pantallas pequeñas, el panel abierto (pared o IA) ocupa el lugar del tablero. */}
+            {mobilePanel && (
+              <div className="lg:hidden flex-1 min-h-0 overflow-y-auto flex flex-col">
+                {mobilePanel === 'pared' ? <SidePanel editor={editor} /> : <NeonChat editor={editor} />}
+              </div>
+            )}
+            <div className={`relative flex-1 min-h-0 ${mobilePanel ? 'hidden lg:block' : ''}`}>
+              {tab === 'tablero' ? (
+                <NeonBoard editor={editor} />
+              ) : (
+                <div className="absolute inset-0 bg-neutral-950">
+                  <Suspense
+                    fallback={
+                      <div className="absolute inset-0 flex items-center justify-center text-neutral-300 text-sm gap-2">
+                        <Loader2 size={18} className="animate-spin text-brand-emerald" /> Preparando la vista 3D…
+                      </div>
+                    }
+                  >
+                    <NeonScene3D
+                      design={design}
+                      mode={mode}
+                      quality={quality}
+                      captureRef={captureRef}
+                      resetRef={resetRef}
+                      onQualityDrop={() => {
+                        setQuality('ligera');
+                        flash('Bajamos la calidad a Ligera para que la vista vaya fluida en este equipo.');
+                      }}
+                    />
+                  </Suspense>
+                  {isEmpty && (
+                    <p className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-white/90 text-xs text-neutral-700">
+                      Dibuja el cartel en el Tablero o pídeselo a Esmeralda.
+                    </p>
+                  )}
+                  <p className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-lg bg-black/60 text-[11px] text-neutral-200 pointer-events-none">
+                    Arrastra para girar · Rueda o pellizco para acercar
+                  </p>
+                </div>
+              )}
+              {notice && (
+                <p role="status" className="absolute top-3 right-3 max-w-xs px-3 py-2 rounded-lg bg-neutral-900 text-white text-xs shadow-lg">
+                  {notice}
+                </p>
+              )}
+            </div>
+            {/* Paneles en pantallas pequeñas */}
+            <div className="lg:hidden shrink-0 border-t border-neutral-200">
+              <div className="flex">
+                {(['pared', 'ia'] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setMobilePanel(mobilePanel === p ? null : p)}
+                    aria-expanded={mobilePanel === p}
+                    className={`flex-1 h-10 text-sm font-semibold ${mobilePanel === p ? 'text-neutral-900 border-t-2 border-brand-emerald' : 'text-neutral-500'}`}
+                  >
+                    {mobilePanel === p ? 'Volver al cartel' : p === 'pared' ? 'Pared, colores y tamaño' : 'Esmeralda (IA)'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </main>
+
+          <aside className="hidden lg:flex w-80 shrink-0 border-l border-neutral-200 flex-col min-h-0">
+            <NeonChat editor={editor} />
+          </aside>
+        </div>
+      </div>
+
+      {pdfOpen && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Descargar PDF">
+          <form
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              downloadPdf();
+            }}
+          >
+            <h3 className="font-bold text-neutral-900">PDF para el cliente</h3>
+            <p className="text-xs text-neutral-500">Incluye las vistas de día, de noche y en ángulo, la pared, el tamaño y los metros de neón. Los dos campos son opcionales.</p>
+            <label className="block text-sm text-neutral-700">
+              Nombre del negocio
+              <input value={negocio} maxLength={60} onChange={(e) => setNegocio(e.target.value)} className="mt-1 w-full rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald" />
+            </label>
+            <label className="block text-sm text-neutral-700">
+              Nombre del cliente
+              <input value={cliente} maxLength={60} onChange={(e) => setCliente(e.target.value)} className="mt-1 w-full rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald" />
+            </label>
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setPdfOpen(false)} disabled={pdfBusy} className={`${btn} h-10 px-4 text-neutral-700 hover:bg-neutral-100`}>
+                Cancelar
+              </button>
+              <button type="submit" disabled={pdfBusy} className={`${btn} h-10 px-4 bg-brand-emerald text-white`}>
+                {pdfBusy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} {pdfBusy ? 'Generando…' : 'Descargar'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default NeonFlexTool;

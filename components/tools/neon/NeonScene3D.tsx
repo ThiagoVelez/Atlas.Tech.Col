@@ -39,8 +39,10 @@ const frameDistance = (w: number, h: number) => (Math.max(w, h * 1.6) * 1.55) / 
 
 // ── Pared ────────────────────────────────────────────────────────────────────
 
+/** Carga la foto de la pared. `settled` indica que terminó (con foto o, si falló, con pared gris). */
 const useWallTexture = (wall: Wall) => {
   const [state, setState] = useState<{ src: string; texture: THREE.Texture; aspect: number } | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     new THREE.TextureLoader().load(
@@ -54,19 +56,26 @@ const useWallTexture = (wall: Wall) => {
         setState({ src: wall.src, texture, aspect: img.height / img.width });
       },
       undefined,
-      () => alive && setState(null),
+      () => {
+        if (!alive) return;
+        setState(null);
+        setFailedSrc(wall.src);
+      },
     );
     return () => {
       alive = false;
     };
   }, [wall.src]);
   useEffect(() => () => state?.texture.dispose(), [state]);
-  return state && state.src === wall.src ? state : null;
+  const tex = state && state.src === wall.src ? state : null;
+  return { tex, settled: !!tex || failedSrc === wall.src };
 };
 
 const WallPlane: React.FC<{ wall: Wall; size: number; mode: NeonMode; onReady: (ready: boolean) => void }> = ({ wall, size, mode, onReady }) => {
-  const tex = useWallTexture(wall);
-  useEffect(() => onReady(!!tex), [tex, onReady]);
+  const { tex, settled } = useWallTexture(wall);
+  useEffect(() => {
+    onReady(settled);
+  }, [settled, onReady]);
   const map = useMemo(() => {
     if (!tex) return null;
     const t = tex.texture.clone();
@@ -132,9 +141,10 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
   return (
     <group>
       <mesh geometry={geometries.core}>
-        <meshBasicMaterial color={mixWhite(hex, 0.45)} toneMapped={false} />
+        <meshBasicMaterial color={mixWhite(hex, 0.25)} toneMapped={false} />
       </mesh>
-      {quality === 'ligera' && (
+      {/* Halo en capas aditivas (en calidad alta el bloom lo suaviza aún más). */}
+      {(quality === 'ligera' || quality === 'alta') && (
         <>
           <mesh geometry={geometries.halo}>
             <meshBasicMaterial color={hex} transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
@@ -172,20 +182,20 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
         <pointLight
           key={l.color}
           color={colorHex(l.color as NeonColorId)}
-          position={[l.cx, l.cy, ACRYLIC_GAP_M + 0.06]}
-          intensity={(0.25 + wall.reflect) * Math.min(3, 0.4 + l.meters) * 0.9}
+          position={[l.cx, l.cy, 0.3]}
+          intensity={(0.2 + wall.reflect) * Math.min(3, 0.4 + l.meters) * 0.3}
           distance={0}
           decay={2}
         />
       ))}
       {lights.map((l) => (
         <mesh key={`glow-${l.color}`} position={[l.cx * 0.6, l.cy * 0.6, 0.002]}>
-          <planeGeometry args={[Math.max(w, h) * 1.9, Math.max(w, h) * 1.9]} />
+          <planeGeometry args={[Math.max(w, h) * 1.6, Math.max(w, h) * 1.6]} />
           <meshBasicMaterial
             map={glow}
             color={colorHex(l.color as NeonColorId)}
             transparent
-            opacity={Math.min(0.9, (0.15 + wall.reflect * 0.75) * (0.4 + l.share))}
+            opacity={Math.min(0.55, (0.08 + wall.reflect * 0.45) * (0.35 + l.share * 0.65))}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             toneMapped={false}
@@ -209,7 +219,7 @@ const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mod
     <group>
       <mesh position={[0, 0, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2]} castShadow>
         <boxGeometry args={[w, h, ACRYLIC_THICKNESS_M]} />
-        <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.16 : 0.06} roughness={0.08} metalness={0} depthWrite={false} />
+        <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.16 : 0.06} roughness={0.4} metalness={0} depthWrite={false} />
       </mesh>
       {corners.map(([x, y], i) => (
         <mesh key={i} position={[x, y, ACRYLIC_GAP_M / 2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -228,11 +238,13 @@ const Bloom: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   const composer = useMemo(() => {
     const c = new EffectComposer(gl);
     c.addPass(new RenderPass(scene, camera));
-    c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 1.1, 0.55, 0.6));
+    c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.75, 0.4, 0.55));
     c.addPass(new OutputPass());
     return c;
   }, [gl, scene, camera]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => composer.setSize(size.width, size.height), [composer, size]);
+  useEffect(() => {
+    composer.setSize(size.width, size.height);
+  }, [composer, size]);
   useEffect(() => () => composer.dispose(), [composer]);
   // Con prioridad 1, R3F deja de dibujar solo: aquí se dibuja con o sin bloom.
   useFrame(() => (enabled ? composer.render() : gl.render(scene, camera)), 1);
@@ -300,7 +312,8 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
   const specs = useMemo(() => buildTubeSpecs(design), [design]);
   const { w, h } = acrylicSize(design);
   const distance = frameDistance(w, h);
-  const wallSize = Math.max(w, h) * 6;
+  // Pared amplia: al girar hasta el límite nunca se ve su borde.
+  const wallSize = Math.max(12, Math.max(w, h) * 16);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const readyRef = useRef(false);
   const night = mode === 'noche';
@@ -340,7 +353,9 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
           shadow-camera-bottom={-h * 1.5}
         />
       )}
-      <WallPlane wall={wall} size={wallSize} mode={mode} onReady={(r) => (readyRef.current = r)} />
+      <WallPlane wall={wall} size={wallSize} mode={mode} onReady={(r) => {
+          readyRef.current = r;
+        }} />
       {night && <NightLight design={design} specs={specs} wall={wall} />}
       <Acrylic design={design} mode={mode} />
       {specs.map((spec, i) => (
