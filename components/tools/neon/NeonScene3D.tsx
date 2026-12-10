@@ -1,0 +1,368 @@
+/**
+ * Vista 3D del Simulador de Neón Flex: pared con foto real, acrílico con separadores y tubos de neón.
+ * Día: luz natural y tubos tenues. Noche: pared oscura, tubos encendidos y su luz tiñendo la pared.
+ * Calidad ligera (por defecto): halo con capas aditivas. Alta: sombras y bloom (UnrealBloomPass).
+ */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import type { PdfImage } from '../../../utils/requestPdf';
+import { colorHex } from '../../../utils/neon/colors';
+import { metersByColor } from '../../../utils/neon/geometry';
+import type { NeonColorId, NeonDesign } from '../../../utils/neon/types';
+import { wallById, type Wall } from '../../../utils/neon/walls';
+import { ACRYLIC_GAP_M, ACRYLIC_THICKNESS_M, TUBE_RADIUS_M, acrylicSize, buildTubeSpecs, type TubeSpec } from './neonMeshes';
+
+export type NeonMode = 'dia' | 'noche';
+export type NeonQuality = 'ligera' | 'alta';
+export type NeonView = 'frente' | 'angulo';
+export type NeonCapture = (view: NeonView) => Promise<PdfImage>;
+
+const DEG = Math.PI / 180;
+/** Giro permitido: la pared es una foto, así que nunca se debe ver su borde. */
+export const AZIMUTH_LIMIT = 60 * DEG;
+export const ELEVATION_LIMIT = 25 * DEG;
+const ANGLE_VIEW = { azimuth: 35 * DEG, elevation: 10 * DEG };
+const FOV = 40;
+
+const white = new THREE.Color('#ffffff');
+const mixWhite = (hex: string, amount: number) => new THREE.Color(hex).lerp(white, amount);
+
+/** Distancia de cámara para ver el cartel con aire alrededor. */
+const frameDistance = (w: number, h: number) => (Math.max(w, h * 1.6) * 1.55) / (2 * Math.tan((FOV / 2) * DEG));
+
+// ── Pared ────────────────────────────────────────────────────────────────────
+
+const useWallTexture = (wall: Wall) => {
+  const [state, setState] = useState<{ src: string; texture: THREE.Texture; aspect: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    new THREE.TextureLoader().load(
+      wall.src,
+      (texture) => {
+        if (!alive) return texture.dispose();
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;
+        texture.anisotropy = 4;
+        const img = texture.image as { width: number; height: number };
+        setState({ src: wall.src, texture, aspect: img.height / img.width });
+      },
+      undefined,
+      () => alive && setState(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [wall.src]);
+  useEffect(() => () => state?.texture.dispose(), [state]);
+  return state && state.src === wall.src ? state : null;
+};
+
+const WallPlane: React.FC<{ wall: Wall; size: number; mode: NeonMode; onReady: (ready: boolean) => void }> = ({ wall, size, mode, onReady }) => {
+  const tex = useWallTexture(wall);
+  useEffect(() => onReady(!!tex), [tex, onReady]);
+  const map = useMemo(() => {
+    if (!tex) return null;
+    const t = tex.texture.clone();
+    t.needsUpdate = true;
+    const tileW = wall.widthCm / 100;
+    t.repeat.set(size / tileW, size / (tileW * tex.aspect));
+    // Centra el patrón en el cartel.
+    t.offset.set(0.5 - (size / tileW) / 2, 0.5 - (size / (tileW * tex.aspect)) / 2);
+    return t;
+  }, [tex, size, wall.widthCm]);
+  useEffect(() => () => map?.dispose(), [map]);
+  return (
+    <mesh receiveShadow position={[0, 0, 0]}>
+      <planeGeometry args={[size, size]} />
+      <meshStandardMaterial
+        map={map}
+        color={map ? (mode === 'noche' ? '#ffffff' : '#ffffff') : '#8a8a8a'}
+        roughness={1 - wall.gloss * 0.55}
+        metalness={0}
+      />
+    </mesh>
+  );
+};
+
+// ── Resplandor sobre la pared (textura radial aditiva) ──────────────────────
+
+const glowTexture = (() => {
+  let tex: THREE.Texture | null = null;
+  return () => {
+    if (tex) return tex;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    tex = new THREE.CanvasTexture(c);
+    return tex;
+  };
+})();
+
+// ── Cartel ───────────────────────────────────────────────────────────────────
+
+const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> = ({ spec, mode, quality }) => {
+  const geometries = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3(spec.points3.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+    const make = (r: number) => new THREE.TubeGeometry(curve, spec.segments, r, 8, false);
+    return { core: make(TUBE_RADIUS_M), halo: make(TUBE_RADIUS_M * 1.6), outer: make(TUBE_RADIUS_M * 2.8) };
+  }, [spec]);
+  useEffect(() => () => Object.values(geometries).forEach((g) => g.dispose()), [geometries]);
+  const hex = colorHex(spec.color);
+
+  if (mode === 'dia') {
+    return (
+      <mesh geometry={geometries.core} castShadow>
+        <meshStandardMaterial color={mixWhite(hex, 0.6)} emissive={hex} emissiveIntensity={0.4} roughness={0.35} />
+      </mesh>
+    );
+  }
+  return (
+    <group>
+      <mesh geometry={geometries.core}>
+        <meshBasicMaterial color={mixWhite(hex, 0.45)} toneMapped={false} />
+      </mesh>
+      {quality === 'ligera' && (
+        <>
+          <mesh geometry={geometries.halo}>
+            <meshBasicMaterial color={hex} transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh geometry={geometries.outer}>
+            <meshBasicMaterial color={hex} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+        </>
+      )}
+    </group>
+  );
+};
+
+/** Luz de cada color sobre la pared: luces puntuales y un resplandor aditivo detrás del cartel. */
+const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }> = ({ design, specs, wall }) => {
+  const lights = useMemo(() => {
+    const meters = metersByColor(design);
+    const total = meters.reduce((s, m) => s + m.meters, 0) || 1;
+    return meters
+      .slice()
+      .sort((a, b) => b.meters - a.meters)
+      .slice(0, 4)
+      .map(({ color, meters: m }) => {
+        const pts = specs.filter((s) => s.color === color).flatMap((s) => s.points3);
+        const cx = pts.reduce((s, p) => s + p[0], 0) / Math.max(1, pts.length);
+        const cy = pts.reduce((s, p) => s + p[1], 0) / Math.max(1, pts.length);
+        return { color, cx, cy, share: m / total, meters: m };
+      });
+  }, [design, specs]);
+  const { w, h } = acrylicSize(design);
+  const glow = glowTexture();
+  return (
+    <group>
+      {lights.map((l) => (
+        <pointLight
+          key={l.color}
+          color={colorHex(l.color as NeonColorId)}
+          position={[l.cx, l.cy, ACRYLIC_GAP_M + 0.06]}
+          intensity={(0.25 + wall.reflect) * Math.min(3, 0.4 + l.meters) * 0.9}
+          distance={0}
+          decay={2}
+        />
+      ))}
+      {lights.map((l) => (
+        <mesh key={`glow-${l.color}`} position={[l.cx * 0.6, l.cy * 0.6, 0.002]}>
+          <planeGeometry args={[Math.max(w, h) * 1.9, Math.max(w, h) * 1.9]} />
+          <meshBasicMaterial
+            map={glow}
+            color={colorHex(l.color as NeonColorId)}
+            transparent
+            opacity={Math.min(0.9, (0.15 + wall.reflect * 0.75) * (0.4 + l.share))}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mode }) => {
+  const { w, h } = acrylicSize(design);
+  const inset = Math.min(0.04, Math.min(w, h) * 0.15);
+  const corners: [number, number][] = [
+    [-w / 2 + inset, h / 2 - inset],
+    [w / 2 - inset, h / 2 - inset],
+    [-w / 2 + inset, -h / 2 + inset],
+    [w / 2 - inset, -h / 2 + inset],
+  ];
+  return (
+    <group>
+      <mesh position={[0, 0, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2]} castShadow>
+        <boxGeometry args={[w, h, ACRYLIC_THICKNESS_M]} />
+        <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.16 : 0.06} roughness={0.08} metalness={0} depthWrite={false} />
+      </mesh>
+      {corners.map(([x, y], i) => (
+        <mesh key={i} position={[x, y, ACRYLIC_GAP_M / 2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.006, 0.006, ACRYLIC_GAP_M, 12]} />
+          <meshStandardMaterial color="#b5b5b5" metalness={0.8} roughness={0.3} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+// ── Bloom (solo calidad alta) ───────────────────────────────────────────────
+
+const Bloom: React.FC<{ enabled: boolean }> = ({ enabled }) => {
+  const { gl, scene, camera, size } = useThree();
+  const composer = useMemo(() => {
+    const c = new EffectComposer(gl);
+    c.addPass(new RenderPass(scene, camera));
+    c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 1.1, 0.55, 0.6));
+    c.addPass(new OutputPass());
+    return c;
+  }, [gl, scene, camera]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => composer.setSize(size.width, size.height), [composer, size]);
+  useEffect(() => () => composer.dispose(), [composer]);
+  // Con prioridad 1, R3F deja de dibujar solo: aquí se dibuja con o sin bloom.
+  useFrame(() => (enabled ? composer.render() : gl.render(scene, camera)), 1);
+  return null;
+};
+
+// ── Cámara y captura ─────────────────────────────────────────────────────────
+
+const CameraRig: React.FC<{
+  distance: number;
+  controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
+  captureRef?: React.MutableRefObject<NeonCapture | null>;
+  readyRef: React.MutableRefObject<boolean>;
+}> = ({ distance, controlsRef, captureRef, readyRef }) => {
+  const { camera, gl } = useThree();
+  useEffect(() => {
+    camera.position.set(0, 0, distance);
+    camera.lookAt(0, 0, 0);
+    controlsRef.current?.target.set(0, 0, 0);
+    controlsRef.current?.update();
+    controlsRef.current?.saveState();
+  }, [camera, distance, controlsRef]);
+
+  useEffect(() => {
+    if (!captureRef) return;
+    captureRef.current = async (view) => {
+      // Espera a que cargue la foto de la pared (máximo 8 s) para no capturar una pared gris.
+      for (let i = 0; i < 80 && !readyRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+      const prev = camera.position.clone();
+      const { azimuth, elevation } = view === 'angulo' ? ANGLE_VIEW : { azimuth: 0, elevation: 0 };
+      camera.position.set(
+        distance * Math.sin(azimuth) * Math.cos(elevation),
+        distance * Math.sin(elevation),
+        distance * Math.cos(azimuth) * Math.cos(elevation),
+      );
+      camera.lookAt(0, 0, 0);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const canvas = gl.domElement;
+      const bytes = atob(canvas.toDataURL('image/jpeg', 0.88).split(',')[1]);
+      const shot = { bytes, width: canvas.width, height: canvas.height };
+      camera.position.copy(prev);
+      camera.lookAt(0, 0, 0);
+      return shot;
+    };
+    return () => {
+      captureRef.current = null;
+    };
+  }, [camera, gl, distance, captureRef, readyRef]);
+  return null;
+};
+
+// ── Escena ───────────────────────────────────────────────────────────────────
+
+export type NeonScene3DProps = {
+  design: NeonDesign;
+  mode: NeonMode;
+  quality: NeonQuality;
+  onQualityDrop?: () => void;
+  captureRef?: React.MutableRefObject<NeonCapture | null>;
+  resetRef?: React.MutableRefObject<(() => void) | null>;
+};
+
+export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality, onQualityDrop, captureRef, resetRef }) => {
+  const wall = wallById(design.wallId);
+  const specs = useMemo(() => buildTubeSpecs(design), [design]);
+  const { w, h } = acrylicSize(design);
+  const distance = frameDistance(w, h);
+  const wallSize = Math.max(w, h) * 6;
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const readyRef = useRef(false);
+  const night = mode === 'noche';
+  const alta = quality === 'alta';
+
+  useEffect(() => {
+    if (!resetRef) return;
+    resetRef.current = () => controlsRef.current?.reset();
+    return () => {
+      resetRef.current = null;
+    };
+  }, [resetRef]);
+
+  return (
+    <Canvas
+      key={quality}
+      flat
+      shadows={alta}
+      dpr={alta ? [1, 2] : [1, 1.25]}
+      gl={{ preserveDrawingBuffer: true, antialias: alta, powerPreference: 'high-performance' }}
+      camera={{ fov: FOV, near: 0.01, far: 100, position: [0, 0, distance] }}
+      style={{ background: '#0a0a0a' }}
+    >
+      <PerformanceMonitor bounds={() => [30, 60]} onDecline={() => alta && onQualityDrop?.()} />
+      <ambientLight intensity={night ? 0.06 : 1.25} />
+      {!night && (
+        <directionalLight
+          position={[0.6, 1.4, 1.6]}
+          intensity={1.6}
+          castShadow={alta}
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
+          shadow-bias={-0.0005}
+          shadow-camera-left={-w}
+          shadow-camera-right={w}
+          shadow-camera-top={h * 1.5}
+          shadow-camera-bottom={-h * 1.5}
+        />
+      )}
+      <WallPlane wall={wall} size={wallSize} mode={mode} onReady={(r) => (readyRef.current = r)} />
+      {night && <NightLight design={design} specs={specs} wall={wall} />}
+      <Acrylic design={design} mode={mode} />
+      {specs.map((spec, i) => (
+        <Tube key={i} spec={spec} mode={mode} quality={quality} />
+      ))}
+      <OrbitControls
+        ref={controlsRef}
+        makeDefault
+        enablePan={false}
+        enableDamping
+        dampingFactor={0.08}
+        minAzimuthAngle={-AZIMUTH_LIMIT}
+        maxAzimuthAngle={AZIMUTH_LIMIT}
+        minPolarAngle={Math.PI / 2 - ELEVATION_LIMIT}
+        maxPolarAngle={Math.PI / 2 + ELEVATION_LIMIT}
+        minDistance={distance * 0.45}
+        maxDistance={distance * 1.6}
+      />
+      <CameraRig distance={distance} controlsRef={controlsRef} captureRef={captureRef} readyRef={readyRef} />
+      {alta && <Bloom enabled={night} />}
+    </Canvas>
+  );
+};
+
+export default NeonScene3D;
