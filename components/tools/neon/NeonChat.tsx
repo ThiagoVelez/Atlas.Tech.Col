@@ -2,10 +2,11 @@
  * Chat con Esmeralda dentro de Neón Studio 3D: describe el cartel y ella lo dibuja en el
  * tablero (sin iniciar sesión). El resultado entra al historial, así que Ctrl+Z lo deshace.
  */
-import { keepMounting } from '../../../utils/neon/acrylic';
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Send, Sparkles, Square } from 'lucide-react';
+import { keepMounting } from '../../../utils/neon/acrylic';
 import { requestNeonDrawing } from '../../../utils/neon/aiClient';
+import { isDesignEmpty } from '../../../utils/neon/colors';
 import { MAX_PROMPT_CHARS } from '../../../netlify/lib/ia/neon';
 import type { NeonEditor } from './useNeonEditor';
 
@@ -14,7 +15,7 @@ type Message = { id: number; from: 'persona' | 'ia'; text: string; error?: boole
 const EXAMPLES = ['Un hotdog con letras que digan PERRO CALIENTE', 'Una taza de café humeante con la palabra CAFÉ', 'Un corazón rosado con el texto ABIERTO'];
 
 export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
-  const hasContent = editor.design.strokes.length > 0 || editor.design.texts.length > 0;
+  const hasContent = !isDesignEmpty(editor.design);
   const [messages, setMessages] = useState<Message[]>([]);
   const [prompt, setPrompt] = useState('');
   const [modify, setModify] = useState(hasContent);
@@ -62,7 +63,7 @@ export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           <Sparkles size={16} className="text-brand-emerald" aria-hidden="true" />
           Esmeralda dibuja por ti
         </h3>
-        <p className="mt-1 text-xs text-neutral-500">Hace dibujos de línea simple: úsalos como punto de partida.</p>
+        <p className="mt-1 text-xs text-neutral-500">Arma el cartel con íconos de neón y texto; luego lo ajustas a mano.</p>
       </div>
 
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-2.5" aria-live="polite">

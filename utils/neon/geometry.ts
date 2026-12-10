@@ -4,6 +4,7 @@
  */
 import { NEON_COLORS } from './colors';
 import { textToPaths } from './font';
+import { iconPaths } from './icons';
 import type { NeonColorId, NeonDesign, Point } from './types';
 
 const dist = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -78,11 +79,12 @@ export const pathLength = (points: Point[]): number => {
   return total;
 };
 
-/** Todos los caminos de neón del diseño (trazos y letras), sin caminos de menos de dos puntos. */
+/** Todos los caminos de neón del diseño (trazos, letras e íconos), sin caminos de menos de dos puntos. */
 export const designPaths = (design: NeonDesign): { color: NeonColorId; points: Point[] }[] => {
   const paths: { color: NeonColorId; points: Point[] }[] = [];
   for (const s of design.strokes) if (s.points.length >= 2) paths.push({ color: s.color, points: s.points });
   for (const t of design.texts) for (const points of textToPaths(t)) if (points.length >= 2) paths.push({ color: t.color, points });
+  for (const i of design.icons ?? []) for (const points of iconPaths(i)) if (points.length >= 2) paths.push({ color: i.color, points });
   return paths;
 };
 

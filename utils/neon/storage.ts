@@ -3,7 +3,8 @@
  * corrupto o manipulado nunca llega al tablero; en ese caso se empieza con un diseño vacío.
  */
 import { clampWidth, isNeonColor } from './colors';
-import type { NeonDesign, NeonStroke, NeonText, Point } from './types';
+import { isIconId } from './iconSearch';
+import type { NeonDesign, NeonIcon, NeonStroke, NeonText, Point } from './types';
 
 export const STORAGE_KEY = 'atlastech:neon:v1';
 
@@ -41,6 +42,15 @@ const parseText = (raw: unknown): NeonText | null => {
   return { id: t.id, content: t.content, x: t.x, y: t.y, sizeCm: t.sizeCm, color: t.color, style: t.style };
 };
 
+const MAX_ICONS = 60;
+
+const parseIcon = (raw: unknown): NeonIcon | null => {
+  const i = raw as Partial<NeonIcon> | null;
+  if (!i || !id(i.id) || !isNeonColor(i.color) || !isIconId(i.icon)) return null;
+  if (!num(i.x) || !num(i.y) || !num(i.sizeCm) || i.sizeCm <= 0) return null;
+  return { id: i.id, icon: i.icon, x: i.x, y: i.y, sizeCm: i.sizeCm, color: i.color };
+};
+
 export const parseDesign = (raw: unknown): NeonDesign | null => {
   const d = raw as Partial<NeonDesign> | null;
   if (!d || typeof d !== 'object' || d.version !== 1) return null;
@@ -57,6 +67,7 @@ export const parseDesign = (raw: unknown): NeonDesign | null => {
     wallId: d.wallId,
     strokes: strokes as NeonStroke[],
     texts: texts as NeonText[],
+    ...(Array.isArray(d.icons) ? { icons: d.icons.slice(0, MAX_ICONS).map(parseIcon).filter((i): i is NeonIcon => !!i) } : {}),
     ...(typeof d.acrylic === 'boolean' ? { acrylic: d.acrylic } : {}),
     ...(d.acrylicShape === 'tablero' || d.acrylicShape === 'ajustado' || d.acrylicShape === 'silueta' ? { acrylicShape: d.acrylicShape } : {}),
     ...(typeof d.acrylicMarginCm === 'number' && Number.isFinite(d.acrylicMarginCm) ? { acrylicMarginCm: d.acrylicMarginCm } : {}),

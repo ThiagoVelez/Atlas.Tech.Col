@@ -1,0 +1,78 @@
+/**
+ * Genera el catálogo de íconos de Neón Studio 3D a partir de Tabler Icons (MIT, devDependency).
+ * Uso: node scripts/neon-iconos.mjs
+ * Lee scripts/neon-iconos.json ([id de Tabler, nombre en español, palabras de búsqueda]) y escribe:
+ *   utils/neon/iconCatalog.ts  (ids, nombres y búsqueda: lo usa también el servidor de Esmeralda)
+ *   utils/neon/iconData.ts     (los trazos de cada ícono, solo para la página)
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const root = new URL('..', import.meta.url);
+const tabler = new URL('node_modules/@tabler/icons/', root);
+const json = (url) => JSON.parse(readFileSync(url, 'utf8'));
+const catalog = json(new URL('scripts/neon-iconos.json', root));
+const nodes = json(new URL('tabler-nodes-outline.json', tabler));
+const { version } = json(new URL('package.json', tabler));
+const license = readFileSync(new URL('LICENSE', tabler), 'utf8').trim();
+
+const missing = catalog.filter(([id]) => !nodes[id]).map(([id]) => id);
+if (missing.length) throw new Error(`No existen en Tabler: ${missing.join(', ')}`);
+
+/** Cada elemento del ícono como trazo "d" (Tabler usa sobre todo path; círculos y demás se convierten). */
+const toD = ([tag, a]) => {
+  const n = (k) => Number(a[k] ?? 0);
+  switch (tag) {
+    case 'path':
+      return a.d;
+    case 'line':
+      return `M${n('x1')} ${n('y1')}L${n('x2')} ${n('y2')}`;
+    case 'polyline':
+    case 'polygon': {
+      const pts = a.points.trim().split(/[\s,]+/);
+      let d = `M${pts[0]} ${pts[1]}`;
+      for (let i = 2; i + 1 < pts.length; i += 2) d += `L${pts[i]} ${pts[i + 1]}`;
+      return tag === 'polygon' ? `${d}Z` : d;
+    }
+    case 'circle':
+    case 'ellipse': {
+      const rx = tag === 'circle' ? n('r') : n('rx');
+      const ry = tag === 'circle' ? n('r') : n('ry');
+      const [cx, cy] = [n('cx'), n('cy')];
+      return `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0`;
+    }
+    case 'rect': {
+      const [x, y, w, h] = [n('x'), n('y'), n('width'), n('height')];
+      const r = Math.min(n('rx') || n('ry'), w / 2, h / 2);
+      if (!r) return `M${x} ${y}h${w}v${h}h${-w}Z`;
+      return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+    }
+    default:
+      throw new Error(`Elemento SVG sin soporte: ${tag}`);
+  }
+};
+
+const header = `// Archivo generado por scripts/neon-iconos.mjs a partir de Tabler Icons ${version}. No editar a mano.`;
+const licenseBlock = `/*! Tabler Icons (https://tabler.io/icons) @license MIT\n${license.split('\n').map((l) => ` * ${l}`.trimEnd()).join('\n')}\n */`;
+
+const catalogTs = `${header}
+${licenseBlock}
+
+export type IconInfo = { id: string; label: string; keywords: string };
+
+export const ICON_CATALOG: readonly IconInfo[] = [
+${catalog.map(([id, label, keywords]) => `  ${JSON.stringify({ id, label, keywords })},`).join('\n')}
+];
+`;
+
+const dataTs = `${header}
+${licenseBlock}
+
+/** Trazos de cada ícono en su cuadro de 24 x 24 (y hacia abajo). */
+export const ICON_DATA: Readonly<Record<string, readonly string[]>> = {
+${catalog.map(([id]) => `  ${JSON.stringify(id)}: ${JSON.stringify(nodes[id].map(toD))},`).join('\n')}
+};
+`;
+
+writeFileSync(new URL('utils/neon/iconCatalog.ts', root), catalogTs);
+writeFileSync(new URL('utils/neon/iconData.ts', root), dataTs);
+console.log(`${catalog.length} íconos (Tabler ${version})`);

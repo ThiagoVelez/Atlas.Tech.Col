@@ -24,7 +24,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign, hasAcrylic } from '../../../utils/neon/colors';
+import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign, hasAcrylic, isDesignEmpty } from '../../../utils/neon/colors';
 import { designBounds, metersByColor } from '../../../utils/neon/geometry';
 import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMargin, acrylicShape, acrylicSizeLabel, centerDesign, keepMounting } from '../../../utils/neon/acrylic';
 import { buildNeonPdf } from '../../../utils/neon/reportPdf';
@@ -32,6 +32,7 @@ import { wallById } from '../../../utils/neon/walls';
 import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
 import NeonBoard from './NeonBoard';
 import NeonChat from './NeonChat';
+import IconPicker from './IconPicker';
 import WallPicker from './WallPicker';
 import type { NeonCapture, NeonMode, NeonQuality } from './NeonScene3D';
 import { useNeonEditor, type NeonEditor, type Tool } from './useNeonEditor';
@@ -96,6 +97,10 @@ const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           ))}
         </div>
         <p className="mt-1.5 text-xs text-neutral-600">{colorLabel(editor.color)}</p>
+      </section>
+      <section>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Íconos</h3>
+        <IconPicker editor={editor} />
       </section>
       {editor.tool === 'texto' && (
         <section className="space-y-2">
@@ -250,7 +255,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const [cliente, setCliente] = useState('');
   const captureRef = useRef<NeonCapture | null>(null);
   const resetRef = useRef<(() => void) | null>(null);
-  const isEmpty = design.strokes.length === 0 && design.texts.length === 0;
+  const isEmpty = isDesignEmpty(design);
 
   const flash = (text: string) => {
     setNotice(text);

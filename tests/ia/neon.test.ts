@@ -3,6 +3,7 @@ import { handleChat, type ChatDeps } from '../../netlify/lib/ia/handler';
 import { NEON_ROUTE, NEON_SYSTEM_PROMPT, validateNeonBody } from '../../netlify/lib/ia/neon';
 import { designToDraft, draftToDesign, parseAINeon } from '../../netlify/lib/ia/neonSchema';
 import { NEON_COLORS, emptyDesign } from '../../utils/neon/colors';
+import { textToPaths } from '../../utils/neon/font';
 import { streamFrom } from './helpers';
 
 const wire = {
@@ -111,5 +112,69 @@ describe('NEON_ROUTE', () => {
     expect(sent.max_tokens).toBe(900);
     expect(sent.reasoning).toEqual({ enabled: false });
     expect(NEON_ROUTE.timeoutMs).toBe(26_000);
+  });
+});
+
+describe('íconos de Esmeralda', () => {
+  test('lee íconos del catálogo y descarta los inventados', () => {
+    const r = parseAINeon(
+      JSON.stringify({
+        iconos: [
+          { i: 'coffee', x: 10, y: 10, h: 40, c: 'blanco-calido' },
+          { i: 'unicornio-volador', x: 0, y: 0, h: 20, c: 'rojo' },
+          { i: 'heart', x: 120, y: -5, h: 500, c: 'rosado' },
+          { i: 'star', x: 1, y: 1, h: 20, c: 'fucsia' },
+        ],
+      }),
+    );
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.draft.icons).toEqual([
+      { icon: 'coffee', x: 10, y: 10, h: 40, color: 'blanco-calido' },
+      { icon: 'heart', x: 100, y: 0, h: 90, color: 'rosado' },
+    ]);
+  });
+  test('un cartel solo con íconos es válido', () => {
+    expect(parseAINeon('{"iconos":[{"i":"pizza","x":30,"y":20,"h":50,"c":"naranja"}]}').ok).toBe(true);
+  });
+  test('pasa a centímetros, cuadrado y dentro del cartel', () => {
+    const r = parseAINeon('{"iconos":[{"i":"pizza","x":90,"y":20,"h":40,"c":"naranja"}]}');
+    if (!r.ok) throw new Error('debía ser válido');
+    const d = draftToDesign(r.draft, { ...emptyDesign(), widthCm: 100, heightCm: 50 });
+    expect(d.icons![0]).toMatchObject({ icon: 'pizza', y: 10, sizeCm: 20, color: 'naranja' });
+    expect(d.icons![0].x).toBe(80);
+  });
+  test('el diseño actual se manda con sus íconos', () => {
+    const base = { ...emptyDesign(), widthCm: 100, heightCm: 50 };
+    const draft = designToDraft({ ...base, icons: [{ id: 'a', icon: 'heart', x: 50, y: 10, sizeCm: 20, color: 'rojo' }] });
+    expect(draft.icons).toEqual([{ icon: 'heart', x: 50, y: 20, h: 40, color: 'rojo' }]);
+    const r = validateNeonBody({ prompt: 'más grande', current: { trazos: [], textos: [], iconos: [{ i: 'heart', x: 50, y: 20, h: 40, c: 'rojo' }] } });
+    expect(r.ok).toBe(true);
+    expect(r.messages![0].content).toContain('"i":"heart"');
+  });
+  test('el prompt explica los íconos y lista el catálogo', () => {
+    expect(NEON_SYSTEM_PROMPT).toContain('"iconos"');
+    for (const id of ['coffee', 'sausage', 'scissors', 'heart']) expect(NEON_SYSTEM_PROMPT).toContain(id);
+  });
+});
+
+describe('textos de Esmeralda dentro del cartel', () => {
+  test('un texto demasiado ancho se achica y se corre para que quepa', () => {
+    const r = parseAINeon('{"textos":[{"t":"PERRO CALIENTE","x":10,"y":70,"h":14,"c":"amarillo","e":"recta"}]}');
+    if (!r.ok) throw new Error('debía ser válido');
+    const base = { ...emptyDesign(), widthCm: 80, heightCm: 50 };
+    const d = draftToDesign(r.draft, base);
+    const pts = textToPaths(d.texts[0]).flat();
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(80);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(50);
+    expect(d.texts[0].sizeCm).toBeLessThan(7);
+  });
+  test('un texto que cabe no se toca', () => {
+    const r = parseAINeon('{"textos":[{"t":"BAR","x":10,"y":10,"h":10,"c":"rojo","e":"recta"}]}');
+    if (!r.ok) throw new Error('debía ser válido');
+    const d = draftToDesign(r.draft, { ...emptyDesign(), widthCm: 100, heightCm: 50 });
+    expect(d.texts[0]).toMatchObject({ x: 10, y: 5, sizeCm: 5 });
   });
 });

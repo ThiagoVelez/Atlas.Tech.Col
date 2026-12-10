@@ -69,6 +69,7 @@ export const centerDesign = (design: NeonDesign): NeonDesign => {
     ...design,
     strokes: design.strokes.map((s) => ({ ...s, points: s.points.map(([x, y]) => [x + dx, y + dy] as [number, number]) })),
     texts: design.texts.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })),
+    ...(design.icons ? { icons: design.icons.map((i) => ({ ...i, x: i.x + dx, y: i.y + dy })) } : {}),
   };
 };
 

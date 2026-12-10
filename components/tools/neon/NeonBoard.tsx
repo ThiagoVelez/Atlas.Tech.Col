@@ -8,6 +8,7 @@ import { Check, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
 import { elementBounds, hitTest, removeElement, scaleElement, translateElement } from '../../../utils/neon/edit';
 import { textToPaths } from '../../../utils/neon/font';
+import { iconPaths } from '../../../utils/neon/icons';
 import { designPaths, smoothPath } from '../../../utils/neon/geometry';
 import { acrylicRect, acrylicShape, silhouetteWidthCm } from '../../../utils/neon/acrylic';
 import { hasAcrylic } from '../../../utils/neon/colors';
@@ -216,6 +217,9 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           ))}
           {shown.texts.map((t) =>
             textToPaths(t).map((path, i) => <polyline key={`${t.id}-${i}`} points={toPoints(path)} stroke={colorHex(t.color)} />),
+          )}
+          {(shown.icons ?? []).map((ic) =>
+            iconPaths(ic).map((path, i) => <polyline key={`${ic.id}-${i}`} points={toPoints(path)} stroke={colorHex(ic.color)} />),
           )}
           {drag?.kind === 'draw' && drag.points.length > 1 && <polyline points={toPoints(drag.points)} stroke={colorHex(color)} opacity={0.8} />}
           {drag?.kind === 'line' && <polyline points={toPoints([drag.from, drag.to])} stroke={colorHex(color)} opacity={0.8} />}

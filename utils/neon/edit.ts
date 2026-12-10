@@ -1,5 +1,6 @@
-/** Operaciones del tablero sobre un elemento (trazo o texto) identificado por su id. */
+/** Operaciones del tablero sobre un elemento (trazo, texto o ícono) identificado por su id. */
 import { textToPaths } from './font';
+import { iconPaths } from './icons';
 import type { NeonDesign, Point } from './types';
 
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
@@ -15,7 +16,9 @@ export const elementPaths = (design: NeonDesign, id: string): Point[][] => {
   const s = design.strokes.find((x) => x.id === id);
   if (s) return [s.points];
   const t = design.texts.find((x) => x.id === id);
-  return t ? textToPaths(t) : [];
+  if (t) return textToPaths(t);
+  const i = design.icons?.find((x) => x.id === id);
+  return i ? iconPaths(i) : [];
 };
 
 const pathDistance = (paths: Point[][], p: Point) => {
@@ -31,7 +34,7 @@ const pathDistance = (paths: Point[][], p: Point) => {
 export const hitTest = (design: NeonDesign, p: Point, tolerance: number): string | null => {
   let best: string | null = null;
   let bestD = tolerance;
-  const ids = [...design.strokes.map((s) => s.id), ...design.texts.map((t) => t.id)];
+  const ids = [...design.strokes.map((s) => s.id), ...design.texts.map((t) => t.id), ...(design.icons ?? []).map((i) => i.id)];
   for (const id of ids) {
     const d = pathDistance(elementPaths(design, id), p);
     if (d <= bestD) [best, bestD] = [id, d];
@@ -51,6 +54,7 @@ export const translateElement = (design: NeonDesign, id: string, dx: number, dy:
   ...design,
   strokes: design.strokes.map((s) => (s.id === id ? { ...s, points: s.points.map(([x, y]) => [x + dx, y + dy] as Point) } : s)),
   texts: design.texts.map((t) => (t.id === id ? { ...t, x: t.x + dx, y: t.y + dy } : t)),
+  ...(design.icons ? { icons: design.icons.map((i) => (i.id === id ? { ...i, x: i.x + dx, y: i.y + dy } : i)) } : {}),
 });
 
 const MIN_FACTOR = 0.05;
@@ -67,6 +71,15 @@ export const scaleElement = (design: NeonDesign, id: string, factor: number, ori
       const [x, y] = sc([t.x, t.y]);
       return { ...t, x, y, sizeCm: Math.max(MIN_TEXT_CM, t.sizeCm * f) };
     }),
+    ...(design.icons
+      ? {
+          icons: design.icons.map((i) => {
+            if (i.id !== id) return i;
+            const [x, y] = sc([i.x, i.y]);
+            return { ...i, x, y, sizeCm: Math.max(MIN_TEXT_CM, i.sizeCm * f) };
+          }),
+        }
+      : {}),
   };
 };
 
@@ -74,4 +87,5 @@ export const removeElement = (design: NeonDesign, id: string): NeonDesign => ({
   ...design,
   strokes: design.strokes.filter((s) => s.id !== id),
   texts: design.texts.filter((t) => t.id !== id),
+  ...(design.icons ? { icons: design.icons.filter((i) => i.id !== id) } : {}),
 });

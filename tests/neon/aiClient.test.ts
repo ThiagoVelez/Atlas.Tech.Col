@@ -24,7 +24,7 @@ describe('requestNeonDrawing', () => {
     const base = { ...emptyDesign(), widthCm: 100, heightCm: 50, strokes: [{ id: 'a', color: 'azul' as const, points: [[0, 25], [100, 25]] as [number, number][] }] };
     await requestNeonDrawing('más grande', base, true, { fetchImpl });
     const body = JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(body.current).toEqual({ trazos: [{ c: 'azul', p: [0, 50, 100, 50] }], textos: [] });
+    expect(body.current).toEqual({ trazos: [{ c: 'azul', p: [0, 50, 100, 50] }], textos: [], iconos: [] });
   });
   test('errores del servidor llegan como mensaje', async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: 'Vas muy rápido.' }), { status: 429 }));
