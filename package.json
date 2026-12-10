@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "images": "node scripts/optimize-images.mjs",
     "muestra": "node plantillas/negocio-local/generar.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "neon:fondos": "node scripts/neon-fondos.mjs"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",
