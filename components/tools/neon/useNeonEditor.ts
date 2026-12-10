@@ -1,5 +1,5 @@
 /**
- * Estado del Simulador de Neón Flex: el diseño con deshacer/rehacer, la herramienta y el color
+ * Estado de Neón Studio 3D: el diseño con deshacer/rehacer, la herramienta y el color
  * activos, y el guardado automático en el navegador (medio segundo después de cada cambio).
  */
 import { useCallback, useEffect, useReducer, useState } from 'react';

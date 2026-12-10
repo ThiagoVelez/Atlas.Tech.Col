@@ -1,5 +1,5 @@
 /**
- * Función de Netlify: POST /api/neon-ia. Esmeralda dibuja carteles en el Simulador de Neón Flex.
+ * Función de Netlify: POST /api/neon-ia. Esmeralda dibuja carteles en Neón Studio 3D.
  * No pide sesión: la protegen el límite por visitante y el global, y que solo responde trazos.
  */
 import { handleChat } from '../lib/ia/handler';

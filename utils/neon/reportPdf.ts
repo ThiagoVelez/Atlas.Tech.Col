@@ -1,5 +1,5 @@
 /**
- * PDF para el cliente del Simulador de Neón Flex, generado en el navegador: vistas de noche, de día y
+ * PDF para el cliente de Neón Studio 3D, generado en el navegador: vistas de noche, de día y
  * en ángulo, la pared, el tamaño, los colores y los metros de neón por color.
  */
 import {
@@ -21,7 +21,7 @@ import {
   type PdfImage,
   type Rgb,
 } from '../requestPdf';
-import { colorHex, colorLabel } from './colors';
+import { colorHex, colorLabel, hasAcrylic } from './colors';
 import { metersByColor } from './geometry';
 import type { NeonDesign } from './types';
 
@@ -105,6 +105,7 @@ export const buildNeonPdf = (data: NeonPdfData, shots: NeonPdfShots, logo: PdfIm
   };
   row('Pared', data.wallLabel);
   row('Tamaño', `${Math.round(data.design.widthCm)} x ${Math.round(data.design.heightCm)} cm`);
+  row('Montaje', hasAcrylic(data.design) ? 'Con acrílico transparente' : 'Sin acrílico, directo a la pared');
 
   y -= 10;
   text('COLORES Y METROS DE NEÓN', MARGIN, 8.5, MUTED, true);
@@ -136,7 +137,7 @@ export const buildNeonPdf = (data: NeonPdfData, shots: NeonPdfShots, logo: PdfIm
 
   pages.forEach((page, i) => {
     page.push(
-      `BT /F1 8 Tf ${rgb(MUTED)} rg ${MARGIN} 32 Td (${escapePdf(toWinAnsi(`Simulador de Neón Flex · Atlas Tech Col · Página ${i + 1} de ${pages.length}`))}) Tj ET`,
+      `BT /F1 8 Tf ${rgb(MUTED)} rg ${MARGIN} 32 Td (${escapePdf(toWinAnsi(`Neón Studio 3D · Atlas Tech Col · Página ${i + 1} de ${pages.length}`))}) Tj ET`,
     );
   });
 

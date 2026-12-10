@@ -1,5 +1,5 @@
 /**
- * Simulador de Neón Flex (Aplicación Web, En Línea): el local dibuja el cartel, lo pone sobre una
+ * Neón Studio 3D (Aplicación Web, En Línea): el local dibuja el cartel, lo pone sobre una
  * pared real, se lo muestra al cliente en 3D de día y de noche, y le entrega un PDF.
  */
 import React, { Suspense, lazy, useRef, useState } from 'react';
@@ -18,13 +18,12 @@ import {
   PenLine,
   Redo2,
   RotateCcw,
-  Square,
   Sun,
   Type,
   Undo2,
   X,
 } from 'lucide-react';
-import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign } from '../../../utils/neon/colors';
+import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign, hasAcrylic } from '../../../utils/neon/colors';
 import { metersByColor } from '../../../utils/neon/geometry';
 import { buildNeonPdf } from '../../../utils/neon/reportPdf';
 import { wallById } from '../../../utils/neon/walls';
@@ -146,6 +145,18 @@ const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
             />
           </label>
         </div>
+        <label className="flex items-start gap-2.5 pt-1 text-sm text-neutral-800 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={hasAcrylic(design)}
+            onChange={(e) => set({ ...design, acrylic: e.target.checked })}
+            className="mt-0.5 h-4 w-4 rounded border-neutral-300 text-brand-emerald focus:ring-brand-emerald"
+          />
+          <span>
+            Con acrílico de fondo
+            <span className="block text-xs text-neutral-500">Lámina transparente donde va montado el neón. Sale igual en la vista 3D y en el PDF.</span>
+          </span>
+        </label>
       </section>
       <section>
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Metros de neón</h3>
@@ -190,7 +201,6 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     }
   };
   const [mode, setMode] = useState<NeonMode>('noche');
-  const [acrylic, setAcrylic] = useState(true);
   const [quality, setQuality] = useState<NeonQuality>('ligera');
   const [notice, setNotice] = useState<string | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -255,7 +265,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           </button>
           <button
             type="button"
-            onClick={() => !isEmpty && window.confirm('¿Empezar un cartel nuevo? Se borra el diseño actual.') && editor.set(emptyDesign(design.wallId))}
+            onClick={() => !isEmpty && window.confirm('¿Empezar un cartel nuevo? Se borra el diseño actual.') && editor.set({ ...emptyDesign(design.wallId), acrylic: design.acrylic })}
             disabled={isEmpty}
             className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`}
             aria-label="Cartel nuevo"
@@ -282,15 +292,6 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               Alta
             </Segment>
           </div>
-          <button
-            type="button"
-            onClick={() => setAcrylic((v) => !v)}
-            aria-pressed={acrylic}
-            title="Lámina de acrílico transparente donde va montado el neón"
-            className={`${btn} h-9 px-3 ${acrylic ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-neutral-100'}`}
-          >
-            <Square size={16} /> Acrílico
-          </button>
           <button type="button" onClick={() => resetRef.current?.()} className={`${btn} h-9 px-3 text-neutral-700 hover:bg-neutral-100`}>
             <RotateCcw size={16} /> Vista de frente
           </button>
@@ -363,7 +364,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                       design={design}
                       mode={mode}
                       quality={quality}
-                      acrylic={acrylic}
+                      acrylic={hasAcrylic(design)}
                       captureRef={captureRef}
                       resetRef={resetRef}
                       onQualityDrop={() => {

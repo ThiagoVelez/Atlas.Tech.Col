@@ -84,7 +84,7 @@ const SERVICES_DATA: ServiceItem[] = [
   },
   {
     id: 'neon-flex',
-    title: 'Simulador de Neón Flex',
+    title: 'Neón Studio 3D',
     category: 'productos',
     categoryLabel: 'En Línea',
     product: true,

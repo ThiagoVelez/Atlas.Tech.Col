@@ -57,6 +57,7 @@ export const parseDesign = (raw: unknown): NeonDesign | null => {
     wallId: d.wallId,
     strokes: strokes as NeonStroke[],
     texts: texts as NeonText[],
+    ...(typeof d.acrylic === 'boolean' ? { acrylic: d.acrylic } : {}),
   };
 };
 

@@ -1,5 +1,5 @@
 /**
- * Paredes del Simulador de Neón Flex: fotos reales de Wikimedia Commons y ambientCG (ver scripts/neon-fondos.json
+ * Paredes de Neón Studio 3D: fotos reales de Wikimedia Commons y ambientCG (ver scripts/neon-fondos.json
  * y scripts/neon-fondos.mjs) y los datos de luz que usa la simulación.
  * - widthCm: ancho real aproximado que cubre la foto (la escala del cartel sobre la pared).
  * - reflect (0–1): cuánto se tiñe la pared con la luz del neón de noche.

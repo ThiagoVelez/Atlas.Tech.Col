@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { STORAGE_KEY, loadDesign, parseDesign, saveDesign } from '../../utils/neon/storage';
-import { emptyDesign } from '../../utils/neon/colors';
+import { emptyDesign, hasAcrylic } from '../../utils/neon/colors';
 import type { NeonDesign } from '../../utils/neon/types';
 
 const memoryStorage = (failOnSet = false): Storage => {
@@ -52,5 +52,20 @@ describe('guardado local', () => {
   });
   test('si el navegador no tiene espacio, no falla', () => {
     expect(() => saveDesign(memoryStorage(true), sample)).not.toThrow();
+  });
+});
+
+describe('acrílico', () => {
+  test('se guarda si el cartel va sin acrílico', () => {
+    const s = memoryStorage();
+    saveDesign(s, { ...sample, acrylic: false });
+    expect(loadDesign(s)?.acrylic).toBe(false);
+  });
+  test('diseños guardados antes de la casilla: con acrílico', () => {
+    expect(parseDesign({ ...sample })?.acrylic).toBeUndefined();
+    expect(hasAcrylic(parseDesign({ ...sample })!)).toBe(true);
+  });
+  test('un valor que no es sí/no se ignora', () => {
+    expect(hasAcrylic(parseDesign({ ...sample, acrylic: 'no' })!)).toBe(true);
   });
 });

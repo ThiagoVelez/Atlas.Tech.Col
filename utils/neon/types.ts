@@ -1,5 +1,5 @@
 /**
- * Modelo del cartel del Simulador de Neón Flex. Todo se mide en centímetros, con el origen arriba a
+ * Modelo del cartel de Neón Studio 3D. Todo se mide en centímetros, con el origen arriba a
  * la izquierda del cartel y la y hacia abajo (como en el tablero SVG).
  */
 export type Point = [number, number];
@@ -30,4 +30,6 @@ export type NeonDesign = {
   wallId: string;
   strokes: NeonStroke[];
   texts: NeonText[];
+  /** Montado sobre lámina de acrílico transparente; si falta, sí (diseños anteriores a la casilla). */
+  acrylic?: boolean;
 };

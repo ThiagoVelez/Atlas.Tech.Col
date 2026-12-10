@@ -1,5 +1,5 @@
 /**
- * Formato de los carteles que dibuja la IA en el Simulador de Neón Flex. Lo usan el servidor (para
+ * Formato de los carteles que dibuja la IA en Neón Studio 3D. Lo usan el servidor (para
  * validar el diseño que manda el navegador) y la página (para leer la respuesta de la IA).
  * Lienzo normalizado de 0 a 100 en x (derecha) y en y (abajo), compacto para gastar pocos tokens:
  * {"trazos":[{"c":"rojo","p":[x1,y1,x2,y2,...]}],"textos":[{"t":"TEXTO","x":10,"y":70,"h":12,"c":"amarillo","e":"recta"}]}

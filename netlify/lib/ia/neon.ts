@@ -1,5 +1,5 @@
 /**
- * Esmeralda en el Simulador de Neón Flex: dibuja carteles a partir de una descripción corta.
+ * Esmeralda en Neón Studio 3D: dibuja carteles a partir de una descripción corta.
  * Atiende sin sesión, así que solo acepta un pedido breve (y, si hay, el diseño actual ya validado) y
  * el prompt la obliga a responder únicamente con el formato de trazos (ver neonSchema.ts).
  */

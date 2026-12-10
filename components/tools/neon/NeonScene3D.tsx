@@ -1,5 +1,5 @@
 /**
- * Vista 3D del Simulador de Neón Flex: pared con foto real, acrílico con separadores y tubos de neón.
+ * Vista 3D de Neón Studio 3D: pared con foto real, acrílico con separadores y tubos de neón.
  * Día: luz natural y tubos tenues. Noche: pared oscura, tubos encendidos y su luz tiñendo la pared.
  * Calidad ligera (por defecto): halo con capas aditivas. Alta: sombras y bloom (UnrealBloomPass).
  */
@@ -234,6 +234,8 @@ const NightLight: React.FC<{ design: NeonDesign; specs: TubeSpec[]; wall: Wall }
 const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mode }) => {
   const { w, h } = acrylicSize(design);
   const inset = Math.min(0.04, Math.min(w, h) * 0.15);
+  const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, ACRYLIC_THICKNESS_M)), [w, h]);
+  useEffect(() => () => edges.dispose(), [edges]);
   const corners: [number, number][] = [
     [-w / 2 + inset, h / 2 - inset],
     [w / 2 - inset, h / 2 - inset],
@@ -244,8 +246,12 @@ const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mod
     <group>
       <mesh position={[0, 0, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2]} castShadow>
         <boxGeometry args={[w, h, ACRYLIC_THICKNESS_M]} />
-        <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.09 : 0.04} roughness={0.4} metalness={0} depthWrite={false} />
+        <meshStandardMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.12 : 0.06} roughness={0.4} metalness={0} depthWrite={false} />
       </mesh>
+      {/* Canto pulido: hace visible la lámina en la vista y en el PDF. */}
+      <lineSegments position={[0, 0, ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M / 2]} geometry={edges}>
+        <lineBasicMaterial color="#ffffff" transparent opacity={mode === 'dia' ? 0.6 : 0.3} depthWrite={false} />
+      </lineSegments>
       {corners.map(([x, y], i) => (
         <mesh key={i} position={[x, y, ACRYLIC_GAP_M / 2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.006, 0.006, ACRYLIC_GAP_M, 12]} />

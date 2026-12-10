@@ -1,5 +1,5 @@
 /**
- * Tablero 2D del Simulador de Neón Flex: se dibuja en centímetros sobre la foto de la pared.
+ * Tablero 2D de Neón Studio 3D: se dibuja en centímetros sobre la foto de la pared.
  * Lápiz (con suavizado), línea, texto de un trazo, seleccionar/mover/escalar y borrar.
  * Funciona con mouse y con el dedo (Pointer Events).
  */

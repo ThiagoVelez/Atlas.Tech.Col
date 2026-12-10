@@ -55,3 +55,15 @@ describe('buildNeonPdf', () => {
     expect(s).toContain('Sin ne\xF3n dibujado');
   });
 });
+
+describe('montaje en el PDF', () => {
+  test('con acrílico lo dice', async () => {
+    const s = await text(buildNeonPdf({ design, wallLabel: 'Ladrillo' }, shots));
+    expect(s).toContain('Con acr\xEDlico transparente');
+  });
+  test('sin acrílico lo dice', async () => {
+    const s = await text(buildNeonPdf({ design: { ...design, acrylic: false }, wallLabel: 'Ladrillo' }, shots));
+    expect(s).toContain('Sin acr\xEDlico, directo a la pared');
+    expect(s).not.toContain('Con acr\xEDlico transparente');
+  });
+});

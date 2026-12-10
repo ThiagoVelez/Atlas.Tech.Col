@@ -38,3 +38,6 @@ export const emptyDesign = (wallId = 'ladrillo'): NeonDesign => ({
   strokes: [],
   texts: [],
 });
+
+/** El cartel va sobre acrílico salvo que se haya desmarcado la casilla. */
+export const hasAcrylic = (design: NeonDesign): boolean => design.acrylic !== false;

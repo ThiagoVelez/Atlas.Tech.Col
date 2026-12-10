@@ -1,5 +1,5 @@
 /**
- * Chat con Esmeralda dentro del Simulador de Neón Flex: describe el cartel y ella lo dibuja en el
+ * Chat con Esmeralda dentro de Neón Studio 3D: describe el cartel y ella lo dibuja en el
  * tablero (sin iniciar sesión). El resultado entra al historial, así que Ctrl+Z lo deshace.
  */
 import React, { useEffect, useRef, useState } from 'react';
