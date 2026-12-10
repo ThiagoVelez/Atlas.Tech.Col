@@ -109,18 +109,25 @@ export const roundedRect = (x: number, y: number, w: number, h: number, r: numbe
   ].join(' ');
 };
 
-/** Convierte las páginas (operadores de dibujo) en un archivo PDF, con el logo como imagen opcional. */
-export const serializePdf = (pages: string[][], logo: PdfImage | null): Blob => {
-  // Objetos: 1 catálogo, 2 páginas, 3–4 fuentes, luego (página, contenido) por cada página.
+const imageObject = (img: PdfImage) =>
+  `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB ` +
+  `/BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n${img.bytes}\nendstream`;
+
+/**
+ * Convierte las páginas (operadores de dibujo) en un archivo PDF, con el logo como imagen opcional.
+ * `images` agrega otras imágenes JPEG, que las páginas dibujan como /Im0, /Im1… en el orden de sus claves.
+ */
+export const serializePdf = (pages: string[][], logo: PdfImage | null, images: Record<string, PdfImage> = {}): Blob => {
+  // Objetos: 1 catálogo, 2 páginas, 3–4 fuentes, el logo, las imágenes y luego (página, contenido) por cada página.
   const objects: string[] = [];
-  const firstPage = logo ? 6 : 5;
+  const extra = Object.values(images);
+  const firstImage = logo ? 6 : 5;
+  const firstPage = firstImage + extra.length;
   const pageIds = pages.map((_, i) => firstPage + i * 2);
-  if (logo) {
-    objects[5] =
-      `<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB ` +
-      `/BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${logo.bytes}\nendstream`;
-  }
-  const xObjects = logo ? ' /XObject << /Logo 5 0 R >>' : '';
+  if (logo) objects[5] = imageObject(logo);
+  extra.forEach((img, i) => (objects[firstImage + i] = imageObject(img)));
+  const xEntries = [...(logo ? ['/Logo 5 0 R'] : []), ...extra.map((_, i) => `/Im${i} ${firstImage + i} 0 R`)];
+  const xObjects = xEntries.length ? ` /XObject << ${xEntries.join(' ')} >>` : '';
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
   objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`;
   objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
