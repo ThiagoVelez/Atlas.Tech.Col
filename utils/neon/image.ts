@@ -2,7 +2,7 @@
  * Fotos subidas en Neón Studio 3D (solo navegador): se leen del archivo, se reducen y se pasan a
  * JPEG para guardarlas con el diseño, o a píxeles para trazarlas como neón (ver trace.ts).
  */
-import { openMask, outerOutline, removeBackground, shapeMask } from './trace';
+import { maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask } from './trace';
 import { smoothLoop } from './curves';
 import type { Point } from './types';
 
@@ -116,4 +116,47 @@ export const outlineAroundPhoto = async (
     outline.map(([x, y]) => [x * k, y * k] as Point),
     Math.min(CORNER_SMOOTH_CM[corners], widthCm * 0.03),
   );
+};
+
+/** Qué tan parecido tiene que ser el color para entrar en la zona calcada. */
+export type TraceSensitivity = 'justo' | 'normal' | 'amplio';
+export const TRACE_TOLERANCE: Record<TraceSensitivity, number> = { justo: 22, normal: 38, amplio: 60 };
+
+export type RegionTrace = { points: Point[] } | { error: 'transparente' | 'muy-chica' | 'muy-grande' };
+
+/**
+ * Calca con neón una zona de la foto del acrílico (que ocupa todo el cartel de widthCm x heightCm):
+ * se toca un punto (en cm del tablero) y el tubo sigue el borde de la zona de ese color, como el neón
+ * que recorre el pepperoni o el champiñón de una pizza impresa. `gap` como en outlineAroundPhoto
+ * ('borde' = el tubo encima del borde).
+ */
+export const traceRegionAt = async (
+  src: string,
+  widthCm: number,
+  heightCm: number,
+  at: Point,
+  sensitivity: TraceSensitivity = 'normal',
+  gap: OutlineGap = 'borde',
+): Promise<RegionTrace> => {
+  const img = await loadImageUrl(src);
+  const { data, width } = imagePixels(img, 700);
+  const height = data.length / 4 / width;
+  // La foto se estira a todo el cartel, así que cada eje tiene su escala.
+  const kx = widthCm / width;
+  const ky = heightCm / height;
+  const k = (kx + ky) / 2;
+  const region = regionMask(data, width, height, at[0] / kx, at[1] / ky, TRACE_TOLERANCE[sensitivity]);
+  if (!maskArea(region)) return { error: 'transparente' };
+  // Sin las motas y los hilos de menos de 3 mm que se cuelan por los bordes.
+  const shape = openMask(region, 0.15 / k);
+  const area = maskArea(shape);
+  if (area * kx * ky < 0.8) return { error: 'muy-chica' };
+  if (area > width * height * 0.6) return { error: 'muy-grande' };
+  const outline = outerOutline(shape, outlineOffsetCm(gap) / k, 0.2 / k);
+  if (!outline) return { error: 'muy-chica' };
+  const points = smoothLoop(
+    outline.map(([x, y]) => [x * kx, y * ky] as Point),
+    Math.min(0.45, widthCm * 0.02),
+  );
+  return points.length >= 4 ? { points } : { error: 'muy-chica' };
 };

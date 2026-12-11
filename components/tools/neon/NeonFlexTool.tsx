@@ -10,6 +10,9 @@ import {
   Crosshair,
   FilePlus2,
   Lightbulb,
+  LayoutTemplate,
+  ScanLine,
+  Frame,
   Loader2,
   MessageSquare,
   Minus,
@@ -37,7 +40,9 @@ import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMa
 import { buildNeonPdf, type NeonPdfShots } from '../../../utils/neon/reportPdf';
 import type { NeonDesign } from '../../../utils/neon/types';
 import { TEXT_STYLES } from '../../../utils/neon/font';
-import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground, type OutlineCorners, type OutlineGap } from '../../../utils/neon/image';
+import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground, type OutlineCorners, type OutlineGap, type TraceSensitivity } from '../../../utils/neon/image';
+import { FRAME_SHAPES, addFrame, frameStrokes, type FrameFit, type FrameShape } from '../../../utils/neon/frames';
+import TemplatePicker from './TemplatePicker';
 import { newElementId } from './useNeonEditor';
 import { CUSTOM_WALL_ID, DEFAULT_CUSTOM_WALL_CM, MAX_CUSTOM_WALL_CM, MIN_CUSTOM_WALL_CM, clampWallWidth, designWall } from '../../../utils/neon/walls';
 import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
@@ -59,6 +64,7 @@ const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: numbe
   { id: 'seleccionar', label: 'Mover y editar', icon: Move },
   { id: 'pintar', label: 'Pintar', icon: PaintBucket },
   { id: 'borrar', label: 'Borrar', icon: Eraser },
+  { id: 'calcar', label: 'Calcar foto', icon: ScanLine },
 ];
 
 const OUTLINE_GAPS: { id: OutlineGap; label: string; hint: string }[] = [
@@ -67,6 +73,60 @@ const OUTLINE_GAPS: { id: OutlineGap; label: string; hint: string }[] = [
   { id: 1, label: '1 cm', hint: '1 cm de espacio entre el dibujo y el tubo' },
   { id: 2, label: '2 cm', hint: '2 cm de espacio entre el dibujo y el tubo' },
 ];
+const TRACE_SENSITIVITIES: { id: TraceSensitivity; label: string; hint: string }[] = [
+  { id: 'justo', label: 'Justo', hint: 'Solo el color exacto que tocaste' },
+  { id: 'normal', label: 'Normal', hint: 'Colores parecidos al que tocaste' },
+  { id: 'amplio', label: 'Amplio', hint: 'También los tonos con sombra o brillo' },
+];
+const FRAME_GAPS = [1, 2, 3, 5];
+
+/** Marco de neón con un clic: aro, doble aro, rectángulo u óvalo, alrededor del diseño o al borde del cartel. */
+const FrameSection: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
+  const { design, set } = editor;
+  const [shape, setShape] = useState<FrameShape>('circulo');
+  const [fit, setFit] = useState<FrameFit>('diseno');
+  const [gap, setGap] = useState(3);
+  const hasNeon = !!designBounds(design);
+  const effectiveFit: FrameFit = hasNeon ? fit : 'cartel';
+  return (
+    <section className="space-y-2">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Marco de neón</h3>
+      <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Forma del marco">
+        {FRAME_SHAPES.map((f) => (
+          <Segment key={f.id} active={shape === f.id} onClick={() => setShape(f.id)}>
+            <span className="text-xs">{f.label}</span>
+          </Segment>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Dónde va el marco">
+        <Segment active={effectiveFit === 'diseno'} onClick={() => hasNeon && setFit('diseno')} label="Rodea el neón que ya pusiste">
+          <span className="text-xs">Alrededor del diseño</span>
+        </Segment>
+        <Segment active={effectiveFit === 'cartel'} onClick={() => setFit('cartel')} label="Al borde del cartel">
+          <span className="text-xs">Al borde</span>
+        </Segment>
+      </div>
+      {effectiveFit === 'diseno' && (
+        <div className="grid grid-cols-4 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Espacio entre el diseño y el marco">
+          {FRAME_GAPS.map((g) => (
+            <Segment key={g} active={gap === g} onClick={() => setGap(g)} label={`${g} cm de espacio`}>
+              <span className="text-xs">{g} cm</span>
+            </Segment>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => set(addFrame(design, frameStrokes(design, shape, effectiveFit, editor.color, gap, newElementId)))}
+        className={`${btn} w-full h-9 bg-neutral-900 text-white hover:bg-neutral-800`}
+      >
+        <Frame size={15} /> Agregar marco ({colorLabel(editor.color)})
+      </button>
+      <p className="text-[11px] text-neutral-500">Sale del color elegido arriba. Con un texto seleccionado puedes ponerlo en arco y ajustarlo al aro.</p>
+    </section>
+  );
+};
+
 const MARGINS = Array.from({ length: MAX_ACRYLIC_MARGIN_CM - MIN_ACRYLIC_MARGIN_CM + 1 }, (_, i) => MIN_ACRYLIC_MARGIN_CM + i);
 
 const MIN_HEIGHT_CM = 10;
@@ -200,6 +260,35 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Scan size={15} />} Poner neón alrededor
             </button>
           </div>
+          <div className="rounded-lg border border-neutral-200 p-2 space-y-1.5">
+            <p className="text-xs font-semibold text-neutral-800">Calcar detalles de la foto</p>
+            <p className="text-[11px] text-neutral-500">Toca una zona del dibujo (un pepperoni, una letra, una hoja) y el neón sigue su borde.</p>
+            {editor.tool === 'calcar' ? (
+              <>
+                <p className="text-[11px] text-neutral-600">Sensibilidad al color</p>
+                <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Sensibilidad al color">
+                  {TRACE_SENSITIVITIES.map((t) => (
+                    <Segment key={t.id} active={editor.traceSensitivity === t.id} onClick={() => editor.setTraceSensitivity(t.id)} label={t.hint}>
+                      <span className="text-xs">{t.label}</span>
+                    </Segment>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Dónde va el tubo">
+                  <Segment active={editor.traceGap === 'borde'} onClick={() => editor.setTraceGap('borde')} label="El tubo va encima del borde de la zona">
+                    <span className="text-xs">Sobre el borde</span>
+                  </Segment>
+                  <Segment active={editor.traceGap === 'pegado'} onClick={() => editor.setTraceGap('pegado')} label="El tubo rodea la zona por fuera">
+                    <span className="text-xs">Por fuera</span>
+                  </Segment>
+                </div>
+                <p className="text-[11px] text-neutral-500">Si la zona se junta con el fondo, usa “Justo”; si queda incompleta, “Amplio”.</p>
+              </>
+            ) : (
+              <button type="button" onClick={() => editor.setTool('calcar')} className={`${btn} w-full h-9 border border-neutral-300 text-neutral-800 hover:bg-neutral-100`}>
+                <ScanLine size={15} /> Calcar tocando la foto
+              </button>
+            )}
+          </div>
           <p className="text-[11px] text-neutral-500">Pon el ancho real del acrílico en “Tamaño del cartel”: el alto sigue la proporción de la foto.</p>
         </>
       ) : (
@@ -268,6 +357,7 @@ const SidePanel: React.FC<{ editor: NeonEditor; onError: (msg: string) => void }
         </div>
         <p className="mt-1.5 text-xs text-neutral-600">{colorLabel(editor.color)}</p>
       </section>
+      <FrameSection editor={editor} />
       <section>
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Íconos</h3>
         <IconPicker editor={editor} />
@@ -433,6 +523,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const [notice, setNotice] = useState<string | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   /** Diseño que muestra la vista 3D solo mientras se captura el PDF (la versión con acrílico a la medida). */
   const [captureDesign, setCaptureDesign] = useState<NeonDesign | null>(null);
@@ -494,7 +585,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
       {tab === 'tablero' ? (
         <>
           <div className="flex gap-1 p-1 bg-neutral-100 rounded-xl">
-            {TOOLS.map(({ id, label, icon: Icon }) => (
+            {TOOLS.filter((t) => t.id !== 'calcar' || design.basePhoto).map(({ id, label, icon: Icon }) => (
               <Segment key={id} active={editor.tool === id} onClick={() => editor.setTool(id)} label={label}>
                 <Icon size={16} />
                 <span className="hidden xl:inline">{label}</span>
@@ -582,6 +673,9 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           >
             {chatOpen ? <PanelRightClose size={16} /> : <MessageSquare size={16} />}
             {chatOpen ? 'Ocultar IA' : 'Mostrar IA'}
+          </button>
+          <button type="button" onClick={() => setTemplatesOpen(true)} aria-label="Plantillas de cartel profesional" title="Plantillas de cartel profesional" className={`${btn} h-9 px-3 border border-neutral-900 text-neutral-900 hover:bg-neutral-100`}>
+            <LayoutTemplate size={16} /> <span className="hidden sm:inline">Plantillas</span>
           </button>
           <button type="button" onClick={() => setAssistantOpen(true)} aria-label="Armar cartel con fotos y texto" title="Armar cartel con fotos y texto" className={`${btn} h-9 px-3 border border-neutral-900 text-neutral-900 hover:bg-neutral-100`}>
             <Wand2 size={16} /> <span className="hidden sm:inline">Armar cartel</span>
@@ -675,6 +769,19 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           </aside>
         </div>
       </div>
+
+      {templatesOpen && (
+        <TemplatePicker
+          editor={editor}
+          onClose={() => setTemplatesOpen(false)}
+          onDone={(msg) => {
+            setTemplatesOpen(false);
+            setTab('tablero');
+            editor.setTool('seleccionar');
+            flash(msg);
+          }}
+        />
+      )}
 
       {assistantOpen && (
         <SignAssistant

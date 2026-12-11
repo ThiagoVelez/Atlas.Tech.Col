@@ -66,6 +66,7 @@ const parseText = (raw: unknown): NeonText | null => {
     style: t.style,
     ...(charColors ? { charColors } : {}),
     ...(charStyles ? { charStyles } : {}),
+    ...(num(t.arcCm) && t.arcCm !== 0 && Math.abs(t.arcCm) <= 2000 ? { arcCm: t.arcCm } : {}),
   };
 };
 

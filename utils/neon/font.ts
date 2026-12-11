@@ -99,10 +99,12 @@ export type TextPath = { points: Point[]; color: NeonColorId; charIndex: number 
  * Caminos del texto en centímetros, ya ubicados en (text.x, text.y), con el color de su letra y la
  * posición de esa letra en content. Caracteres sin glifo se saltan.
  */
-export const textToColoredPaths = (text: NeonText): TextPath[] => {
+/** Letras del texto en línea recta (sin doblar esquinas) y su ancho en cm, del inicio al avance de la última letra. */
+const layoutStraight = (text: NeonText): { raw: TextPath[]; width: number } => {
   const scale = text.sizeCm / CAP_HEIGHT;
-  const out: TextPath[] = [];
+  const raw: TextPath[] = [];
   let cursor = 0;
+  let last = 0;
   // Se recorre por posición (no por punto de código) para que charColors/charStyles coincidan con content.
   for (let index = 0; index < text.content.length; index++) {
     const ch = text.content[index];
@@ -123,12 +125,72 @@ export const textToColoredPaths = (text: NeonText): TextPath[] => {
     paths = joinPaths([...paths, ...marks(ch, glyph.advance / 2, upper ? CAP_TOP : xTop)]);
     const color = charColor(text, index);
     for (const path of paths) {
-      const placed = path.map(([gx, gy]) => [text.x + (cursor + gx) * scale, text.y + (gy - CAP_TOP) * scale] as Point);
-      out.push({ points: roundCorners(placed, text.sizeCm * BEND_RADIUS), color, charIndex: index });
+      raw.push({ points: path.map(([gx, gy]) => [text.x + (cursor + gx) * scale, text.y + (gy - CAP_TOP) * scale] as Point), color, charIndex: index });
     }
     cursor += glyph.advance;
+    last = cursor;
+  }
+  return { raw, width: last * scale };
+};
+
+export const textToColoredPaths = (text: NeonText): TextPath[] => {
+  const { raw, width } = layoutStraight(text);
+  const bend = (pts: Point[]) => roundCorners(pts, text.sizeCm * BEND_RADIUS);
+  const arc = textArc(text);
+  if (!arc) return raw.map((p) => ({ ...p, points: bend(p.points) }));
+  return raw.map((p) => ({ ...p, points: bend(arcWarp(densify(p.points, text.sizeCm / 8), text, width, arc)) }));
+};
+
+/**
+ * Radio del arco del texto (cm, a la mitad de la altura de las mayúsculas) y hacia dónde se curva:
+ * 'arriba' sigue la parte de arriba de un círculo (como "SPICE ON WHEELS"), 'abajo' la de abajo
+ * (como "EST 2010"), siempre leyéndose de izquierda a derecha. null = texto recto.
+ */
+export const textArc = (text: NeonText): { radius: number; side: 'arriba' | 'abajo' } | null => {
+  const a = text.arcCm;
+  if (typeof a !== 'number' || !Number.isFinite(a) || a === 0) return null;
+  return { radius: Math.max(Math.abs(a), text.sizeCm * MIN_ARC_FACTOR), side: a > 0 ? 'arriba' : 'abajo' };
+};
+
+/** El arco más cerrado permitido, en alturas de letra (más cerrado, las letras se aplastan por dentro). */
+export const MIN_ARC_FACTOR = 1.2;
+
+/** Centro del círculo que sigue el texto en arco (cm del cartel). */
+export const textArcCenter = (text: NeonText, widthCm: number, arc: { radius: number; side: 'arriba' | 'abajo' }): Point => {
+  const cx = text.x + widthCm / 2;
+  const half = text.sizeCm / 2;
+  return arc.side === 'arriba' ? [cx, text.y + arc.radius + half] : [cx, text.y - arc.radius + half];
+};
+
+/** Ancho del texto recto (cm), del inicio al avance de la última letra. */
+export const textWidth = (text: NeonText): number => layoutStraight(text).width;
+
+/** Puntos intermedios para que los tramos largos (la barra de la T) también se curven. */
+const densify = (pts: Point[], step: number): Point[] => {
+  const out: Point[] = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
+};
+
+/** Lleva el texto recto al arco: la distancia a lo largo se vuelve ángulo y la altura, radio. */
+const arcWarp = (pts: Point[], text: NeonText, widthCm: number, arc: { radius: number; side: 'arriba' | 'abajo' }): Point[] => {
+  const [cx, cy] = textArcCenter(text, widthCm, arc);
+  const half = text.sizeCm / 2;
+  return pts.map(([x, y]) => {
+    const s = x - cx;
+    const d = y - text.y;
+    const theta = s / arc.radius;
+    if (arc.side === 'arriba') {
+      const r = arc.radius + half - d;
+      return [cx + r * Math.sin(theta), cy - r * Math.cos(theta)] as Point;
+    }
+    const r = arc.radius - half + d;
+    return [cx + r * Math.sin(theta), cy + r * Math.cos(theta)] as Point;
+  });
 };
 
 /** Caminos del texto en centímetros (sin color), ya ubicados en (text.x, text.y). */

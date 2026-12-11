@@ -394,3 +394,51 @@ export const openMask = (mask: Mask, r: number): Mask => {
   const toCore = distanceToInk(core);
   return { width: w, height: h, data: mask.data.map((v, i) => (v && toCore[i] <= r ? 1 : 0)) };
 };
+
+/**
+ * Zona de la foto que se toca: los píxeles conectados al punto (sx, sy) con un color parecido al de
+ * ese punto (por ejemplo un pepperoni o un champiñón de la pizza). `tolerance` es la diferencia media
+ * por canal (0 a 255) que todavía cuenta como el mismo color. Lo transparente nunca entra.
+ */
+export const regionMask = (rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, sx: number, sy: number, tolerance: number): Mask => {
+  const data = new Uint8Array(width * height);
+  const x0 = Math.min(width - 1, Math.max(0, Math.round(sx)));
+  const y0 = Math.min(height - 1, Math.max(0, Math.round(sy)));
+  if (rgba[(y0 * width + x0) * 4 + 3] < 128) return { width, height, data };
+  // Color de la semilla: promedio de 5 x 5 píxeles, para no caer en un brillo o una mota.
+  const seed = [0, 0, 0];
+  let count = 0;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      const x = x0 + dx;
+      const y = y0 + dy;
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      const i = (y * width + x) * 4;
+      if (rgba[i + 3] < 128) continue;
+      for (let c = 0; c < 3; c++) seed[c] += rgba[i + c];
+      count++;
+    }
+  for (let c = 0; c < 3; c++) seed[c] /= Math.max(1, count);
+  const limit = tolerance * 3;
+  const near = (p: number) =>
+    rgba[p * 4 + 3] >= 128 && Math.abs(rgba[p * 4] - seed[0]) + Math.abs(rgba[p * 4 + 1] - seed[1]) + Math.abs(rgba[p * 4 + 2] - seed[2]) <= limit;
+  const stack = [y0 * width + x0];
+  while (stack.length) {
+    const i = stack.pop()!;
+    if (data[i] || !near(i)) continue;
+    data[i] = 1;
+    const x = i % width;
+    if (x > 0) stack.push(i - 1);
+    if (x < width - 1) stack.push(i + 1);
+    if (i >= width) stack.push(i - width);
+    if (i < width * (height - 1)) stack.push(i + width);
+  }
+  return { width, height, data };
+};
+
+/** Cuántos píxeles de la máscara son dibujo. */
+export const maskArea = (mask: Mask): number => {
+  let n = 0;
+  for (let i = 0; i < mask.data.length; i++) n += mask.data[i];
+  return n;
+};

@@ -5,7 +5,7 @@
  * Funciona con mouse y con el dedo (Pointer Events).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Sparkles, X } from 'lucide-react';
+import { Check, Loader2, Sparkles, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
 import { elementBounds, elementParts, fitTextToBoard, hitPart, hitTest, paintElement, paintPart, pickElement, removeElement, scaleElement, translateElement, type PartHit } from '../../../utils/neon/edit';
 import { textToColoredPaths } from '../../../utils/neon/font';
@@ -16,6 +16,7 @@ import { hasAcrylic } from '../../../utils/neon/colors';
 import type { Point } from '../../../utils/neon/types';
 import { designWall } from '../../../utils/neon/walls';
 import { assistStroke } from '../../../utils/neon/shapeAssist';
+import { traceRegionAt } from '../../../utils/neon/image';
 import { newElementId, type NeonEditor } from './useNeonEditor';
 import { IconPartsEditor, TextEditor } from './ElementEditor';
 
@@ -99,6 +100,34 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [editor, design, selectedId, set, select]);
 
+  // Calcar: se toca una zona de la foto del acrílico y el neón sigue su borde.
+  const [tracing, setTracing] = useState(false);
+  const calcar = async (p: Point) => {
+    if (tracing) return;
+    if (!design.basePhoto) return setAssistNote('Sube primero la foto del acrílico para calcar sobre ella');
+    if (p[0] < 0 || p[1] < 0 || p[0] > design.widthCm || p[1] > design.heightCm) return;
+    setTracing(true);
+    try {
+      const r = await traceRegionAt(design.basePhoto, design.widthCm, design.heightCm, p, editor.traceSensitivity, editor.traceGap);
+      if ('points' in r) {
+        set({ ...design, strokes: [...design.strokes, { id: newElementId(), color, points: r.points }] });
+        setAssistNote('Zona calcada con neón');
+      } else {
+        setAssistNote(
+          r.error === 'muy-grande'
+            ? 'Esa zona se junta con el fondo: baja la sensibilidad a “Justo”'
+            : r.error === 'transparente'
+              ? 'Ahí no hay dibujo: toca sobre una parte de la foto'
+              : 'Zona muy pequeña: sube la sensibilidad o toca más al centro',
+        );
+      }
+    } catch {
+      setAssistNote('No pudimos calcar esa zona');
+    } finally {
+      setTracing(false);
+    }
+  };
+
   const selectedBounds = selectedId ? elementBounds(design, selectedId) : null;
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -113,6 +142,10 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     if (tool === 'borrar') {
       const id = hitTest(design, p, tolerance);
       if (id) set(removeElement(design, id));
+      return;
+    }
+    if (tool === 'calcar') {
+      calcar(p);
       return;
     }
     if (tool === 'pintar') {
@@ -238,7 +271,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           : hoverId
             ? 'grab'
             : 'default'
-      : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : tool === 'pintar' ? (hoverPart ? 'pointer' : 'default') : 'crosshair';
+      : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : tool === 'pintar' ? (hoverPart ? 'pointer' : 'default') : tool === 'calcar' ? (tracing ? 'progress' : 'cell') : 'crosshair';
 
   // Partes que se resaltan: la que se pintaría con Pintar y las letras o partes elegidas en el editor.
   const highlighted = useMemo(() => {
@@ -378,7 +411,12 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         )}
       </svg>
 
-      {assistNote && (
+      {tracing && (
+        <p role="status" className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow">
+          <Loader2 size={13} className="animate-spin text-brand-emerald" aria-hidden /> Calcando la zona…
+        </p>
+      )}
+      {assistNote && !tracing && (
         <p role="status" className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow">
           <Sparkles size={13} className="text-brand-emerald" aria-hidden /> {assistNote}
         </p>

@@ -69,7 +69,8 @@ export const scaleElement = (design: NeonDesign, id: string, factor: number, ori
     texts: design.texts.map((t) => {
       if (t.id !== id) return t;
       const [x, y] = sc([t.x, t.y]);
-      return { ...t, x, y, sizeCm: Math.max(MIN_TEXT_CM, t.sizeCm * f) };
+      const sizeCm = Math.max(MIN_TEXT_CM, t.sizeCm * f);
+      return { ...t, x, y, sizeCm, ...(t.arcCm ? { arcCm: t.arcCm * (sizeCm / t.sizeCm) } : {}) };
     }),
     ...(design.icons
       ? {

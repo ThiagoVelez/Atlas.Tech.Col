@@ -4,10 +4,11 @@
  * - Ícono: elegir sus partes (por ejemplo el pan, la carne y la lechuga de la hamburguesa) y pintarlas.
  */
 import React, { useMemo, useRef } from 'react';
-import { X } from 'lucide-react';
+import { CircleDot, X } from 'lucide-react';
 import { NEON_COLORS, colorHex, colorLabel } from '../../../utils/neon/colors';
 import { paintIconParts, replaceText, setTextContent, styleChars } from '../../../utils/neon/edit';
-import { TEXT_STYLES, charColor, charStyle, textToPaths } from '../../../utils/neon/font';
+import { TEXT_STYLES, charColor, charStyle, textArc, textToPaths, textWidth } from '../../../utils/neon/font';
+import { findRings, fitTextToRing } from '../../../utils/neon/frames';
 import { iconLabel, iconUnitPaths, partColor } from '../../../utils/neon/icons';
 import type { NeonColorId, NeonIcon, NeonText, Point } from '../../../utils/neon/types';
 import type { NeonEditor } from './useNeonEditor';
@@ -167,6 +168,90 @@ export const TextEditor: React.FC<{ editor: NeonEditor; text: NeonText }> = ({ e
           ))}
         </div>
       </div>
+      <ArcControls editor={editor} text={text} apply={apply} />
+    </div>
+  );
+};
+
+type ArcSide = 'recto' | 'arriba' | 'abajo';
+const ARC_SIDES: { id: ArcSide; label: string; hint: string }[] = [
+  { id: 'recto', label: 'Recto', hint: 'Texto en línea recta' },
+  { id: 'arriba', label: 'Arco arriba', hint: 'Curvo como la parte de arriba de un aro' },
+  { id: 'abajo', label: 'Arco abajo', hint: 'Curvo como la parte de abajo de un aro' },
+];
+
+/** Grados de aro que ocupa el texto con el radio dado. */
+const arcDegrees = (width: number, radius: number) => Math.round(((width / radius) * 180) / Math.PI);
+
+/** Curva del texto: recto o en arco (arriba o abajo), cuánto se curva y ajustarlo a un aro del cartel. */
+const ArcControls: React.FC<{ editor: NeonEditor; text: NeonText; apply: (t: NeonText) => void }> = ({ editor, text, apply }) => {
+  const arc = textArc(text);
+  const side: ArcSide = arc ? arc.side : 'recto';
+  const width = Math.max(1, textWidth(text));
+  const degrees = arc ? Math.min(330, arcDegrees(width, arc.radius)) : 120;
+  const rings = findRings(editor.design);
+  const setArc = (next: ArcSide, deg = degrees) => {
+    if (next === 'recto') {
+      const copy = { ...text };
+      delete copy.arcCm;
+      return apply(copy);
+    }
+    const radius = width / ((Math.max(20, deg) * Math.PI) / 180);
+    apply({ ...text, arcCm: next === 'arriba' ? radius : -radius });
+  };
+  // El aro más chico que rodea al texto (o el más grande si ninguno lo rodea).
+  const ring = (() => {
+    const [cx, cy] = [text.x + width / 2, text.y + text.sizeCm / 2];
+    const around = rings.filter((r) => Math.hypot(cx - r.cx, cy - r.cy) < r.r);
+    return around.length ? around[around.length - 1] : rings[0];
+  })();
+  return (
+    <div>
+      <p className="text-xs text-neutral-600 mb-1">Curva del texto</p>
+      <div className="grid grid-cols-3 gap-1" role="group" aria-label="Curva del texto">
+        {ARC_SIDES.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            title={a.hint}
+            aria-pressed={side === a.id}
+            onClick={() => setArc(a.id)}
+            className={`rounded-lg border h-8 text-[11px] ${side === a.id ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 text-neutral-700 hover:bg-neutral-100'}`}
+          >
+            {a.label}
+          </button>
+        ))}
+      </div>
+      {side !== 'recto' && (
+        <label className="mt-1.5 flex items-center gap-2 text-xs text-neutral-600">
+          Curvatura
+          <input
+            type="range"
+            min={20}
+            max={330}
+            step={5}
+            value={degrees}
+            onChange={(e) => setArc(side, Number(e.target.value))}
+            aria-label="Curvatura del texto en grados"
+            className="flex-1 accent-brand-emerald"
+          />
+          <span className="w-10 text-right tabular-nums">{degrees}°</span>
+        </label>
+      )}
+      {ring && (
+        <div className="mt-1.5 grid grid-cols-2 gap-1">
+          {(['arriba', 'abajo'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => apply(fitTextToRing(text, ring, s))}
+              className="flex items-center justify-center gap-1 rounded-lg border border-neutral-300 h-8 text-[11px] text-neutral-800 hover:bg-neutral-100"
+            >
+              <CircleDot size={13} /> Ajustar al aro ({s})
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

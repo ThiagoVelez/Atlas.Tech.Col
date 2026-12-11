@@ -34,6 +34,12 @@ export type NeonText = {
   charColors?: (NeonColorId | null)[];
   /** Fuente de cada letra (por posición en content); null o ausente = la fuente del texto. */
   charStyles?: (TextStyle | null)[];
+  /**
+   * Texto en arco: radio (cm) del círculo que sigue, medido a media altura de las letras. Positivo =
+   * arco arriba (la parte de arriba de un aro), negativo = arco abajo. Ausente o 0 = texto recto.
+   * En arco, (x, y) sigue siendo el inicio y la parte de arriba de la letra del medio.
+   */
+  arcCm?: number;
 };
 
 /** Ícono de línea del catálogo: (x, y) es la esquina superior izquierda de un cuadrado de sizeCm. */
