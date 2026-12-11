@@ -1,7 +1,7 @@
 /** Operaciones del tablero sobre un elemento (trazo, texto o ícono) identificado por su id. */
-import { textToPaths } from './font';
-import { iconPaths } from './icons';
-import type { NeonDesign, Point } from './types';
+import { textToColoredPaths, textToPaths } from './font';
+import { iconColoredPaths, iconPaths } from './icons';
+import type { NeonColorId, NeonDesign, NeonText, Point, TextStyle } from './types';
 
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
@@ -110,3 +110,149 @@ export const pickElement = (design: NeonDesign, p: Point, tolerance: number): st
   }
   return best;
 };
+
+/** ¿Existe un elemento con ese id (trazo, texto o ícono)? */
+export const hasElement = (design: NeonDesign, id: string): boolean => ids(design).includes(id);
+
+// ── Partes: letras de un texto y tubos de un ícono ───────────────────────────
+
+/** Parte tocada: en un texto, la posición de la letra en content; en un ícono, su tubo; en un trazo, 0. */
+export type PartHit = { id: string; kind: 'stroke' | 'text' | 'icon'; part: number };
+
+/** Caminos de cada parte de un elemento, para pintarla o resaltarla. */
+export const elementParts = (design: NeonDesign, id: string): { part: number; points: Point[] }[] => {
+  const s = design.strokes.find((x) => x.id === id);
+  if (s) return [{ part: 0, points: s.points }];
+  const t = design.texts.find((x) => x.id === id);
+  if (t) return textToColoredPaths(t).map((p) => ({ part: p.charIndex, points: p.points }));
+  const i = design.icons?.find((x) => x.id === id);
+  return i ? iconColoredPaths(i).map((p) => ({ part: p.part, points: p.points })) : [];
+};
+
+/** La letra o el tubo más cercano a p (a menos de `tolerance` cm); el elemento más reciente gana empates. */
+export const hitPart = (design: NeonDesign, p: Point, tolerance: number): PartHit | null => {
+  let best: PartHit | null = null;
+  let bestD = tolerance;
+  const check = (id: string, kind: PartHit['kind']) => {
+    for (const { part, points } of elementParts(design, id)) {
+      const d = pathDistance([points], p);
+      if (d <= bestD) [best, bestD] = [{ id, kind, part }, d];
+    }
+  };
+  design.strokes.forEach((s) => check(s.id, 'stroke'));
+  design.texts.forEach((t) => check(t.id, 'text'));
+  (design.icons ?? []).forEach((i) => check(i.id, 'icon'));
+  return best;
+};
+
+/** Arreglo por parte sin colas de null (para no guardar datos de más); vacío = undefined. */
+const compact = <T,>(arr: (T | null)[]): (T | null)[] | undefined => {
+  let end = arr.length;
+  while (end > 0 && arr[end - 1] == null) end--;
+  return end ? arr.slice(0, end).map((v) => v ?? null) : undefined;
+};
+
+const withField = <T extends object, K extends string, V>(obj: T, key: K, value: V | undefined): T => {
+  const next = { ...obj } as Record<string, unknown>;
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  return next as T;
+};
+
+/** Pinta una parte: la letra de un texto, el tubo de un ícono o el trazo entero. */
+export const paintPart = (design: NeonDesign, hit: PartHit, color: NeonColorId): NeonDesign => {
+  if (hit.kind === 'stroke') return { ...design, strokes: design.strokes.map((s) => (s.id === hit.id ? { ...s, color } : s)) };
+  if (hit.kind === 'text') return { ...design, texts: design.texts.map((t) => (t.id === hit.id ? styleChars(t, [hit.part], { color }) : t)) };
+  return {
+    ...design,
+    icons: (design.icons ?? []).map((i) => {
+      if (i.id !== hit.id) return i;
+      const parts = [...(i.partColors ?? [])];
+      while (parts.length <= hit.part) parts.push(null);
+      parts[hit.part] = color === i.color ? null : color;
+      return withField(i, 'partColors', compact(parts));
+    }),
+  };
+};
+
+/** Pinta varias partes de un ícono; con `parts` vacío o ausente, todo el ícono (y se borran los colores por parte). */
+export const paintIconParts = (design: NeonDesign, id: string, color: NeonColorId, parts?: number[]): NeonDesign => {
+  if (!parts?.length) {
+    return { ...design, icons: (design.icons ?? []).map((i) => (i.id === id ? withField({ ...i, color }, 'partColors', undefined) : i)) };
+  }
+  return parts.reduce((d, part) => paintPart(d, { id, kind: 'icon', part }, color), design);
+};
+
+/** Pinta un elemento entero con un color (y borra los colores por letra o por parte). */
+export const paintElement = (design: NeonDesign, id: string, color: NeonColorId): NeonDesign => ({
+  ...design,
+  strokes: design.strokes.map((s) => (s.id === id ? { ...s, color } : s)),
+  texts: design.texts.map((t) => (t.id === id ? withField({ ...t, color }, 'charColors', undefined) : t)),
+  ...(design.icons ? { icons: design.icons.map((i) => (i.id === id ? withField({ ...i, color }, 'partColors', undefined) : i)) } : {}),
+});
+
+// ── Edición de textos ───────────────────────────────────────────────────────
+
+/**
+ * Cambia color y/o fuente de las letras en `indices`. Si quedan todas iguales al texto, se guarda
+ * solo el color o la fuente del texto (sin arreglos por letra).
+ */
+export const styleChars = (text: NeonText, indices: number[], change: { color?: NeonColorId; style?: TextStyle }): NeonText => {
+  const n = text.content.length;
+  const valid = indices.filter((i) => i >= 0 && i < n);
+  if (!valid.length) return text;
+  let next: NeonText = text;
+  // Si se cambia todo el texto, el cambio va al texto y no a cada letra.
+  const all = new Set(valid).size === n;
+  if (change.color) {
+    if (all) next = withField({ ...next, color: change.color }, 'charColors', undefined);
+    else {
+      const arr = Array.from({ length: n }, (_, i) => next.charColors?.[i] ?? null);
+      for (const i of valid) arr[i] = change.color === next.color ? null : change.color;
+      next = withField(next, 'charColors', compact(arr));
+    }
+  }
+  if (change.style) {
+    if (all) next = withField({ ...next, style: change.style }, 'charStyles', undefined);
+    else {
+      const arr = Array.from({ length: n }, (_, i) => next.charStyles?.[i] ?? null);
+      for (const i of valid) arr[i] = change.style === next.style ? null : change.style;
+      next = withField(next, 'charStyles', compact(arr));
+    }
+  }
+  return next;
+};
+
+/**
+ * Cambia el contenido de un texto conservando el color y la fuente de cada letra que no cambió:
+ * las letras del principio y del final que coinciden se quedan con lo suyo, y las nuevas toman el
+ * estilo de la letra anterior (o el del texto si van al principio).
+ */
+export const setTextContent = (text: NeonText, content: string): NeonText => {
+  const old = text.content;
+  let pre = 0;
+  while (pre < old.length && pre < content.length && old[pre] === content[pre]) pre++;
+  let suf = 0;
+  while (suf < old.length - pre && suf < content.length - pre && old[old.length - 1 - suf] === content[content.length - 1 - suf]) suf++;
+  const inserted = content.length - pre - suf;
+  const remap = <T,>(arr: (T | null)[] | undefined): (T | null)[] | undefined => {
+    if (!arr) return undefined;
+    const get = (i: number) => arr[i] ?? null;
+    const fill = pre > 0 ? get(pre - 1) : null;
+    const out: (T | null)[] = [];
+    for (let i = 0; i < pre; i++) out.push(get(i));
+    for (let i = 0; i < inserted; i++) out.push(fill);
+    for (let i = old.length - suf; i < old.length; i++) out.push(get(i));
+    return compact(out);
+  };
+  let next: NeonText = { ...text, content };
+  next = withField(next, 'charColors', remap(text.charColors));
+  next = withField(next, 'charStyles', remap(text.charStyles));
+  return next;
+};
+
+/** Reemplaza un texto del diseño. */
+export const replaceText = (design: NeonDesign, text: NeonText): NeonDesign => ({
+  ...design,
+  texts: design.texts.map((t) => (t.id === text.id ? text : t)),
+});

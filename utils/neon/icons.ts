@@ -5,7 +5,7 @@
 import { joinPaths, roundCorners } from './curves';
 import { ICON_DATA } from './iconData';
 import { svgPathToPolylines } from './svgPath';
-import type { NeonIcon, Point } from './types';
+import type { NeonColorId, NeonIcon, Point } from './types';
 
 export { iconLabel, isIconId, searchIcons } from './iconSearch';
 
@@ -25,12 +25,22 @@ export const iconUnitPaths = (id: string): Point[][] => {
   return paths;
 };
 
-export const iconPaths = (icon: NeonIcon): Point[][] => {
+/** Color de la parte i del ícono (el del ícono si no tiene uno propio). */
+export const partColor = (icon: NeonIcon, i: number): NeonColorId => icon.partColors?.[i] ?? icon.color;
+
+export type IconPath = { points: Point[]; color: NeonColorId; part: number };
+
+/** Tubos del ícono en centímetros con el color de cada parte (part = índice en iconUnitPaths). */
+export const iconColoredPaths = (icon: NeonIcon): IconPath[] => {
   const k = icon.sizeCm / ICON_GRID;
-  return iconUnitPaths(icon.icon).map((p) =>
-    roundCorners(
+  return iconUnitPaths(icon.icon).map((p, part) => ({
+    points: roundCorners(
       p.map(([x, y]) => [icon.x + x * k, icon.y + y * k] as Point),
       icon.sizeCm * BEND,
     ),
-  );
+    color: partColor(icon, part),
+    part,
+  }));
 };
+
+export const iconPaths = (icon: NeonIcon): Point[][] => iconColoredPaths(icon).map((p) => p.points);

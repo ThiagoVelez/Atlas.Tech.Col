@@ -1,20 +1,22 @@
 /**
  * Tablero 2D de Neón Studio 3D: se dibuja en centímetros sobre la foto de la pared.
- * Lápiz (con suavizado), línea, texto de un trazo, seleccionar/mover/escalar y borrar.
+ * Lápiz (con suavizado), línea, texto de un trazo, seleccionar/mover/escalar, pintar por letra o
+ * por parte, y borrar. Con la foto del acrílico del cliente, se dibuja encima de la foto.
  * Funciona con mouse y con el dedo (Pointer Events).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
-import { elementBounds, hitTest, pickElement, removeElement, scaleElement, translateElement } from '../../../utils/neon/edit';
-import { textToPaths } from '../../../utils/neon/font';
-import { iconPaths } from '../../../utils/neon/icons';
+import { elementBounds, elementParts, hitPart, hitTest, paintElement, paintPart, pickElement, removeElement, scaleElement, translateElement, type PartHit } from '../../../utils/neon/edit';
+import { textToColoredPaths } from '../../../utils/neon/font';
+import { iconColoredPaths } from '../../../utils/neon/icons';
 import { designPaths, smoothPath } from '../../../utils/neon/geometry';
 import { acrylicRect, acrylicShape, silhouetteWidthCm } from '../../../utils/neon/acrylic';
 import { hasAcrylic } from '../../../utils/neon/colors';
 import type { Point } from '../../../utils/neon/types';
 import { wallById } from '../../../utils/neon/walls';
 import { newElementId, type NeonEditor } from './useNeonEditor';
+import { IconPartsEditor, TextEditor } from './ElementEditor';
 
 const TUBE_CM = 1;
 
@@ -30,7 +32,7 @@ const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 
 export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
-  const { design, set, tool, color, selectedId, select } = editor;
+  const { design, set, tool, color, selectedId, select, parts } = editor;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDragState] = useState<Drag | null>(null);
   // El arrastre también vive en una ref: al soltar el mouse se usa la última posición aunque React
@@ -41,6 +43,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     setDragState(d);
   };
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const [hoverPart, setHoverPart] = useState<PartHit | null>(null);
   const [overHandle, setOverHandle] = useState(false);
   const [textAt, setTextAt] = useState<Point | null>(null);
   const [textValue, setTextValue] = useState('');
@@ -104,6 +107,12 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       if (id) set(removeElement(design, id));
       return;
     }
+    if (tool === 'pintar') {
+      // Pinta la letra o la parte tocada; con Mayús, el elemento entero.
+      const hit = hitPart(design, p, tolerance);
+      if (hit) set(e.shiftKey ? paintElement(design, hit.id, color) : paintPart(design, hit, color));
+      return;
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
     if (tool === 'lapiz') setDrag({ kind: 'draw', points: [p] });
     else if (tool === 'linea') setDrag({ kind: 'line', from: p, to: p });
@@ -123,8 +132,15 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragRef.current) {
+      if (e.pointerType === 'touch') return;
+      // Con Pintar se resalta la letra o la parte que se pintaría.
+      if (tool === 'pintar') {
+        const hit = hitPart(design, toCm(e), Math.max(2, view.w * 0.015));
+        if (hit?.id !== hoverPart?.id || hit?.part !== hoverPart?.part) setHoverPart(hit);
+        return;
+      }
       // Al pasar el mouse con la herramienta Mover: cursor de mover y recuadro del elemento que se agarraría.
-      if (tool !== 'seleccionar' || e.pointerType === 'touch') return;
+      if (tool !== 'seleccionar') return;
       const p = toCm(e);
       const onHandle = !!selectedBounds && Math.hypot(p[0] - selectedBounds.maxX, p[1] - selectedBounds.maxY) <= handle * 1.5;
       setOverHandle(onHandle);
@@ -179,10 +195,14 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const addText = () => {
     const content = textValue.replace(/\s+/g, ' ').trim().slice(0, 60);
     if (content && textAt) {
+      const id = newElementId();
       set({
         ...design,
-        texts: [...design.texts, { id: newElementId(), content, x: textAt[0], y: textAt[1], sizeCm: editor.textSize, color, style: editor.textStyle }],
+        texts: [...design.texts, { id, content, x: textAt[0], y: textAt[1], sizeCm: editor.textSize, color, style: editor.textStyle }],
       });
+      // El texto recién puesto queda elegido, con su edición abierta (letras, colores y fuente).
+      editor.setTool('seleccionar');
+      select(id);
     }
     setTextAt(null);
   };
@@ -196,7 +216,20 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           : hoverId
             ? 'grab'
             : 'default'
-      : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : 'crosshair';
+      : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : tool === 'pintar' ? (hoverPart ? 'pointer' : 'default') : 'crosshair';
+
+  // Partes que se resaltan: la que se pintaría con Pintar y las letras o partes elegidas en el editor.
+  const highlighted = useMemo(() => {
+    const out: Point[][] = [];
+    if (tool === 'pintar' && hoverPart) out.push(...elementParts(design, hoverPart.id).filter((q) => q.part === hoverPart.part).map((q) => q.points));
+    if (tool === 'seleccionar' && selectedId && parts.length) {
+      out.push(...elementParts(shown, selectedId).filter((q) => parts.includes(q.part)).map((q) => q.points));
+    }
+    return out;
+  }, [tool, hoverPart, design, shown, selectedId, parts]);
+
+  const selectedText = tool === 'seleccionar' && selectedId && !drag ? design.texts.find((t) => t.id === selectedId) : undefined;
+  const selectedIcon = tool === 'seleccionar' && selectedId && !drag ? design.icons?.find((i) => i.id === selectedId) : undefined;
 
   return (
     <div className="relative w-full h-full min-h-[260px] bg-neutral-900">
@@ -209,7 +242,18 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerLeave={() => !drag && setHoverId(null)}
+        onPointerLeave={() => {
+          if (!drag) setHoverId(null);
+          setHoverPart(null);
+        }}
+        onDoubleClick={(e) => {
+          // Doble clic sobre un texto o un ícono: se abre su edición (colores por letra o por parte).
+          const id = pickElement(design, toCm(e as unknown as React.PointerEvent), Math.max(2, view.w * 0.015));
+          if (id && (design.texts.some((t) => t.id === id) || design.icons?.some((i) => i.id === id))) {
+            editor.setTool('seleccionar');
+            select(id);
+          }
+        }}
         onPointerCancel={() => setDrag(null)}
         role="img"
         aria-label="Tablero de dibujo del cartel de neón"
@@ -230,6 +274,13 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="url(#neon-wall)" />
         {/* Velo oscuro para que se distingan todos los colores mientras se dibuja. */}
         <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="#000" opacity={0.45} />
+        {/* Foto del cartel de acrílico del cliente: ocupa todo el tablero y el neón se acomoda encima. */}
+        {design.basePhoto && (
+          <>
+            <image href={design.basePhoto} x={0} y={0} width={design.widthCm} height={design.heightCm} preserveAspectRatio="none" />
+            <rect x={0} y={0} width={design.widthCm} height={design.heightCm} fill="#000" opacity={editor.photoDim} />
+          </>
+        )}
         <rect x={0} y={0} width={design.widthCm} height={design.heightCm} fill="#ffffff" fillOpacity={0.05} stroke="#ffffff" strokeOpacity={0.6} strokeWidth={view.w * 0.002} strokeDasharray={`${view.w * 0.01} ${view.w * 0.008}`} />
 
         {/* Acrílico ajustado o con silueta: así se ve dónde va la lámina mientras se dibuja. */}
@@ -249,15 +300,22 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
             <polyline key={s.id} points={toPoints(s.points)} stroke={colorHex(s.color)} />
           ))}
           {shown.texts.map((t) =>
-            textToPaths(t).map((path, i) => <polyline key={`${t.id}-${i}`} points={toPoints(path)} stroke={colorHex(t.color)} />),
+            textToColoredPaths(t).map((path, i) => <polyline key={`${t.id}-${i}`} points={toPoints(path.points)} stroke={colorHex(path.color)} />),
           )}
           {(shown.icons ?? []).map((ic) =>
-            iconPaths(ic).map((path, i) => <polyline key={`${ic.id}-${i}`} points={toPoints(path)} stroke={colorHex(ic.color)} />),
+            iconColoredPaths(ic).map((path, i) => <polyline key={`${ic.id}-${i}`} points={toPoints(path.points)} stroke={colorHex(path.color)} />),
           )}
           {drag?.kind === 'draw' && drag.points.length > 1 && <polyline points={toPoints(drag.points)} stroke={colorHex(color)} opacity={0.8} />}
           {drag?.kind === 'line' && <polyline points={toPoints([drag.from, drag.to])} stroke={colorHex(color)} opacity={0.8} />}
         </g>
 
+        {highlighted.length > 0 && (
+          <g fill="none" stroke="#ffffff" strokeWidth={TUBE_CM * 0.3} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${TUBE_CM} ${TUBE_CM * 0.8}`} pointerEvents="none">
+            {highlighted.map((p, i) => (
+              <polyline key={i} points={toPoints(p)} />
+            ))}
+          </g>
+        )}
         {hoverBounds && (
           <rect
             x={hoverBounds.minX - 1}
@@ -290,6 +348,8 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         )}
       </svg>
 
+      {selectedText && !textAt && <TextEditor editor={editor} text={selectedText} />}
+      {selectedIcon && !textAt && <IconPartsEditor editor={editor} icon={selectedIcon} />}
       {textAt && (
         <form
           className="absolute left-1/2 top-3 -translate-x-1/2 w-[min(92%,26rem)] flex items-center gap-2 p-2 rounded-xl bg-white shadow-lg border border-neutral-200"

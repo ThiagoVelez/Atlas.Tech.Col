@@ -7,7 +7,7 @@
  * Los íconos son del catálogo (Tabler Icons): la IA solo los elige y los ubica, no los dibuja punto por punto.
  */
 import { isNeonColor } from '../../../utils/neon/colors';
-import { textToPaths } from '../../../utils/neon/font';
+import { isTextStyle, textToPaths } from '../../../utils/neon/font';
 import { simplify, smoothPath } from '../../../utils/neon/geometry';
 import { isIconId } from '../../../utils/neon/iconSearch';
 import type { NeonColorId, NeonDesign, NeonText, Point, TextStyle } from '../../../utils/neon/types';
@@ -66,7 +66,7 @@ export const draftFromWire = (raw: unknown): AINeonDraft | null => {
     const content = t.t.replace(/\s+/g, ' ').trim().slice(0, MAX_AI_TEXT_CHARS);
     if (!content) continue;
     const h = Math.min(60, Math.max(2, t.h));
-    texts.push({ content, x: clamp100(t.x), y: clamp100(t.y), h, color: t.c, style: t.e === 'cursiva' ? 'cursiva' : 'recta' });
+    texts.push({ content, x: clamp100(t.x), y: clamp100(t.y), h, color: t.c, style: isTextStyle(t.e) ? t.e : 'recta' });
   }
   const icons: AINeonDraft['icons'] = [];
   for (const item of iconos) {
@@ -132,20 +132,39 @@ const fitText = (t: NeonText, w: number, h: number): NeonText => {
 export const draftToDesign = (draft: AINeonDraft, base: NeonDesign): NeonDesign => {
   const sx = base.widthCm / 100;
   const sy = base.heightCm / 100;
+  // Los colores por letra y por parte no viajan a la IA: se conservan en los textos e íconos que siguen iguales.
+  const oldTexts = [...base.texts];
+  const keepTextStyle = (content: string) => {
+    const i = oldTexts.findIndex((t) => t.content === content);
+    if (i === -1) return {};
+    const [t] = oldTexts.splice(i, 1);
+    return { ...(t.charColors ? { charColors: t.charColors } : {}), ...(t.charStyles ? { charStyles: t.charStyles } : {}) };
+  };
+  const oldIcons = [...(base.icons ?? [])];
+  const keepParts = (icon: string, color: NeonColorId) => {
+    const i = oldIcons.findIndex((x) => x.icon === icon && x.color === color);
+    if (i === -1) return {};
+    const [x] = oldIcons.splice(i, 1);
+    return x.partColors ? { partColors: x.partColors } : {};
+  };
   return {
     ...base,
     strokes: draft.strokes
       .map((s) => ({ id: newId(), color: s.color, points: smoothPath(s.points.map(([x, y]) => [x * sx, y * sy] as Point)) }))
       .filter((s) => s.points.length >= 2),
     texts: draft.texts.map((t) =>
-      fitText({ id: newId(), content: t.content, x: t.x * sx, y: t.y * sy, sizeCm: t.h * sy, color: t.color, style: t.style }, base.widthCm, base.heightCm),
+      fitText(
+        { id: newId(), content: t.content, x: t.x * sx, y: t.y * sy, sizeCm: t.h * sy, color: t.color, style: t.style, ...keepTextStyle(t.content) },
+        base.widthCm,
+        base.heightCm,
+      ),
     ),
     // Cuadrados del alto pedido, siempre dentro del cartel.
     icons: draft.icons.map((i) => {
       const sizeCm = Math.min(i.h * sy, base.widthCm, base.heightCm);
       const x = Math.min(Math.max(0, i.x * sx), base.widthCm - sizeCm);
       const y = Math.min(Math.max(0, i.y * sy), base.heightCm - sizeCm);
-      return { id: newId(), icon: i.icon, x, y, sizeCm, color: i.color };
+      return { id: newId(), icon: i.icon, x, y, sizeCm, color: i.color, ...keepParts(i.icon, i.color) };
     }),
   };
 };

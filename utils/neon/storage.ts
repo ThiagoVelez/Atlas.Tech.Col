@@ -3,6 +3,7 @@
  * corrupto o manipulado nunca llega al tablero; en ese caso se empieza con un diseño vacío.
  */
 import { clampWidth, isNeonColor } from './colors';
+import { isTextStyle } from './font';
 import { isIconId } from './iconSearch';
 import type { NeonDesign, NeonIcon, NeonStroke, NeonText, Point } from './types';
 
@@ -33,13 +34,38 @@ const parseStroke = (raw: unknown): NeonStroke | null => {
   return points ? { id: s.id, color: s.color, points } : null;
 };
 
+/** Colores o fuentes por letra/parte: un valor válido o null en cada posición; lo demás se descarta. */
+const parsePerPart = <T,>(raw: unknown, max: number, valid: (v: unknown) => v is T): (T | null)[] | undefined => {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out = raw.slice(0, max).map((v) => (valid(v) ? v : null));
+  return out.some((v) => v !== null) ? out : undefined;
+};
+
+const MAX_ICON_PARTS = 64;
+/** Foto base de hasta ~2,5 MB (se reduce al subirla, así que esto solo frena datos manipulados). */
+export const MAX_PHOTO_CHARS = 3_500_000;
+export const isPhotoDataUrl = (v: unknown): v is string =>
+  typeof v === 'string' && v.length <= MAX_PHOTO_CHARS && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+
 const parseText = (raw: unknown): NeonText | null => {
   const t = raw as Partial<NeonText> | null;
   if (!t || !id(t.id) || !isNeonColor(t.color)) return null;
   if (typeof t.content !== 'string' || t.content.length > MAX_TEXT_CHARS) return null;
   if (!num(t.x) || !num(t.y) || !num(t.sizeCm) || t.sizeCm <= 0) return null;
-  if (t.style !== 'recta' && t.style !== 'cursiva') return null;
-  return { id: t.id, content: t.content, x: t.x, y: t.y, sizeCm: t.sizeCm, color: t.color, style: t.style };
+  if (!isTextStyle(t.style)) return null;
+  const charColors = parsePerPart(t.charColors, MAX_TEXT_CHARS, isNeonColor);
+  const charStyles = parsePerPart(t.charStyles, MAX_TEXT_CHARS, isTextStyle);
+  return {
+    id: t.id,
+    content: t.content,
+    x: t.x,
+    y: t.y,
+    sizeCm: t.sizeCm,
+    color: t.color,
+    style: t.style,
+    ...(charColors ? { charColors } : {}),
+    ...(charStyles ? { charStyles } : {}),
+  };
 };
 
 const MAX_ICONS = 60;
@@ -48,7 +74,8 @@ const parseIcon = (raw: unknown): NeonIcon | null => {
   const i = raw as Partial<NeonIcon> | null;
   if (!i || !id(i.id) || !isNeonColor(i.color) || !isIconId(i.icon)) return null;
   if (!num(i.x) || !num(i.y) || !num(i.sizeCm) || i.sizeCm <= 0) return null;
-  return { id: i.id, icon: i.icon, x: i.x, y: i.y, sizeCm: i.sizeCm, color: i.color };
+  const partColors = parsePerPart(i.partColors, MAX_ICON_PARTS, isNeonColor);
+  return { id: i.id, icon: i.icon, x: i.x, y: i.y, sizeCm: i.sizeCm, color: i.color, ...(partColors ? { partColors } : {}) };
 };
 
 export const parseDesign = (raw: unknown): NeonDesign | null => {
@@ -71,6 +98,7 @@ export const parseDesign = (raw: unknown): NeonDesign | null => {
     ...(typeof d.acrylic === 'boolean' ? { acrylic: d.acrylic } : {}),
     ...(d.acrylicShape === 'tablero' || d.acrylicShape === 'ajustado' || d.acrylicShape === 'silueta' ? { acrylicShape: d.acrylicShape } : {}),
     ...(typeof d.acrylicMarginCm === 'number' && Number.isFinite(d.acrylicMarginCm) ? { acrylicMarginCm: d.acrylicMarginCm } : {}),
+    ...(isPhotoDataUrl(d.basePhoto) ? { basePhoto: d.basePhoto } : {}),
   };
 };
 

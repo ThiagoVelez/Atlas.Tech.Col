@@ -26,6 +26,9 @@
 export type IconInfo = { id: string; label: string; keywords: string };
 
 export const ICON_CATALOG: readonly IconInfo[] = [
+  {"id":"hamburguesa-capas","label":"hamburguesa por capas","keywords":"comida rapida burger pan carne lechuga queso partes"},
+  {"id":"perro-caliente-capas","label":"perro caliente por capas","keywords":"hot dog salchicha pan salsa comida rapida partes"},
+  {"id":"helado-capas","label":"helado por capas","keywords":"cono barquillo postre bolas partes"},
   {"id":"coffee","label":"taza de café","keywords":"cafe tinto cafeteria"},
   {"id":"cup","label":"taza","keywords":"cafe te bebida caliente"},
   {"id":"mug","label":"pocillo","keywords":"cafe taza chocolate"},

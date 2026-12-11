@@ -4,11 +4,12 @@
  */
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { emptyDesign } from '../../../utils/neon/colors';
+import { hasElement } from '../../../utils/neon/edit';
 import { historyReducer, type History } from '../../../utils/neon/history';
 import { loadDesign, saveDesign } from '../../../utils/neon/storage';
 import type { NeonColorId, NeonDesign, TextStyle } from '../../../utils/neon/types';
 
-export type Tool = 'lapiz' | 'linea' | 'texto' | 'seleccionar' | 'borrar';
+export type Tool = 'lapiz' | 'linea' | 'texto' | 'seleccionar' | 'pintar' | 'borrar';
 
 const initial = (): History => {
   let design: NeonDesign | null = null;
@@ -28,7 +29,15 @@ export const useNeonEditor = () => {
   const [color, setColor] = useState<NeonColorId>('rosado');
   const [textStyle, setTextStyle] = useState<TextStyle>('recta');
   const [textSize, setTextSize] = useState(10);
-  const [selectedId, select] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Letras del texto o partes del ícono seleccionados (para pintarlas o cambiarles la fuente).
+  const [parts, setParts] = useState<number[]>([]);
+  // Cuánto se oscurece la foto del acrílico del cliente en el tablero (solo para ver mejor el neón).
+  const [photoDim, setPhotoDim] = useState(0.3);
+  const select = useCallback((id: string | null) => {
+    setSelectedId(id);
+    setParts([]);
+  }, []);
   const design = history.present;
 
   useEffect(() => {
@@ -49,8 +58,8 @@ export const useNeonEditor = () => {
 
   // Si el elemento seleccionado desaparece (deshacer, borrar), se quita la selección.
   useEffect(() => {
-    if (selectedId && !design.strokes.some((s) => s.id === selectedId) && !design.texts.some((t) => t.id === selectedId)) select(null);
-  }, [design, selectedId]);
+    if (selectedId && !hasElement(design, selectedId)) select(null);
+  }, [design, selectedId, select]);
 
   return {
     design,
@@ -70,6 +79,10 @@ export const useNeonEditor = () => {
     setTextSize,
     selectedId,
     select,
+    parts,
+    setParts,
+    photoDim,
+    setPhotoDim,
   };
 };
 

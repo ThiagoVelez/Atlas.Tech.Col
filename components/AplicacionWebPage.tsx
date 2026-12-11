@@ -89,8 +89,8 @@ const SERVICES_DATA: ServiceItem[] = [
     categoryLabel: 'En Línea',
     product: true,
     badge: 'Interactivo 3D',
-    description: 'Diseña carteles en neón flex y muéstrale al cliente cómo se verán sobre su pared, de día y de noche, en 3D. Dibuja a mano o pídeselo a Esmeralda, y descarga un PDF con las vistas.',
-    features: ['Tablero libre de dibujo', 'Fondos de pared reales', 'Vista 3D de día y de noche', 'Dibujo con IA sin registro', 'PDF para el cliente'],
+    description: 'Diseña carteles en neón flex y muéstrale al cliente cómo se verán sobre su pared o sobre su acrílico, de día y de noche, en 3D. Dibuja a mano, arma el cartel con fotos y texto o pídeselo a Esmeralda, y descarga un PDF con las vistas.',
+    features: ['Tablero libre de dibujo', 'Color y fuente por letra', 'Íconos pintados por partes', 'Neón sobre la foto del acrílico', 'Armar cartel con fotos y texto', 'PDF para el cliente'],
     icon: Lightbulb,
     color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
     action: 'neon'

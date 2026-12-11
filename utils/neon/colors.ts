@@ -39,8 +39,8 @@ export const emptyDesign = (wallId = 'ladrillo'): NeonDesign => ({
   texts: [],
 });
 
-/** El cartel va sobre acrílico salvo que se haya desmarcado la casilla. */
-export const hasAcrylic = (design: NeonDesign): boolean => design.acrylic !== false;
+/** El cartel va sobre acrílico salvo que se haya desmarcado la casilla; con la foto del acrílico del cliente, siempre. */
+export const hasAcrylic = (design: NeonDesign): boolean => design.acrylic !== false || !!design.basePhoto;
 
 /** Sin trazos, textos ni íconos. */
 export const isDesignEmpty = (design: NeonDesign): boolean =>

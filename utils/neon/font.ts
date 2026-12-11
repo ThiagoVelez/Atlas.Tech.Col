@@ -1,19 +1,44 @@
 /**
- * Texto en neón con fuentes Hershey de un solo trazo (cada letra es una línea, como se dobla el
- * neón flex). Las fuentes solo traen ASCII: tildes, ñ, ü, ¿ y ¡ se arman aquí sobre la letra base.
+ * Texto en neón con fuentes Hershey de trazo (cada letra es una línea, como se dobla el
+ * neón flex). Cada letra puede llevar su propio color y su propia fuente (charColors, charStyles). Las fuentes solo traen ASCII: tildes, ñ, ü, ¿ y ¡ se arman aquí sobre la letra base.
  * Datos: utils/neon/hersheyFonts.json (ver scripts/neon-fuente.mjs; MIT).
  */
 import fonts from './hersheyFonts.json';
 import { joinPaths, roundCorners } from './curves';
-import type { NeonText, Point } from './types';
+import type { NeonColorId, NeonText, Point, TextStyle } from './types';
 
 type Glyph = { d: string; o: number };
-const FONTS: Record<NeonText['style'], Glyph[]> = { recta: fonts.recta.chars, cursiva: fonts.cursiva.chars };
+const FONTS: Record<TextStyle, Glyph[]> = {
+  recta: fonts.recta.chars,
+  cursiva: fonts.cursiva.chars,
+  manuscrita: fonts.manuscrita.chars,
+  elegante: fonts.elegante.chars,
+  clasica: fonts.clasica.chars,
+  gotica: fonts.gotica.chars,
+};
+
+/** Fuentes en el orden en que se ofrecen, con su nombre en pantalla. */
+export const TEXT_STYLES: readonly { id: TextStyle; label: string }[] = [
+  { id: 'recta', label: 'Recta' },
+  { id: 'cursiva', label: 'Cursiva' },
+  { id: 'manuscrita', label: 'Manuscrita' },
+  { id: 'elegante', label: 'Elegante' },
+  { id: 'clasica', label: 'Clásica' },
+  { id: 'gotica', label: 'Gótica' },
+];
+
+const STYLE_IDS = new Set<string>(TEXT_STYLES.map((s) => s.id));
+export const isTextStyle = (v: unknown): v is TextStyle => typeof v === 'string' && STYLE_IDS.has(v);
+export const textStyleLabel = (id: TextStyle): string => TEXT_STYLES.find((s) => s.id === id)?.label ?? id;
+
+/** Las fuentes manuscritas tienen las minúsculas más bajas: ahí van las tildes. */
+const SCRIPT_STYLES = new Set<TextStyle>(['cursiva', 'manuscrita', 'elegante']);
 
 /** En la fuente, la mayúscula va de y = 1 (arriba) a y = 22 (línea base); la minúscula empieza en y = 8. */
 const CAP_TOP = 1;
 const CAP_HEIGHT = 21;
 const X_HEIGHT_TOP = 8;
+const SCRIPT_X_HEIGHT_TOP = 13;
 const SPACE_UNITS = 16;
 
 const BASE: Record<string, string> = {
@@ -38,7 +63,7 @@ const parseGlyph = (d: string): Point[][] => {
 };
 
 const glyphCache = new Map<string, Point[][]>();
-const glyphPaths = (style: NeonText['style'], ch: string): { paths: Point[][]; advance: number } | null => {
+const glyphPaths = (style: TextStyle, ch: string): { paths: Point[][]; advance: number } | null => {
   const glyph = FONTS[style][ch.charCodeAt(0) - 33];
   if (!glyph || ch.length !== 1) return null;
   const key = `${style}:${ch}`;
@@ -64,17 +89,29 @@ const rotate180 = (paths: Point[][]): Point[][] => {
 /** Radio de doblez del texto, como fracción de su altura: el neón flex no hace esquinas vivas. */
 const BEND_RADIUS = 0.08;
 
-/** Caminos del texto en centímetros, ya ubicados en (text.x, text.y). Caracteres sin glifo se saltan. */
-export const textToPaths = (text: NeonText): Point[][] => {
+/** Color y fuente de la letra i (las del texto si no tiene propios). */
+export const charColor = (text: NeonText, i: number): NeonColorId => text.charColors?.[i] ?? text.color;
+export const charStyle = (text: NeonText, i: number): TextStyle => text.charStyles?.[i] ?? text.style;
+
+export type TextPath = { points: Point[]; color: NeonColorId; charIndex: number };
+
+/**
+ * Caminos del texto en centímetros, ya ubicados en (text.x, text.y), con el color de su letra y la
+ * posición de esa letra en content. Caracteres sin glifo se saltan.
+ */
+export const textToColoredPaths = (text: NeonText): TextPath[] => {
   const scale = text.sizeCm / CAP_HEIGHT;
-  const out: Point[][] = [];
+  const out: TextPath[] = [];
   let cursor = 0;
-  for (const ch of text.content) {
+  // Se recorre por posición (no por punto de código) para que charColors/charStyles coincidan con content.
+  for (let index = 0; index < text.content.length; index++) {
+    const ch = text.content[index];
     if (ch === ' ') {
       cursor += SPACE_UNITS;
       continue;
     }
-    const glyph = glyphPaths(text.style, BASE[ch] ?? ch);
+    const style = charStyle(text, index);
+    const glyph = glyphPaths(style, BASE[ch] ?? ch);
     if (!glyph) {
       cursor += SPACE_UNITS;
       continue;
@@ -82,12 +119,17 @@ export const textToPaths = (text: NeonText): Point[][] => {
     let paths = glyph.paths;
     if (INVERTED.has(ch)) paths = rotate180(paths);
     const upper = ch !== ch.toLowerCase();
-    paths = joinPaths([...paths, ...marks(ch, glyph.advance / 2, upper ? CAP_TOP : X_HEIGHT_TOP)]);
+    const xTop = SCRIPT_STYLES.has(style) ? SCRIPT_X_HEIGHT_TOP : X_HEIGHT_TOP;
+    paths = joinPaths([...paths, ...marks(ch, glyph.advance / 2, upper ? CAP_TOP : xTop)]);
+    const color = charColor(text, index);
     for (const path of paths) {
       const placed = path.map(([gx, gy]) => [text.x + (cursor + gx) * scale, text.y + (gy - CAP_TOP) * scale] as Point);
-      out.push(roundCorners(placed, text.sizeCm * BEND_RADIUS));
+      out.push({ points: roundCorners(placed, text.sizeCm * BEND_RADIUS), color, charIndex: index });
     }
     cursor += glyph.advance;
   }
   return out;
 };
+
+/** Caminos del texto en centímetros (sin color), ya ubicados en (text.x, text.y). */
+export const textToPaths = (text: NeonText): Point[][] => textToColoredPaths(text).map((p) => p.points);

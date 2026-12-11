@@ -18,8 +18,9 @@ const DEFAULT_ACRYLIC_MARGIN_CM = 3;
 /** Medio ancho del neón flex (1 cm). */
 const TUBE_HALF_CM = 0.5;
 
+/** Con la foto del cartel del cliente, la lámina es la de la foto: siempre todo el tablero. */
 export const acrylicShape = (design: NeonDesign): AcrylicShape =>
-  design.acrylicShape === 'ajustado' || design.acrylicShape === 'silueta' ? design.acrylicShape : 'tablero';
+  !design.basePhoto && (design.acrylicShape === 'ajustado' || design.acrylicShape === 'silueta') ? design.acrylicShape : 'tablero';
 
 export const acrylicMargin = (design: NeonDesign): number => {
   const m = design.acrylicMarginCm;
@@ -44,6 +45,7 @@ export const silhouetteWidthCm = (design: NeonDesign): number => (acrylicMargin(
 
 /** Montaje para el PDF. */
 export const acrylicLabel = (design: NeonDesign): string => {
+  if (design.basePhoto) return 'Sobre el acrílico del cliente (foto)';
   if (!hasAcrylic(design)) return 'Sin acrílico, directo a la pared';
   const shape = acrylicShape(design);
   if (shape === 'tablero' || !designBounds(design)) return 'Acrílico transparente del tamaño del cartel';
@@ -73,9 +75,13 @@ export const centerDesign = (design: NeonDesign): NeonDesign => {
   };
 };
 
-/** Copia al diseño nuevo (por ejemplo el de Esmeralda) el montaje que ya se había elegido. */
+/**
+ * Copia al diseño nuevo (por ejemplo el de Esmeralda) el montaje que ya se había elegido. Si hay foto
+ * del acrílico del cliente, también la foto y la medida del cartel (que es la de la foto).
+ */
 export const keepMounting = (from: NeonDesign, to: NeonDesign): NeonDesign => ({
   ...to,
+  ...(from.basePhoto ? { basePhoto: from.basePhoto, widthCm: from.widthCm, heightCm: from.heightCm } : {}),
   ...(from.acrylic !== undefined ? { acrylic: from.acrylic } : {}),
   ...(from.acrylicShape !== undefined ? { acrylicShape: from.acrylicShape } : {}),
   ...(from.acrylicMarginCm !== undefined ? { acrylicMarginCm: from.acrylicMarginCm } : {}),

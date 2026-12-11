@@ -354,6 +354,48 @@ const SilhouetteAcrylic: React.FC<{ design: NeonDesign; mode: NeonMode; rect: Cm
   );
 };
 
+/**
+ * Foto del cartel de acrílico del cliente, impresa en la cara de la lámina: de día se ve con la luz de
+ * la escena y de noche apenas, iluminada por el propio neón.
+ */
+const BasePhoto: React.FC<{ design: NeonDesign; mode: NeonMode; onAcrylic: boolean }> = ({ design, mode, onAcrylic }) => {
+  const [tex, setTex] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    if (!design.basePhoto) return;
+    let alive = true;
+    let loaded: THREE.Texture | null = null;
+    new THREE.TextureLoader().load(design.basePhoto, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      loaded = t;
+      if (alive) setTex(t);
+      else t.dispose();
+    });
+    return () => {
+      alive = false;
+      loaded?.dispose();
+      setTex(null);
+    };
+  }, [design.basePhoto]);
+  if (!tex) return null;
+  const z = onAcrylic ? ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M + 0.0004 : 0.002;
+  const night = mode === 'noche';
+  return (
+    <mesh position={[0, 0, z]} receiveShadow>
+      <planeGeometry args={[design.widthCm / 100, design.heightCm / 100]} />
+      <meshStandardMaterial
+        key={tex.uuid}
+        map={tex}
+        emissiveMap={tex}
+        emissive="#ffffff"
+        emissiveIntensity={night ? 0.1 : 0}
+        roughness={0.35}
+        metalness={0}
+      />
+    </mesh>
+  );
+};
+
 const Acrylic: React.FC<{ design: NeonDesign; mode: NeonMode }> = ({ design, mode }) => {
   const rect = useMemo(() => acrylicRect(design), [design]);
   const shape = acrylicShape(design);
@@ -490,6 +532,7 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
         }} />
       {night && <NightLight design={design} specs={specs} wall={wall} />}
       {acrylic && <Acrylic design={design} mode={mode} />}
+      {design.basePhoto && <BasePhoto design={design} mode={mode} onAcrylic={acrylic} />}
       {specs.map((spec, i) => (
         <Tube key={i} spec={spec} mode={mode} quality={quality} />
       ))}

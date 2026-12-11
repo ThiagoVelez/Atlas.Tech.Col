@@ -1,0 +1,265 @@
+/**
+ * Convierte una foto o un logo en caminos de neón, en el navegador y sin servidor (lo mismo que se
+ * haría con OpenCV en Python: escala de grises, umbral de Otsu y contornos o esqueleto).
+ * - 'contorno': el borde de cada mancha (marching squares). Sirve para siluetas y logos rellenos.
+ * - 'centro': la línea central de cada trazo (adelgazamiento de Zhang-Suen). Sirve para letras a mano,
+ *   dibujos con marcador y logos de línea: sale un solo tubo por trazo, como se dobla el neón flex.
+ * Las coordenadas salen en píxeles de la imagen reducida (x a la derecha, y hacia abajo).
+ */
+import { pathLength, simplify } from './geometry';
+import type { Point } from './types';
+
+export type TraceMode = 'contorno' | 'centro';
+
+/** Máscara binaria: 1 = tinta (lo que se vuelve neón). */
+export type Mask = { width: number; height: number; data: Uint8Array };
+
+/** Luminancia (0–255) de una imagen RGBA; lo transparente cuenta como fondo blanco. */
+export const toGray = (rgba: Uint8ClampedArray | Uint8Array, width: number, height: number): Uint8Array => {
+  const out = new Uint8Array(width * height);
+  for (let i = 0; i < out.length; i++) {
+    const a = rgba[i * 4 + 3] / 255;
+    const lum = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+    out[i] = Math.round(lum * a + 255 * (1 - a));
+  }
+  return out;
+};
+
+/** Umbral de Otsu: el valor que mejor separa tinta y fondo. */
+export const otsuThreshold = (gray: Uint8Array): number => {
+  const hist = new Array<number>(256).fill(0);
+  for (const v of gray) hist[v]++;
+  const total = gray.length;
+  let sum = 0;
+  for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0;
+  let wB = 0;
+  let best = 0;
+  let threshold = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB;
+    const mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) ** 2;
+    if (between > best) [best, threshold] = [between, t];
+  }
+  return threshold;
+};
+
+/**
+ * Máscara de tinta: lo oscuro sobre fondo claro. Si la tinta ocupa más de la mitad, se supone fondo
+ * oscuro y se invierte (salvo que `invert` diga otra cosa explícitamente).
+ */
+export const toMask = (gray: Uint8Array, width: number, height: number, opts: { threshold?: number; invert?: boolean } = {}): Mask => {
+  const t = opts.threshold ?? otsuThreshold(gray);
+  const data = new Uint8Array(width * height);
+  let ink = 0;
+  for (let i = 0; i < data.length; i++) {
+    data[i] = gray[i] <= t ? 1 : 0;
+    ink += data[i];
+  }
+  const flip = opts.invert ?? ink > data.length / 2;
+  if (flip) for (let i = 0; i < data.length; i++) data[i] ^= 1;
+  return { width, height, data };
+};
+
+// ── Contornos (marching squares) ────────────────────────────────────────────
+
+type Edge = 0 | 1 | 2 | 3; // arriba, derecha, abajo, izquierda
+const SEGMENTS: Edge[][][] = [
+  [], [[3, 2]], [[2, 1]], [[3, 1]], [[0, 1]], [[3, 0], [2, 1]], [[0, 2]], [[3, 0]],
+  [[3, 0]], [[0, 2]], [[0, 1], [3, 2]], [[0, 1]], [[3, 1]], [[2, 1]], [[3, 2]], [],
+];
+const edgePoint = (x: number, y: number, e: Edge): Point =>
+  e === 0 ? [x + 0.5, y] : e === 1 ? [x + 1, y + 0.5] : e === 2 ? [x + 0.5, y + 1] : [x, y + 0.5];
+
+/** Bordes de las manchas de la máscara como caminos cerrados (en centros de píxel). */
+export const traceContours = (mask: Mask): Point[][] => {
+  const { width: w, height: h, data } = mask;
+  // Con un borde de fondo alrededor, todos los contornos cierran.
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : data[y * w + x]);
+  const key = (p: Point) => `${p[0] * 2},${p[1] * 2}`;
+  const segs: [Point, Point][] = [];
+  for (let y = -1; y < h; y++) {
+    for (let x = -1; x < w; x++) {
+      const c = at(x, y) * 8 + at(x + 1, y) * 4 + at(x + 1, y + 1) * 2 + at(x, y + 1);
+      for (const [a, b] of SEGMENTS[c]) segs.push([edgePoint(x + 0.5, y + 0.5, a), edgePoint(x + 0.5, y + 0.5, b)]);
+    }
+  }
+  const byPoint = new Map<string, number[]>();
+  segs.forEach(([a, b], i) => {
+    for (const p of [a, b]) {
+      const k = key(p);
+      const list = byPoint.get(k);
+      if (list) list.push(i);
+      else byPoint.set(k, [i]);
+    }
+  });
+  const used = new Uint8Array(segs.length);
+  const paths: Point[][] = [];
+  for (let i = 0; i < segs.length; i++) {
+    if (used[i]) continue;
+    used[i] = 1;
+    const path: Point[] = [segs[i][0], segs[i][1]];
+    let tail = segs[i][1];
+    for (;;) {
+      const next = (byPoint.get(key(tail)) ?? []).find((j) => !used[j]);
+      if (next === undefined) break;
+      used[next] = 1;
+      const [a, b] = segs[next];
+      tail = key(a) === key(tail) ? b : a;
+      path.push(tail);
+    }
+    paths.push(path);
+  }
+  return paths;
+};
+
+// ── Línea central (Zhang-Suen) ──────────────────────────────────────────────
+
+/** Adelgaza la máscara hasta dejar trazos de un píxel de ancho. */
+export const thin = (mask: Mask): Mask => {
+  const { width: w, height: h } = mask;
+  const d = Uint8Array.from(mask.data);
+  const px = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x]);
+  let changed = true;
+  const remove: number[] = [];
+  while (changed) {
+    changed = false;
+    for (let step = 0; step < 2; step++) {
+      remove.length = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (!d[y * w + x]) continue;
+          const n = [px(x, y - 1), px(x + 1, y - 1), px(x + 1, y), px(x + 1, y + 1), px(x, y + 1), px(x - 1, y + 1), px(x - 1, y), px(x - 1, y - 1)];
+          const b = n.reduce((s, v) => s + v, 0);
+          if (b < 2 || b > 6) continue;
+          let a = 0;
+          for (let k = 0; k < 8; k++) if (!n[k] && n[(k + 1) % 8]) a++;
+          if (a !== 1) continue;
+          if (step === 0 ? n[0] * n[2] * n[4] || n[2] * n[4] * n[6] : n[0] * n[2] * n[6] || n[0] * n[4] * n[6]) continue;
+          remove.push(y * w + x);
+        }
+      }
+      for (const i of remove) d[i] = 0;
+      if (remove.length) changed = true;
+    }
+  }
+  return { width: w, height: h, data: d };
+};
+
+const NEIGHBORS: Point[] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+
+/** Recorre un esqueleto de un píxel de ancho: un camino por tramo entre puntas y cruces, y los anillos. */
+export const traceSkeleton = (skel: Mask): Point[][] => {
+  const { width: w, height: h, data } = skel;
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && data[y * w + x] === 1;
+  const neighbors = (x: number, y: number): Point[] => NEIGHBORS.map(([dx, dy]) => [x + dx, y + dy] as Point).filter(([nx, ny]) => on(nx, ny));
+  const edgeKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+  const visited = new Set<string>();
+  const idx = (x: number, y: number) => y * w + x;
+  const paths: Point[][] = [];
+  const walk = (sx: number, sy: number, nx: number, ny: number) => {
+    const path: Point[] = [[sx + 0.5, sy + 0.5]];
+    let [px, py, cx, cy] = [sx, sy, nx, ny];
+    visited.add(edgeKey(idx(px, py), idx(cx, cy)));
+    for (;;) {
+      path.push([cx + 0.5, cy + 0.5]);
+      const next = neighbors(cx, cy).filter(([qx, qy]) => !(qx === px && qy === py) && !visited.has(edgeKey(idx(cx, cy), idx(qx, qy))));
+      // Se sigue solo por píxeles de paso (dos vecinos); en un cruce o una punta el tramo termina.
+      if (neighbors(cx, cy).length !== 2 || next.length !== 1) break;
+      const [qx, qy] = next[0];
+      visited.add(edgeKey(idx(cx, cy), idx(qx, qy)));
+      [px, py, cx, cy] = [cx, cy, qx, qy];
+    }
+    paths.push(path);
+  };
+  // Primero desde las puntas y los cruces; después, los anillos que quedan sueltos.
+  for (const pass of ['nodos', 'anillos'] as const) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!on(x, y)) continue;
+        const ns = neighbors(x, y);
+        if (pass === 'nodos' && ns.length === 2) continue;
+        for (const [qx, qy] of ns) if (!visited.has(edgeKey(idx(x, y), idx(qx, qy)))) walk(x, y, qx, qy);
+      }
+    }
+  }
+  return paths;
+};
+
+/**
+ * Une caminos cuyas puntas quedan a menos de `tol` (los esqueletos se cortan en cada escalón de un
+ * píxel): así una letra o un dibujo sale en pocos tubos largos.
+ */
+export const joinNear = (paths: Point[][], tol: number): Point[][] => {
+  const list = paths.map((p) => [...p]);
+  const close = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= tol;
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 0; i < list.length && !merged; i++) {
+      for (let j = i + 1; j < list.length && !merged; j++) {
+        const [a, b] = [list[i], list[j]];
+        let joined: Point[] | null = null;
+        if (close(a[a.length - 1], b[0])) joined = [...a, ...b.slice(1)];
+        else if (close(a[a.length - 1], b[b.length - 1])) joined = [...a, ...b.slice(0, -1).reverse()];
+        else if (close(a[0], b[b.length - 1])) joined = [...b, ...a.slice(1)];
+        else if (close(a[0], b[0])) joined = [...[...b].reverse(), ...a.slice(1)];
+        if (joined) {
+          list[i] = joined;
+          list.splice(j, 1);
+          merged = true;
+        }
+      }
+    }
+  }
+  return list;
+};
+
+// ── De la imagen a los caminos ──────────────────────────────────────────────
+
+export type TraceOptions = { mode: TraceMode; invert?: boolean; threshold?: number; maxPaths?: number };
+
+/**
+ * Caminos de neón de una imagen RGBA (ya reducida): simplificados, sin pedacitos sueltos y, como
+ * mucho, los `maxPaths` más largos.
+ */
+export const traceImage = (rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, opts: TraceOptions): Point[][] => {
+  const gray = toGray(rgba, width, height);
+  const mask = toMask(gray, width, height, { threshold: opts.threshold, invert: opts.invert });
+  const raw = opts.mode === 'centro' ? joinNear(traceSkeleton(thin(mask)), 1.5) : traceContours(mask);
+  const size = Math.max(width, height);
+  const minLen = size * (opts.mode === 'centro' ? 0.03 : 0.04);
+  return raw
+    .map((p) => simplify(p, 0.8))
+    .filter((p) => p.length >= 2 && pathLength(p) >= minLen)
+    .sort((a, b) => pathLength(b) - pathLength(a))
+    .slice(0, opts.maxPaths ?? 60);
+};
+
+export type Box = { x: number; y: number; w: number; h: number };
+
+/** Recuadro que contiene los caminos (null sin caminos). */
+export const pathsBox = (paths: Point[][]): Box | null => {
+  const pts = paths.flat();
+  if (!pts.length) return null;
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const [minX, minY] = [Math.min(...xs), Math.min(...ys)];
+  return { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+};
+
+/** Escala y centra los caminos dentro de `box` sin deformarlos. */
+export const fitPaths = (paths: Point[][], box: Box): Point[][] => {
+  const b = pathsBox(paths);
+  if (!b) return [];
+  const k = Math.min(box.w / Math.max(1e-6, b.w), box.h / Math.max(1e-6, b.h));
+  const ox = box.x + (box.w - b.w * k) / 2;
+  const oy = box.y + (box.h - b.h * k) / 2;
+  return paths.map((p) => p.map(([x, y]) => [ox + (x - b.x) * k, oy + (y - b.y) * k] as Point));
+};

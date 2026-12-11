@@ -16,15 +16,37 @@ export type NeonColorId =
   | 'azul'
   | 'morado';
 
-export type TextStyle = 'recta' | 'cursiva';
+/** Fuentes de trazo (Hershey). Las dos primeras son las originales; el resto se agregó después. */
+export type TextStyle = 'recta' | 'cursiva' | 'manuscrita' | 'elegante' | 'clasica' | 'gotica';
 
 export type NeonStroke = { id: string; color: NeonColorId; points: Point[] };
 
 /** Texto en neón: (x, y) es la esquina superior izquierda y sizeCm el alto de una mayúscula. */
-export type NeonText = { id: string; content: string; x: number; y: number; sizeCm: number; color: NeonColorId; style: TextStyle };
+export type NeonText = {
+  id: string;
+  content: string;
+  x: number;
+  y: number;
+  sizeCm: number;
+  color: NeonColorId;
+  style: TextStyle;
+  /** Color de cada letra (por posición en content); null o ausente = el color del texto. */
+  charColors?: (NeonColorId | null)[];
+  /** Fuente de cada letra (por posición en content); null o ausente = la fuente del texto. */
+  charStyles?: (TextStyle | null)[];
+};
 
 /** Ícono de línea del catálogo: (x, y) es la esquina superior izquierda de un cuadrado de sizeCm. */
-export type NeonIcon = { id: string; icon: string; x: number; y: number; sizeCm: number; color: NeonColorId };
+export type NeonIcon = {
+  id: string;
+  icon: string;
+  x: number;
+  y: number;
+  sizeCm: number;
+  color: NeonColorId;
+  /** Color de cada parte del ícono (índice de su tubo, ver iconUnitPaths); null o ausente = el color del ícono. */
+  partColors?: (NeonColorId | null)[];
+};
 
 export type NeonDesign = {
   version: 1;
@@ -41,6 +63,11 @@ export type NeonDesign = {
   acrylicShape?: AcrylicShape;
   /** Margen del acrílico alrededor del neón en las formas ajustadas, de 2 a 5 cm (por defecto 3). */
   acrylicMarginCm?: number;
+  /**
+   * Foto del cartel de acrílico del cliente (data URL JPEG/PNG/WebP), que ocupa todo el tablero:
+   * el local acomoda el neón flex encima. Sin foto, el cartel va directo sobre la pared.
+   */
+  basePhoto?: string;
 };
 
 export type AcrylicShape = 'tablero' | 'ajustado' | 'silueta';

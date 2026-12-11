@@ -6,7 +6,6 @@ import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { ICON_DATA } from '../../../utils/neon/iconData';
 import { searchIcons } from '../../../utils/neon/icons';
-import { colorHex } from '../../../utils/neon/colors';
 import { newElementId, type NeonEditor } from './useNeonEditor';
 
 const PAGE = 30;
@@ -16,7 +15,6 @@ const IconPicker: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const [limit, setLimit] = useState(PAGE);
   const results = useMemo(() => searchIcons(query), [query]);
   const shown = results.slice(0, limit);
-  const hex = colorHex(editor.color);
 
   const add = (icon: string) => {
     const { design } = editor;
@@ -49,7 +47,7 @@ const IconPicker: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       {results.length === 0 ? (
         <p className="text-xs text-neutral-500">No hay íconos con ese nombre. Prueba con otra palabra o pídeselo a Esmeralda.</p>
       ) : (
-        <div className="grid grid-cols-5 gap-1.5 rounded-lg bg-neutral-900 p-2" role="list" aria-label="Íconos">
+        <div className="grid grid-cols-5 gap-1.5 rounded-lg border border-neutral-200 bg-white p-2" role="list" aria-label="Íconos">
           {shown.map((i) => (
             <button
               key={i.id}
@@ -58,9 +56,9 @@ const IconPicker: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
               title={i.label}
               aria-label={`Agregar ícono: ${i.label}`}
               onClick={() => add(i.id)}
-              className="flex aspect-square items-center justify-center rounded-md hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emerald"
+              className="flex aspect-square items-center justify-center rounded-md text-neutral-900 hover:bg-emerald-50 hover:text-brand-emerald focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-emerald"
             >
-              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke={hex} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 {(ICON_DATA[i.id] ?? []).map((d, k) => (
                   <path key={k} d={d} />
                 ))}
@@ -75,7 +73,7 @@ const IconPicker: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         </button>
       )}
       <p className="text-[11px] text-neutral-500">
-        Íconos de{' '}
+        Los íconos “por capas” (hamburguesa, perro caliente, helado) se pintan parte por parte. Íconos de{' '}
         <a href="https://tabler.io/icons" target="_blank" rel="noopener noreferrer" className="underline">
           Tabler Icons
         </a>{' '}

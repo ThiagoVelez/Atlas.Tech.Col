@@ -14,26 +14,33 @@ import {
   MessageSquare,
   Minus,
   Move,
+  ImagePlus,
   Moon,
+  PaintBucket,
   PanelRightClose,
   PenLine,
   Redo2,
   RotateCcw,
   Sun,
   Type,
+  Trash2,
   Undo2,
+  Wand2,
   X,
 } from 'lucide-react';
 import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign, hasAcrylic, isDesignEmpty } from '../../../utils/neon/colors';
 import { designBounds, metersByColor } from '../../../utils/neon/geometry';
 import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMargin, acrylicShape, acrylicSizeLabel, centerDesign, keepMounting } from '../../../utils/neon/acrylic';
 import { buildNeonPdf } from '../../../utils/neon/reportPdf';
+import { TEXT_STYLES } from '../../../utils/neon/font';
+import { loadImageFile, photoToDataUrl } from '../../../utils/neon/image';
 import { wallById } from '../../../utils/neon/walls';
 import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
 import NeonBoard from './NeonBoard';
 import NeonChat from './NeonChat';
 import IconPicker from './IconPicker';
 import WallPicker from './WallPicker';
+import SignAssistant from './SignAssistant';
 import type { NeonCapture, NeonMode, NeonQuality } from './NeonScene3D';
 import { useNeonEditor, type NeonEditor, type Tool } from './useNeonEditor';
 
@@ -44,7 +51,8 @@ const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: numbe
   { id: 'lapiz', label: 'Lápiz', icon: PenLine },
   { id: 'linea', label: 'Línea', icon: Minus },
   { id: 'texto', label: 'Texto', icon: Type },
-  { id: 'seleccionar', label: 'Mover', icon: Move },
+  { id: 'seleccionar', label: 'Mover y editar', icon: Move },
+  { id: 'pintar', label: 'Pintar', icon: PaintBucket },
   { id: 'borrar', label: 'Borrar', icon: Eraser },
 ];
 
@@ -69,12 +77,82 @@ const Segment: React.FC<{ active: boolean; onClick: () => void; children: React.
   </button>
 );
 
-const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
+/**
+ * Cartel de acrílico del cliente: el local sube la foto del acrílico que le llevaron, acomoda el neón
+ * flex encima y entrega el PDF con cómo queda terminado.
+ */
+const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string) => void }> = ({ editor, onError }) => {
+  const { design, set } = editor;
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const { dataUrl, aspect } = photoToDataUrl(await loadImageFile(file));
+      // El cartel toma la proporción de la foto; el ancho real se ajusta en "Tamaño del cartel".
+      set({ ...design, basePhoto: dataUrl, heightCm: clampHeight(design.widthCm * aspect) });
+    } catch {
+      onError('No pudimos abrir esa foto. Prueba con una imagen JPG o PNG.');
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  };
+  return (
+    <section className="space-y-2">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Acrílico del cliente</h3>
+      <p className="text-xs text-neutral-500">Sube la foto del cartel de acrílico que te llevaron y acomoda el neón flex encima. El PDF muestra cómo queda terminado.</p>
+      <input ref={input} type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} aria-label="Foto del acrílico" />
+      {design.basePhoto ? (
+        <>
+          <img src={design.basePhoto} alt="Foto del acrílico del cliente" className="w-full max-h-32 object-contain rounded-lg border border-neutral-200 bg-neutral-50" />
+          <label className="block text-xs text-neutral-600">
+            Oscurecer la foto en el tablero
+            <input
+              type="range"
+              min={0}
+              max={0.7}
+              step={0.05}
+              value={editor.photoDim}
+              onChange={(e) => editor.setPhotoDim(Number(e.target.value))}
+              className="mt-1 w-full accent-brand-emerald"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => input.current?.click()} disabled={busy} className={`${btn} h-9 border border-neutral-300 text-neutral-800 hover:bg-neutral-100`}>
+              <ImagePlus size={15} /> Cambiar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = { ...design };
+                delete next.basePhoto;
+                set(next);
+              }}
+              className={`${btn} h-9 border border-neutral-300 text-neutral-800 hover:bg-neutral-100`}
+            >
+              <Trash2 size={15} /> Quitar foto
+            </button>
+          </div>
+          <p className="text-[11px] text-neutral-500">Pon el ancho real del acrílico en “Tamaño del cartel”: el alto sigue la proporción de la foto.</p>
+        </>
+      ) : (
+        <button type="button" onClick={() => input.current?.click()} disabled={busy} className={`${btn} w-full h-10 border-2 border-dashed border-neutral-300 text-neutral-800 hover:border-brand-emerald hover:bg-emerald-50`}>
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />} Subir foto del acrílico
+        </button>
+      )}
+    </section>
+  );
+};
+
+const SidePanel: React.FC<{ editor: NeonEditor; onError: (msg: string) => void }> = ({ editor, onError }) => {
   const { design, set } = editor;
   const meters = metersByColor(design);
   const sheetSize = acrylicSizeLabel(design);
   return (
     <div className="space-y-5 p-4">
+      <AcrylicPhotoSection editor={editor} onError={onError} />
       <section>
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Pared</h3>
         <WallPicker value={design.wallId} onChange={(wallId) => set({ ...design, wallId })} />
@@ -105,13 +183,14 @@ const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       {editor.tool === 'texto' && (
         <section className="space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Texto</h3>
-          <div className="flex gap-1 p-1 bg-neutral-100 rounded-lg">
-            {(['recta', 'cursiva'] as const).map((s) => (
-              <Segment key={s} active={editor.textStyle === s} onClick={() => editor.setTextStyle(s)}>
-                {s === 'recta' ? 'Recta' : 'Cursiva'}
+          <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Fuente">
+            {TEXT_STYLES.map((st) => (
+              <Segment key={st.id} active={editor.textStyle === st.id} onClick={() => editor.setTextStyle(st.id)}>
+                <span className="text-xs">{st.label}</span>
               </Segment>
             ))}
           </div>
+          <p className="text-[11px] text-neutral-500">Después de ponerlo, el texto queda abierto para cambiar letras, colores y fuente. Doble clic sobre un texto lo vuelve a abrir.</p>
           <label className="flex items-center justify-between gap-2 text-sm text-neutral-700">
             Alto de las letras (cm)
             <input
@@ -136,7 +215,12 @@ const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
               max={300}
               defaultValue={design.widthCm}
               key={`w-${design.widthCm}`}
-              onBlur={(e) => set({ ...design, widthCm: clampWidth(Number(e.target.value)) })}
+              onBlur={(e) => {
+                const widthCm = clampWidth(Number(e.target.value));
+                // Con la foto del acrílico, el alto acompaña al ancho para no deformar la foto.
+                const heightCm = design.basePhoto ? clampHeight((design.heightCm * widthCm) / design.widthCm) : design.heightCm;
+                set({ ...design, widthCm, heightCm });
+              }}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
               className="mt-1 w-full rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
             />
@@ -149,12 +233,17 @@ const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
               max={MAX_HEIGHT_CM}
               defaultValue={design.heightCm}
               key={`h-${design.heightCm}`}
-              onBlur={(e) => set({ ...design, heightCm: clampHeight(Number(e.target.value)) })}
+              onBlur={(e) => {
+                const heightCm = clampHeight(Number(e.target.value));
+                const widthCm = design.basePhoto ? clampWidth((design.widthCm * heightCm) / design.heightCm) : design.widthCm;
+                set({ ...design, widthCm, heightCm });
+              }}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
               className="mt-1 w-full rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
             />
           </label>
         </div>
+        {!design.basePhoto && (
         <label className="flex items-start gap-2.5 pt-1 text-sm text-neutral-800 cursor-pointer">
           <input
             type="checkbox"
@@ -167,7 +256,8 @@ const SidePanel: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
             <span className="block text-xs text-neutral-500">Lámina transparente donde va montado el neón. Sale igual en la vista 3D y en el PDF.</span>
           </span>
         </label>
-        {hasAcrylic(design) && (
+        )}
+        {hasAcrylic(design) && !design.basePhoto && (
           <div className="space-y-2 pl-6">
             <p className="text-xs text-neutral-600">Forma del acrílico</p>
             <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Forma del acrílico">
@@ -250,6 +340,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const [quality, setQuality] = useState<NeonQuality>('ligera');
   const [notice, setNotice] = useState<string | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [negocio, setNegocio] = useState('');
   const [cliente, setCliente] = useState('');
@@ -373,6 +464,9 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             {chatOpen ? <PanelRightClose size={16} /> : <MessageSquare size={16} />}
             {chatOpen ? 'Ocultar IA' : 'Mostrar IA'}
           </button>
+          <button type="button" onClick={() => setAssistantOpen(true)} aria-label="Armar cartel con fotos y texto" title="Armar cartel con fotos y texto" className={`${btn} h-9 px-3 border border-neutral-900 text-neutral-900 hover:bg-neutral-100`}>
+            <Wand2 size={16} /> <span className="hidden sm:inline">Armar cartel</span>
+          </button>
           <button type="button" onClick={() => setPdfOpen(true)} className={`${btn} h-9 px-3 bg-brand-emerald text-white hover:brightness-95`}>
             <Download size={16} /> <span>PDF</span>
           </button>
@@ -383,7 +477,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
 
         <div className="flex-1 min-h-0 flex">
           <aside className="hidden lg:block w-72 shrink-0 border-r border-neutral-200 overflow-y-auto">
-            <SidePanel editor={editor} />
+            <SidePanel editor={editor} onError={flash} />
           </aside>
 
           <main className="flex-1 min-w-0 flex flex-col">
@@ -391,7 +485,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             {/* En pantallas pequeñas, el panel abierto (pared o IA) ocupa el lugar del tablero. */}
             {mobilePanel && (
               <div className="lg:hidden flex-1 min-h-0 overflow-y-auto flex flex-col">
-                {mobilePanel === 'pared' ? <SidePanel editor={editor} /> : <NeonChat editor={editor} />}
+                {mobilePanel === 'pared' ? <SidePanel editor={editor} onError={flash} /> : <NeonChat editor={editor} />}
               </div>
             )}
             <div className={`relative flex-1 min-h-0 ${mobilePanel ? 'hidden lg:block' : ''}`}>
@@ -446,7 +540,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                     aria-expanded={mobilePanel === p}
                     className={`flex-1 h-10 text-sm font-semibold ${mobilePanel === p ? 'text-neutral-900 border-t-2 border-brand-emerald' : 'text-neutral-500'}`}
                   >
-                    {mobilePanel === p ? 'Volver al cartel' : p === 'pared' ? 'Pared, colores y tamaño' : 'Esmeralda (IA)'}
+                    {mobilePanel === p ? 'Volver al cartel' : p === 'pared' ? 'Acrílico, pared y colores' : 'Esmeralda (IA)'}
                   </button>
                 ))}
               </div>
@@ -462,6 +556,18 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           </aside>
         </div>
       </div>
+
+      {assistantOpen && (
+        <SignAssistant
+          editor={editor}
+          onClose={() => setAssistantOpen(false)}
+          onDone={(msg) => {
+            setAssistantOpen(false);
+            setTab('tablero');
+            flash(msg);
+          }}
+        />
+      )}
 
       {pdfOpen && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Descargar PDF">

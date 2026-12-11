@@ -1,7 +1,8 @@
 /**
  * Genera el catálogo de íconos de Neón Studio 3D a partir de Tabler Icons (MIT, devDependency).
  * Uso: node scripts/neon-iconos.mjs
- * Lee scripts/neon-iconos.json ([id de Tabler, nombre en español, palabras de búsqueda]) y escribe:
+ * Lee scripts/neon-iconos.json ([id de Tabler, nombre en español, palabras de búsqueda]) y los íconos
+ * propios por capas de scripts/neon-iconos-propios.json, y escribe:
  *   utils/neon/iconCatalog.ts  (ids, nombres y búsqueda: lo usa también el servidor de Esmeralda)
  *   utils/neon/iconData.ts     (los trazos de cada ícono, solo para la página)
  */
@@ -10,12 +11,18 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('..', import.meta.url);
 const tabler = new URL('node_modules/@tabler/icons/', root);
 const json = (url) => JSON.parse(readFileSync(url, 'utf8'));
-const catalog = json(new URL('scripts/neon-iconos.json', root));
+const tablerCatalog = json(new URL('scripts/neon-iconos.json', root));
+// Íconos propios de AtlasTechCol (dibujados por capas para pintar cada parte de un color): [id, nombre, palabras, [trazos d]].
+const own = json(new URL('scripts/neon-iconos-propios.json', root));
+const catalog = [...own.map(([id, label, keywords]) => [id, label, keywords]), ...tablerCatalog];
+const ownData = Object.fromEntries(own.map(([id, , , d]) => [id, d]));
 const nodes = json(new URL('tabler-nodes-outline.json', tabler));
 const { version } = json(new URL('package.json', tabler));
 const license = readFileSync(new URL('LICENSE', tabler), 'utf8').trim();
 
-const missing = catalog.filter(([id]) => !nodes[id]).map(([id]) => id);
+const missing = tablerCatalog.filter(([id]) => !nodes[id]).map(([id]) => id);
+const clash = own.filter(([id]) => nodes[id]).map(([id]) => id);
+if (clash.length) throw new Error(`Ids propios que ya existen en Tabler: ${clash.join(', ')}`);
 if (missing.length) throw new Error(`No existen en Tabler: ${missing.join(', ')}`);
 
 /** Cada elemento del ícono como trazo "d" (Tabler usa sobre todo path; círculos y demás se convierten). */
@@ -69,10 +76,10 @@ ${licenseBlock}
 
 /** Trazos de cada ícono en su cuadro de 24 x 24 (y hacia abajo). */
 export const ICON_DATA: Readonly<Record<string, readonly string[]>> = {
-${catalog.map(([id]) => `  ${JSON.stringify(id)}: ${JSON.stringify(nodes[id].map(toD))},`).join('\n')}
+${catalog.map(([id]) => `  ${JSON.stringify(id)}: ${JSON.stringify(ownData[id] ?? nodes[id].map(toD))},`).join('\n')}
 };
 `;
 
 writeFileSync(new URL('utils/neon/iconCatalog.ts', root), catalogTs);
 writeFileSync(new URL('utils/neon/iconData.ts', root), dataTs);
-console.log(`${catalog.length} íconos (Tabler ${version})`);
+console.log(`${catalog.length} íconos (${own.length} propios, Tabler ${version})`);
