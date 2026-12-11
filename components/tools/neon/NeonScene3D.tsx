@@ -150,10 +150,21 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
   const hex = colorHex(spec.color);
 
   if (mode === 'dia') {
+    // De día el neón flex encendido se ve del color pleno (no pastel): silicona de color que brilla por
+    // dentro, con un borde de luz suave alrededor aunque haya luz en el local.
     return (
-      <mesh geometry={geometries.core} castShadow>
-        <meshStandardMaterial color={mixWhite(hex, 0.6)} emissive={hex} emissiveIntensity={0.4} roughness={0.35} />
-      </mesh>
+      <group>
+        {/* Sin sumar la luz de la escena: el color de la luz más la del día lo lavaba a un tono pastel. */}
+        <mesh geometry={geometries.core} castShadow>
+          <meshBasicMaterial color={hex} toneMapped={false} />
+        </mesh>
+        <mesh geometry={geometries.halo}>
+          <meshBasicMaterial color={hex} transparent opacity={0.35} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh geometry={geometries.outer}>
+          <meshBasicMaterial color={hex} transparent opacity={0.08} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
     );
   }
   return (
