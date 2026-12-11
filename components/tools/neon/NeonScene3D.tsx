@@ -34,6 +34,8 @@ export type NeonQuality = 'ligera' | 'alta';
 export type NeonView = 'frente' | 'angulo';
 export type NeonCapture = (view: NeonView) => Promise<PdfImage>;
 
+import { captureDistance, shotCrop } from '../../../utils/neon/shot';
+
 const DEG = Math.PI / 180;
 /** Giro permitido: la pared es una foto, así que nunca se debe ver su borde. */
 export const AZIMUTH_LIMIT = 60 * DEG;
@@ -47,14 +49,6 @@ const mixWhite = (hex: string, amount: number) => new THREE.Color(hex).lerp(whit
 /** Distancia de cámara para ver el cartel con aire alrededor. */
 const frameDistance = (w: number, h: number) => (Math.max(w, h * 1.6) * 1.55) / (2 * Math.tan((FOV / 2) * DEG));
 
-/**
- * Distancia para que el cartel ocupe `fill` del ancho o del alto de la imagen (lo que llegue primero),
- * según la proporción real de la imagen. Las fotos del PDF lo usan para que el cartel se vea grande.
- */
-export const captureDistance = (w: number, h: number, aspect: number, fill: number) => {
-  const visibleH = Math.max(h / fill, w / (fill * Math.max(0.1, aspect)));
-  return visibleH / (2 * Math.tan((FOV / 2) * DEG));
-};
 
 // ── Pared ────────────────────────────────────────────────────────────────────
 
@@ -571,8 +565,11 @@ const CameraRig: React.FC<{
       const prev = camera.position.clone();
       const { azimuth, elevation } = view === 'angulo' ? ANGLE_VIEW : { azimuth: 0, elevation: 0 };
       // El cartel llena casi toda la foto (de frente el 82 %, en ángulo algo menos para que no se corte).
-      const aspect = gl.domElement.width / Math.max(1, gl.domElement.height);
-      const d = captureDistance(signW, signH, aspect, view === 'angulo' ? 0.7 : 0.82);
+      const canvas = gl.domElement;
+      const crop = shotCrop(canvas.width, canvas.height);
+      const fill = view === 'angulo' ? 0.7 : 0.82;
+      // En una vista vertical, el recorte es solo una franja del alto: el cartel debe caber en ella.
+      const d = Math.max(captureDistance(signW, signH, crop.fitAspect, fill, FOV), captureDistance(0, signH / crop.fitHeight, 1, fill, FOV));
       camera.position.set(
         d * Math.sin(azimuth) * Math.cos(elevation),
         d * Math.sin(elevation),
@@ -580,9 +577,12 @@ const CameraRig: React.FC<{
       );
       camera.lookAt(0, 0, 0);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const canvas = gl.domElement;
-      const bytes = atob(canvas.toDataURL('image/jpeg', 0.88).split(',')[1]);
-      const shot = { bytes, width: canvas.width, height: canvas.height };
+      const out = document.createElement('canvas');
+      out.width = crop.w;
+      out.height = crop.h;
+      out.getContext('2d')?.drawImage(canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+      const bytes = atob(out.toDataURL('image/jpeg', 0.88).split(',')[1]);
+      const shot = { bytes, width: crop.w, height: crop.h };
       camera.position.copy(prev);
       camera.lookAt(0, 0, 0);
       return shot;

@@ -3,6 +3,7 @@
  * pared real, se lo muestra al cliente en 3D de día y de noche, y le entrega un PDF.
  */
 import React, { Suspense, lazy, useRef, useState } from 'react';
+import NeonDialog from './NeonDialog';
 import {
   Box,
   Download,
@@ -802,9 +803,9 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
       )}
 
       {pdfOpen && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Descargar PDF">
+        <NeonDialog label="Descargar PDF" onClose={() => !pdfBusy && setPdfOpen(false)}>
           <form
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3"
+            className="w-full max-w-sm max-h-full overflow-y-auto rounded-2xl bg-white p-5 shadow-xl space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
               downloadPdf();
@@ -829,7 +830,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               </button>
             </div>
           </form>
-        </div>
+        </NeonDialog>
       )}
     </div>
   );

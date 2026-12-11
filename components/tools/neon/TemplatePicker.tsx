@@ -3,6 +3,7 @@
  * muestra cómo queda y con un clic pasa al tablero, lista para cambiar colores, textos o tamaño.
  */
 import React, { useMemo, useState } from 'react';
+import NeonDialog from './NeonDialog';
 import { LayoutTemplate, Search, X } from 'lucide-react';
 import { colorHex, emptyDesign, isDesignEmpty } from '../../../utils/neon/colors';
 import { designPaths } from '../../../utils/neon/geometry';
@@ -60,7 +61,7 @@ const TemplatePicker: React.FC<{ editor: NeonEditor; onClose: () => void; onDone
   };
 
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Plantillas de cartel">
+    <NeonDialog label="Plantillas de cartel" onClose={onClose}>
       <div className="w-full max-w-3xl max-h-full overflow-y-auto rounded-2xl bg-white p-4 shadow-xl space-y-3">
         <div className="flex items-center gap-2">
           <span className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-brand-emerald flex items-center justify-center">
@@ -137,7 +138,7 @@ const TemplatePicker: React.FC<{ editor: NeonEditor; onClose: () => void; onDone
           {design.basePhoto ? 'Tienes la foto del acrílico: la plantilla se acomoda centrada sobre ella.' : `El cartel queda de ${width} cm de ancho; luego lo cambias en “Tamaño del cartel”.`} Todo se puede editar después: textos, curva, colores, ícono y marco.
         </p>
       </div>
-    </div>
+    </NeonDialog>
   );
 };
 

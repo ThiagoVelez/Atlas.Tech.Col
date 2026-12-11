@@ -6,6 +6,7 @@
  * Todo queda en el tablero para retocarlo, y se puede deshacer.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import NeonDialog from './NeonDialog';
 import { ImagePlus, Loader2, Sparkles, Trash2, Wand2, X } from 'lucide-react';
 import { NEON_COLORS, colorHex, isDesignEmpty } from '../../../utils/neon/colors';
 import { buildSign, type SignLayout } from '../../../utils/neon/assistant';
@@ -211,7 +212,7 @@ export const SignAssistant: React.FC<{ editor: NeonEditor; onClose: () => void; 
   };
 
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Armar cartel">
+    <NeonDialog label="Armar cartel" onClose={onClose}>
       <div className="w-full max-w-3xl max-h-full overflow-y-auto rounded-2xl bg-white shadow-xl">
         <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-neutral-200 bg-white px-4 py-3">
           <Wand2 size={18} className="text-brand-emerald" />
@@ -307,7 +308,7 @@ export const SignAssistant: React.FC<{ editor: NeonEditor; onClose: () => void; 
           </section>
         </div>
       </div>
-    </div>
+    </NeonDialog>
   );
 };
 
