@@ -23,6 +23,7 @@ import { CurveEditor } from './CurveEditor';
 import {
   bendSegment,
   deleteNode,
+  fitVPath,
   moveHandle,
   moveNode,
   nearestOnPath,
@@ -143,7 +144,12 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     try {
       const r = await traceRegionAt(design.basePhoto, design.widthCm, design.heightCm, p, editor.traceSensitivity, editor.traceMode);
       if ('paths' in r) {
-        set({ ...design, strokes: [...design.strokes, ...r.paths.map((points) => ({ id: newElementId(), color, points }))] });
+        // Cada tubo calcado llega como vector (curvas con pocos nodos, sin perder el detalle): sale liso y se retoca con Curvas.
+        const strokes = r.paths.map((points) => {
+          const stroke = strokeFromVPath({ id: newElementId(), color, points: [] }, fitVPath(points, r.detailCm));
+          return stroke.points.length >= 2 ? stroke : { id: stroke.id, color, points };
+        });
+        set({ ...design, strokes: [...design.strokes, ...strokes] });
         setAssistNote(r.centro ? 'Parte delgada: el neón va por el centro' : 'Zona calcada con neón por el borde');
       } else {
         setAssistNote(

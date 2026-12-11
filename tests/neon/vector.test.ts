@@ -177,3 +177,31 @@ describe('trazos vectoriales en el diseño', () => {
     expect(path.nodes[1].p).toEqual([10, 10]);
   });
 });
+
+describe('las curvas no se pasan del dibujo', () => {
+  test('un rectángulo de esquinas redondeadas no hace colitas hacia afuera', () => {
+    // Contorno como el de Calcar: tramos rectos largos y esquinas redondeadas con muchos puntos.
+    const pts: Point[] = [];
+    const r = 2;
+    const corner = (cx: number, cy: number, a0: number) => {
+      for (let k = 0; k <= 8; k++) {
+        const a = a0 + (k / 8) * (Math.PI / 2);
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    corner(38, 2, -Math.PI / 2);
+    corner(38, 10, 0);
+    corner(2, 10, Math.PI / 2);
+    corner(2, 2, Math.PI);
+    pts.push(pts[0]);
+    const path = fitVPath(pts, 0.3);
+    expect(path.closed).toBe(true);
+    const out = sampleVPath(path);
+    const xs = out.map((p) => p[0]);
+    const ys = out.map((p) => p[1]);
+    expect(Math.min(...xs)).toBeGreaterThan(-0.15);
+    expect(Math.max(...xs)).toBeLessThan(40.15);
+    expect(Math.min(...ys)).toBeGreaterThan(-0.15);
+    expect(Math.max(...ys)).toBeLessThan(12.15);
+  });
+});

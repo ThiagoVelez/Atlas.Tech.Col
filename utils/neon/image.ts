@@ -349,7 +349,11 @@ export const TRACE_TOLERANCE: Record<TraceSensitivity, number> = { justo: 22, no
 export type TraceMode = 'auto' | 'borde' | 'fuera';
 
 /** Resultado de calcar: los tubos (uno o varios) y si van por el centro de una parte delgada o por su borde. */
-export type RegionTrace = { paths: Point[][]; centro: boolean } | { error: 'transparente' | 'muy-chica' | 'muy-grande' };
+/**
+ * Lo calcado: los caminos del tubo y `detailCm`, cuánto se puede simplificar al pasarlos a curvas
+ * (vector) sin perder el detalle (más fino el dibujo, más chico).
+ */
+export type RegionTrace = { paths: Point[][]; centro: boolean; detailCm: number } | { error: 'transparente' | 'muy-chica' | 'muy-grande' };
 
 /**
  * Más angosta que esto (cm), una zona se calca con un solo tubo por el centro (una raya, el trazo de una
@@ -383,6 +387,9 @@ export const maskThickness = (mask: Mask): number => {
  * que recorre el pepperoni o el champiñón de una pizza impresa. `gap` como en outlineAroundPhoto
  * ('borde' = el tubo encima del borde).
  */
+/** Tolerancia para pasar lo calcado a curvas: un 12 % del grosor del detalle, entre 0,8 mm y 4 mm. */
+export const vectorDetailCm = (thickCm: number) => Math.min(0.4, Math.max(0.08, thickCm * 0.12));
+
 export const traceRegionAt = async (
   src: string,
   widthCm: number,
@@ -418,7 +425,7 @@ export const traceRegionAt = async (
       // Cuanto más fina la línea, menos se simplifica: el tubo sigue cada detalle del trazo.
       .map((p) => smoothPath(p.map(([x, y]) => [x * kx, y * ky] as Point), 0.3, Math.min(0.3, Math.max(0.08, thickCm * 0.2))))
       .filter((p) => p.length >= 2 && pathLength(p) >= 0.8);
-    if (paths.length) return { paths, centro: true };
+    if (paths.length) return { paths, centro: true, detailCm: vectorDetailCm(thickCm) };
   }
   const offsetPx = outlineOffsetCm(gap) / k;
   const round = Math.min(0.45, widthCm * 0.02, Math.max(0.15, thickCm * 0.15));
@@ -434,5 +441,5 @@ export const traceRegionAt = async (
     .filter((h): h is Point[] => !!h)
     .map(toCm)
     .filter((h) => h.length >= 4 && pathLength(h) >= 1.5);
-  return { paths: [points, ...holes], centro: false };
+  return { paths: [points, ...holes], centro: false, detailCm: vectorDetailCm(thickCm) };
 };

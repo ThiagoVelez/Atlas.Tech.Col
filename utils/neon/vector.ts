@@ -68,8 +68,15 @@ const smoothHandles = (prev: Point | null, p: Point, next: Point | null): { i: P
   const a = prev ?? p;
   const b = next ?? p;
   const tangent = mul(sub(b, a), 1 / 6);
-  // En un extremo abierto, la manija apunta al vecino (un tercio del tramo, como Catmull-Rom repetido).
-  return { i: prev ? sub(p, tangent) : [...p] as Point, o: next ? add(p, tangent) : [...p] as Point };
+  const tl = len(tangent);
+  // Cada manija mide a lo sumo un 40 % de su tramo: con tramos desparejos (un tramo corto junto a una
+  // esquina redondeada) la curva no se pasa del dibujo ni hace una colita. Misma dirección: sigue sin quiebre.
+  const handle = (towards: Point | null, sign: 1 | -1): Point => {
+    if (!towards || tl < 1e-9) return [...p] as Point;
+    const max = distance(p, towards) * 0.4;
+    return add(p, mul(tangent, (sign * Math.min(tl, max)) / tl));
+  };
+  return { i: handle(prev, -1), o: handle(next, 1) };
 };
 
 /**
