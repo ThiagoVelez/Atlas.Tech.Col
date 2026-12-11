@@ -45,4 +45,25 @@ describe('buildSign', () => {
     expect(b).toBeLessThanOrEqual(100);
     expect(parseDesign(JSON.parse(JSON.stringify({ ...emptyDesign(), ...out })))).not.toBeNull();
   });
+  test('la foto de cada logo queda donde está su neón (para imprimirla debajo)', () => {
+    // Círculo de radio 40 centrado en (50, 50) dentro de una imagen de 100 x 100 px.
+    const out = buildSign({
+      widthCm: 80,
+      heightCm: 60,
+      logos: [{ paths: [circle(40)], color: 'rojo', size: { w: 100, h: 100 } }, { paths: [], color: 'azul', size: { w: 10, h: 10 } }],
+      lines: ['Hola'],
+      style: 'recta',
+      color: 'rojo',
+      layout: 'arriba',
+    });
+    const r = out.logoRects[0]!;
+    expect(out.logoRects[1]).toBeNull();
+    // El neón (de 10 a 90 px de la imagen) ocupa el 80 % central de la foto, en el mismo lugar.
+    const xs = out.strokes[0].points.map((p) => p[0]);
+    const ys = out.strokes[0].points.map((p) => p[1]);
+    expect(Math.min(...xs)).toBeCloseTo(r.x + r.w * 0.1, 0);
+    expect(Math.max(...xs)).toBeCloseTo(r.x + r.w * 0.9, 0);
+    expect(Math.min(...ys)).toBeCloseTo(r.y + r.h * 0.1, 0);
+    expect(r.w).toBeCloseTo(r.h, 5);
+  });
 });

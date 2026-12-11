@@ -2,6 +2,7 @@
  * "Armar cartel" de Neón Studio 3D: el local o el cliente sube fotos (un logo, un dibujo hecho a
  * mano), escribe lo que debe decir el cartel, y la herramienta lo arma:
  * - Con fotos y texto: cada foto se traza como neón en el navegador (trace.ts) y se reparte con el texto.
+ *   La foto misma (sin su fondo liso) se imprime en el acrílico, debajo de su neón.
  * - Con solo una descripción: Esmeralda (la IA) dibuja el cartel con íconos y texto.
  * Todo queda en el tablero para retocarlo, y se puede deshacer.
  */
@@ -13,14 +14,14 @@ import { buildSign, type SignLayout } from '../../../utils/neon/assistant';
 import { requestNeonDrawing } from '../../../utils/neon/aiClient';
 import { keepMounting } from '../../../utils/neon/acrylic';
 import { TEXT_STYLES } from '../../../utils/neon/font';
-import { imagePixels, loadImageFile } from '../../../utils/neon/image';
-import { pathsBox, traceImage, type TraceMode } from '../../../utils/neon/trace';
+import { composePrint, loadImageFile, suggestedLogoMode, traceLogo, type LogoTraceMode, type PrintPlacement } from '../../../utils/neon/image';
+import { pathsBox } from '../../../utils/neon/trace';
 import type { NeonColorId, Point, TextStyle } from '../../../utils/neon/types';
 import { MAX_PROMPT_CHARS } from '../../../netlify/lib/ia/neon';
 import type { NeonEditor } from './useNeonEditor';
 
 type Detail = 'bajo' | 'medio' | 'alto';
-const DETAIL_PX: Record<Detail, number> = { bajo: 140, medio: 220, alto: 340 };
+const DETAIL_PX: Record<Detail, number> = { bajo: 200, medio: 320, alto: 480 };
 const MAX_LOGOS = 3;
 
 type Logo = {
@@ -28,11 +29,21 @@ type Logo = {
   name: string;
   preview: string;
   img: HTMLImageElement;
-  mode: TraceMode;
+  mode: LogoTraceMode;
   detail: Detail;
   invert: boolean;
   color: NeonColorId;
+  /** Imprimir la foto en el acrílico, debajo del neón. */
+  print: boolean;
 };
+
+const MODES: readonly { id: LogoTraceMode; label: string; hint: string }[] = [
+  { id: 'silueta', label: 'Silueta', hint: 'Un tubo por el borde de afuera del logo.' },
+  { id: 'bordes', label: 'Bordes', hint: 'Un tubo por el borde de cada parte del dibujo.' },
+  { id: 'centro', label: 'Línea central', hint: 'Un tubo por el medio de cada línea (dibujos a mano).' },
+];
+
+type Traced ={ paths: Point[][]; width: number; height: number };
 
 const toPoints = (pts: Point[]) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
@@ -58,20 +69,19 @@ const ColorRow: React.FC<{ value: NeonColorId; onChange: (c: NeonColorId) => voi
 );
 
 /** Caminos trazados de una foto con sus opciones (se recalculan solo cuando cambian). */
-const useTrace = (logo: Logo) =>
+const useTrace = (logo: Logo): Traced =>
   useMemo(() => {
     try {
-      const { data, width, height } = imagePixels(logo.img, DETAIL_PX[logo.detail]);
-      return { paths: traceImage(data, width, height, { mode: logo.mode, invert: logo.invert || undefined }), width, height };
+      return traceLogo(logo.img, DETAIL_PX[logo.detail], logo.mode, logo.invert || undefined);
     } catch {
       return { paths: [] as Point[][], width: 1, height: 1 };
     }
   }, [logo.img, logo.detail, logo.mode, logo.invert]);
 
-const LogoCard: React.FC<{ logo: Logo; onChange: (l: Logo) => void; onRemove: () => void; onTraced: (paths: Point[][]) => void }> = ({ logo, onChange, onRemove, onTraced }) => {
+const LogoCard: React.FC<{ logo: Logo; onChange: (l: Logo) => void; onRemove: () => void; onTraced: (t: Traced) => void }> = ({ logo, onChange, onRemove, onTraced }) => {
   const traced = useTrace(logo);
   useEffect(() => {
-    onTraced(traced.paths);
+    onTraced(traced);
   }, [traced, onTraced]);
   const box = pathsBox(traced.paths);
   return (
@@ -87,6 +97,7 @@ const LogoCard: React.FC<{ logo: Logo; onChange: (l: Logo) => void; onRemove: ()
         <div className="h-28 rounded-lg bg-neutral-900 flex items-center justify-center overflow-hidden">
           {box ? (
             <svg viewBox={`${box.x - 4} ${box.y - 4} ${box.w + 8} ${box.h + 8}`} className="w-full h-full" fill="none" stroke={colorHex(logo.color)} strokeWidth={Math.max(box.w, box.h) / 70} strokeLinecap="round" strokeLinejoin="round" aria-label="Así queda en neón">
+              {logo.print && <image href={logo.preview} x={0} y={0} width={traced.width} height={traced.height} preserveAspectRatio="none" opacity={0.55} />}
               {traced.paths.map((p, i) => (
                 <polyline key={i} points={toPoints(p)} />
               ))}
@@ -96,13 +107,14 @@ const LogoCard: React.FC<{ logo: Logo; onChange: (l: Logo) => void; onRemove: ()
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Cómo trazar">
-        {(['centro', 'contorno'] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={logo.mode === m} onClick={() => onChange({ ...logo, mode: m })} className={`${btn} h-8 text-xs ${logo.mode === m ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-white'}`}>
-            {m === 'centro' ? 'Línea central' : 'Contorno'}
+      <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Cómo trazar">
+        {MODES.map((m) => (
+          <button key={m.id} type="button" title={m.hint} aria-pressed={logo.mode === m.id} onClick={() => onChange({ ...logo, mode: m.id })} className={`${btn} h-8 text-xs ${logo.mode === m.id ? 'bg-neutral-900 text-white' : 'text-neutral-700 hover:bg-white'}`}>
+            {m.label}
           </button>
         ))}
       </div>
+      <p className="-mt-1 text-[11px] text-neutral-500">{MODES.find((m) => m.id === logo.mode)?.hint} Si falta algo, lo dibujas después con el lápiz en el tablero.</p>
       <div className="flex items-center gap-2 text-xs text-neutral-600">
         <span>Detalle</span>
         <div className="flex gap-1 p-0.5 bg-neutral-100 rounded-lg" role="group" aria-label="Detalle">
@@ -117,6 +129,10 @@ const LogoCard: React.FC<{ logo: Logo; onChange: (l: Logo) => void; onRemove: ()
           Invertir
         </label>
       </div>
+      <label className="flex items-center gap-1.5 text-xs text-neutral-700 cursor-pointer">
+        <input type="checkbox" checked={logo.print} onChange={(e) => onChange({ ...logo, print: e.target.checked })} className="rounded border-neutral-300 text-brand-emerald focus:ring-brand-emerald" />
+        Imprimir la foto en el acrílico, debajo del neón
+      </label>
       <ColorRow label="Color del logo" value={logo.color} onChange={(color) => onChange({ ...logo, color })} />
     </div>
   );
@@ -126,7 +142,7 @@ export const SignAssistant: React.FC<{ editor: NeonEditor; onClose: () => void; 
   const { design } = editor;
   const input = useRef<HTMLInputElement>(null);
   const [logos, setLogos] = useState<Logo[]>([]);
-  const traced = useRef(new Map<string, Point[][]>());
+  const traced = useRef(new Map<string, Traced>());
   const [lines, setLines] = useState('');
   const [style, setStyle] = useState<TextStyle>('recta');
   const [color, setColor] = useState<NeonColorId>(editor.color);
@@ -152,9 +168,11 @@ export const SignAssistant: React.FC<{ editor: NeonEditor; onClose: () => void; 
           name: file.name,
           preview: URL.createObjectURL(file),
           img,
-          mode: 'centro',
+          // Un logo relleno (un escudo) se ve mejor por el contorno; un dibujo de líneas, por el centro.
+          mode: suggestedLogoMode(img),
           detail: 'medio',
           invert: false,
+          print: true,
           color: NEON_COLORS[(logos.length + added.length + 3) % NEON_COLORS.length].id,
         });
       } catch {
@@ -168,21 +186,39 @@ export const SignAssistant: React.FC<{ editor: NeonEditor; onClose: () => void; 
 
   const confirmReplace = () => isDesignEmpty(design) || window.confirm('Se reemplaza el cartel actual por el armado (puedes deshacerlo). ¿Seguir?');
 
-  const buildLocal = () => {
+  const buildLocal = async () => {
     const textLines = lines.split('\n');
-    const usable = logos.map((l) => ({ paths: traced.current.get(l.id) ?? [], color: l.color }));
+    const usable = logos.map((l) => {
+      const t = traced.current.get(l.id);
+      return { paths: t?.paths ?? [], color: l.color, size: t ? { w: t.width, h: t.height } : undefined };
+    });
     if (!usable.some((l) => l.paths.length) && !textLines.some((l) => l.trim())) {
       setError('Sube una foto o escribe el texto del cartel.');
       return;
     }
     if (!confirmReplace()) return;
     setBusy('local');
-    const { strokes, texts } = buildSign({ widthCm: design.widthCm, heightCm: design.heightCm, logos: usable, lines: textLines, style, color, layout });
-    editor.set({ ...design, strokes, texts, icons: [] });
+    const { strokes, texts, logoRects } = buildSign({ widthCm: design.widthCm, heightCm: design.heightCm, logos: usable, lines: textLines, style, color, layout });
+    const placements: PrintPlacement[] = logos.flatMap((l, i) => {
+      const r = logoRects[i];
+      return l.print && r ? [{ img: l.img, ...r }] : [];
+    });
+    let basePhoto: string | null = null;
+    try {
+      basePhoto = await composePrint(design.widthCm, design.heightCm, placements, design.basePhoto);
+    } catch {
+      setError('No pudimos imprimir la foto en el acrílico; el neón sí quedó armado.');
+    }
+    // La foto impresa va en el acrílico: si el cartel estaba sin lámina, se le pone.
+    editor.set({ ...design, strokes, texts, icons: [], ...(basePhoto ? { basePhoto, acrylic: true } : {}) });
     editor.select(null);
     editor.setTool('seleccionar');
     setBusy(null);
-    onDone('Cartel armado. Arrastra las piezas para acomodarlas, o haz doble clic en un texto para cambiar letras y colores.');
+    onDone(
+      basePhoto
+        ? 'Cartel armado: la foto va impresa en el acrílico y el neón encima. Si falta algún tubo, dibújalo con el lápiz. Para quitar la foto, usa "Quitar foto" en Acrílico del cliente.'
+        : 'Cartel armado. Si falta algún tubo, dibújalo con el lápiz. Arrastra las piezas para acomodarlas, o haz doble clic en un texto para cambiar letras y colores.',
+    );
   };
 
   const askAI = async () => {

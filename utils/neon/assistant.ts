@@ -4,7 +4,7 @@
  */
 import { smoothPath } from './geometry';
 import { textToPaths } from './font';
-import { fitPaths, type Box } from './trace';
+import { fitPaths, pathsBox, type Box } from './trace';
 import type { NeonColorId, NeonStroke, NeonText, Point, TextStyle } from './types';
 
 export type SignLayout = 'arriba' | 'izquierda';
@@ -12,8 +12,8 @@ export type SignLayout = 'arriba' | 'izquierda';
 export type SignInput = {
   widthCm: number;
   heightCm: number;
-  /** Caminos de cada logo (en las unidades de su imagen) y su color. */
-  logos: { paths: Point[][]; color: NeonColorId }[];
+  /** Caminos de cada logo (en las unidades de su imagen), su color y la medida de esa imagen. */
+  logos: { paths: Point[][]; color: NeonColorId; size?: { w: number; h: number } }[];
   /** Una línea de texto por renglón (los vacíos se ignoran). */
   lines: string[];
   style: TextStyle;
@@ -61,32 +61,48 @@ export const layoutLines = (lines: string[], box: Box, style: TextStyle, color: 
   });
 };
 
-/** Trazos de neón de los logos, uno al lado del otro dentro de `box`. */
-export const layoutLogos = (logos: SignInput['logos'], box: Box): NeonStroke[] => {
+/**
+ * Trazos de neón de los logos, uno al lado del otro dentro de `box`, y dónde quedó la imagen completa
+ * de cada logo (mismo orden que `logos`; null si no tiene trazos o medida), para imprimirla debajo.
+ */
+export const layoutLogos = (logos: SignInput['logos'], box: Box): { strokes: NeonStroke[]; rects: (Box | null)[] } => {
   const used = logos.filter((l) => l.paths.length);
-  if (!used.length) return [];
+  const rects: (Box | null)[] = logos.map(() => null);
+  if (!used.length) return { strokes: [], rects };
   const gap = box.w * 0.04;
   const cellW = (box.w - gap * (used.length - 1)) / used.length;
   const strokes: NeonStroke[] = [];
   used.forEach((logo, i) => {
     const cell = { x: box.x + i * (cellW + gap), y: box.y, w: cellW, h: box.h };
+    // La misma escala y el mismo corrimiento que fitPaths, aplicados a toda la imagen.
+    const b = pathsBox(logo.paths);
+    if (b && logo.size) {
+      const k = Math.min(cell.w / Math.max(1e-6, b.w), cell.h / Math.max(1e-6, b.h));
+      const ox = cell.x + (cell.w - b.w * k) / 2 - b.x * k;
+      const oy = cell.y + (cell.h - b.h * k) / 2 - b.y * k;
+      rects[logos.indexOf(logo)] = { x: ox, y: oy, w: logo.size.w * k, h: logo.size.h * k };
+    }
     for (const path of fitPaths(logo.paths, cell)) {
       const points = smoothPath(path).slice(0, MAX_POINTS);
       if (points.length >= 2 && strokes.length < MAX_STROKES) strokes.push({ id: newId(), color: logo.color, points });
     }
   });
-  return strokes;
+  return { strokes, rects };
 };
 
-/** Diseño armado: logos y texto repartidos en el cartel con margen. */
-export const buildSign = (input: SignInput): { strokes: NeonStroke[]; texts: NeonText[] } => {
+/** Diseño armado: logos y texto repartidos en el cartel con margen, y dónde quedó la imagen de cada logo. */
+export const buildSign = (input: SignInput): { strokes: NeonStroke[]; texts: NeonText[]; logoRects: (Box | null)[] } => {
   const { widthCm: W, heightCm: H } = input;
   const m = Math.min(W, H) * 0.07;
   const inner: Box = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
   const hasLogos = input.logos.some((l) => l.paths.length);
   const hasText = input.lines.some((l) => l.trim());
-  if (!hasLogos) return { strokes: [], texts: layoutLines(input.lines, inner, input.style, input.color) };
-  if (!hasText) return { strokes: layoutLogos(input.logos, inner), texts: [] };
+  const noRects = input.logos.map(() => null);
+  if (!hasLogos) return { strokes: [], texts: layoutLines(input.lines, inner, input.style, input.color), logoRects: noRects };
+  if (!hasText) {
+    const { strokes, rects } = layoutLogos(input.logos, inner);
+    return { strokes, texts: [], logoRects: rects };
+  }
   let logoBox: Box;
   let textBox: Box;
   if (input.layout === 'izquierda') {
@@ -98,5 +114,6 @@ export const buildSign = (input: SignInput): { strokes: NeonStroke[]; texts: Neo
     logoBox = { ...inner, h: inner.h * 0.56 };
     textBox = { x: inner.x, y: inner.y + logoBox.h + gap, w: inner.w, h: inner.h - logoBox.h - gap };
   }
-  return { strokes: layoutLogos(input.logos, logoBox), texts: layoutLines(input.lines, textBox, input.style, input.color) };
+  const { strokes, rects } = layoutLogos(input.logos, logoBox);
+  return { strokes, texts: layoutLines(input.lines, textBox, input.style, input.color), logoRects: rects };
 };

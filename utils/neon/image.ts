@@ -2,9 +2,10 @@
  * Fotos subidas en Neón Studio 3D (solo navegador): se leen del archivo, se reducen y se pasan a
  * JPEG para guardarlas con el diseño, o a píxeles para trazarlas como neón (ver trace.ts).
  */
-import { centerLines, distanceToInk, fillSmallHoles, innerHoles, shrinkMask, smoothMask, thin, maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask, looksLikeBackground, type Mask } from './trace';
+import { centerLines, distanceToInk, fillSmallHoles, innerHoles, shrinkMask, smoothMask, thin, maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask, looksLikeBackground, toGray, toMask, traceContours, otsuThreshold, type Mask } from './trace';
 import { pathLength, smoothPath } from './geometry';
 import { smoothLoop } from './curves';
+import { MAX_PHOTO_CHARS } from './storage';
 import type { Point } from './types';
 
 export const PHOTO_MAX_SIDE = 1600;
@@ -118,6 +119,223 @@ export const outlineAroundPhoto = async (
     outline.map(([x, y]) => [x * k, y * k] as Point),
     Math.min(CORNER_SMOOTH_CM[corners], widthCm * 0.03),
   );
+};
+
+/**
+ * Si la tinta tiene dos tonos bien distintos (líneas negras y rellenos de color), solo la parte más
+ * oscura: las líneas del dibujo. Null si la tinta es de un solo tono.
+ */
+const darkestLayer = (gray: Uint8Array, ink: Mask): Mask | null => {
+  const values: number[] = [];
+  for (let i = 0; i < gray.length; i++) if (ink.data[i]) values.push(gray[i]);
+  if (values.length < 50) return null;
+  const t = otsuThreshold(Uint8Array.from(values));
+  let [darkSum, dark, lightSum] = [0, 0, 0];
+  for (const v of values) {
+    if (v <= t) {
+      darkSum += v;
+      dark++;
+    } else lightSum += v;
+  }
+  const light = values.length - dark;
+  if (!dark || !light) return null;
+  // Que la parte oscura sea un tono propio (no solo el borde suavizado de una mancha) y no casi todo.
+  if (lightSum / light - darkSum / dark < 60 || dark < values.length * 0.12 || dark > values.length * 0.88) return null;
+  return { width: ink.width, height: ink.height, data: ink.data.map((v, i) => (v && gray[i] <= t ? 1 : 0)) };
+};
+
+/** Recuadro de un camino. */
+const pathBox = (p: Point[]) => {
+  const xs = p.map((q) => q[0]);
+  const ys = p.map((q) => q[1]);
+  return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+};
+
+/** Cada mancha de dibujo (píxeles conectados) en su propia máscara, de mayor a menor; sin las de menos de `minArea`. */
+const inkParts = (mask: Mask, minArea: number): Mask[] => {
+  const { width: w, height: h, data } = mask;
+  const seen = new Uint8Array(w * h);
+  const parts: { area: number; mask: Mask }[] = [];
+  for (let start = 0; start < w * h; start++) {
+    if (!data[start] || seen[start]) continue;
+    const part = new Uint8Array(w * h);
+    const stack = [start];
+    seen[start] = 1;
+    let area = 0;
+    while (stack.length) {
+      const i = stack.pop()!;
+      part[i] = 1;
+      area++;
+      const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j >= 0 && j < w * h && data[j] && !seen[j]) {
+          seen[j] = 1;
+          stack.push(j);
+        }
+      }
+    }
+    if (area >= minArea) parts.push({ area, mask: { width: w, height: h, data: part } });
+  }
+  return parts.sort((a, b) => b.area - a.area).slice(0, 12).map((p) => p.mask);
+};
+
+/**
+ * Cómo se traza un logo de "Armar cartel":
+ * - "silueta": un solo tubo por el borde de afuera del logo (lo más limpio sobre un logo impreso).
+ * - "bordes": un tubo por el borde de cada parte del dibujo (la silueta y las figuras de adentro).
+ * - "centro": un tubo por el medio de cada trazo (dibujos a mano, letras de un solo trazo).
+ */
+export type LogoTraceMode = 'silueta' | 'bordes' | 'centro';
+
+/**
+ * Traza un logo o dibujo de "Armar cartel" como neón. Devuelve los caminos en píxeles de la imagen
+ * reducida (width x height), que es lo que ocupa la foto completa. Antes de trazar, la máscara se
+ * alisa y se le quitan motas, rayitas y poros: así los tubos salen lisos y con curvas parejas.
+ */
+export const traceLogo = (
+  img: HTMLImageElement,
+  maxSide: number,
+  mode: LogoTraceMode,
+  invert?: boolean,
+): { paths: Point[][]; width: number; height: number } => {
+  // Una imagen chica se amplía (con suavizado) para que los bordes no salgan en escalones.
+  const { data, width, height } = imagePixels(img, maxSide, 3);
+  const size = Math.max(width, height);
+  const unit = size / 300;
+  // Sin el fondo liso, lo que queda es el logo completo (con sus partes blancas de adentro).
+  const whole = openMask(shapeMask(removeBackground(data, width, height), width, height), unit * 1.5);
+  const silhouette = outerOutline(fillSmallHoles(whole, size * size), unit * 0.6, unit * 3);
+  const outside = silhouette ? smoothLoop(silhouette, unit * 2.5) : null;
+  if (mode === 'silueta') return { paths: outside ? [outside] : [], width, height };
+  const gray = toGray(data, width, height);
+  const raw = toMask(gray, width, height, { invert });
+  let paths: Point[][];
+  if (mode === 'centro') {
+    // Logo con líneas oscuras y rellenos de color (un zorro naranja con contorno negro): el neón va
+    // sobre las líneas, no por el medio de las manchas de color.
+    const lines = invert ? raw : (darkestLayer(gray, raw) ?? raw);
+    const clean = smoothMask(fillSmallHoles(openMask(lines, unit * 0.6), (unit * 2) ** 2), Math.max(1, unit));
+    paths = [];
+    // Parte por parte: lo delgado lleva un tubo por el centro; lo grueso (una mancha, el relleno de un
+    // escudo) no tiene "centro" que seguir, así que el tubo va por su borde, como al calcar.
+    const around = (m: Mask) => {
+      const o = outerOutline(fillSmallHoles(m, size * size), 0, unit * 2);
+      if (o) paths.push(smoothLoop(o, unit * 1.6));
+    };
+    for (const part of inkParts(clean, size * size * 0.0006)) {
+      const thick = Math.max(1, maskThickness(part));
+      // Gruesa (el relleno de un escudo) o compacta, con poco largo para su grosor (la oreja del zorro, el
+      // triángulo de un escudo partido): no tiene una línea que seguir por el centro, va por su borde. Las
+      // líneas de verdad son mucho más largas que gruesas (más de 25 veces). Una mota compacta diminuta
+      // (un pedacito entre letras) no lleva tubo.
+      const area = maskArea(part);
+      if (thick >= size * 0.045 || area / (thick * thick) < 15) {
+        if (area >= size * size * 0.001) around(part);
+        continue;
+      }
+      // Dentro de una parte de líneas puede haber una mancha pegada mucho más gruesa que la línea: esa va
+      // por su borde y el resto de la parte, por el centro de cada línea.
+      const blobs = openMask(part, Math.max(unit * 2, thick * 0.9));
+      const blobParts = inkParts(blobs, thick * thick * 3);
+      const thin: Mask = blobParts.length ? { ...part, data: part.data.map((v, i) => (v && !blobs.data[i] ? 1 : 0)) } : part;
+      paths.push(...centerLines(thin, Math.max(2, thick)).map((p) => smoothPath(p, unit * 1.5, unit)));
+      blobParts.forEach(around);
+    }
+  } else {
+    // Sin las rayitas más finas que ~1 % del logo (las líneas blancas de un escudo, el borde dentado de un JPEG).
+    const shape = smoothMask(fillSmallHoles(openMask(raw, unit * 1.2), (unit * 3) ** 2), Math.max(1, unit * 1.5));
+    // Como lo haría un rotulista: la silueta y el contorno de afuera de cada parte grande, sin meterse
+    // en los huecos de las letras ni en los detalles chicos (ahí el tubo se enreda).
+    const parts = inkParts(shape, size * size * 0.012)
+      .map((part) => outerOutline(fillSmallHoles(part, size * size), 0, unit * 2))
+      .filter((o): o is Point[] => !!o)
+      .map((o) => smoothLoop(o, unit * 1.6));
+    const box = outside ? pathBox(outside) : null;
+    // La parte que es casi toda la silueta (el borde del escudo) no se repite.
+    const same = (p: Point[]) => {
+      if (!box) return false;
+      const b = pathBox(p);
+      return Math.abs(b.w - box.w) + Math.abs(b.h - box.h) < unit * 12;
+    };
+    paths = [...(outside ? [outside] : []), ...parts.filter((p) => !same(p))].slice(0, 12);
+  }
+  const minLen = size * (mode === 'centro' ? 0.04 : 0.08);
+  return {
+    paths: paths
+      .filter((p) => p.length >= 2 && pathLength(p) >= minLen)
+      .sort((a, b) => pathLength(b) - pathLength(a))
+      .slice(0, 40),
+    width,
+    height,
+  };
+};
+
+/**
+ * Modo inicial para una foto: un logo relleno (un escudo, una mancha de color) va por la silueta;
+ * un dibujo de líneas delgadas, por el centro de cada línea.
+ */
+export const suggestedLogoMode = (img: HTMLImageElement): LogoTraceMode => {
+  try {
+    const { data, width, height } = imagePixels(img, 200);
+    const mask = toMask(toGray(data, width, height), width, height);
+    // Recuadro que ocupa el dibujo.
+    let [minX, minY, maxX, maxY, ink] = [width, height, -1, -1, 0];
+    for (let i = 0; i < mask.data.length; i++) {
+      if (!mask.data[i]) continue;
+      const x = i % width;
+      const y = (i - x) / width;
+      ink++;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+    if (!ink) return 'silueta';
+    // Un logo relleno tiene tinta en buena parte de su recuadro; un dibujo a mano son líneas sueltas.
+    return ink / ((maxX - minX + 1) * (maxY - minY + 1)) > 0.25 ? 'silueta' : 'centro';
+  } catch {
+    return 'silueta';
+  }
+};
+
+/** Rectángulo (en cm del tablero) donde quedó la foto completa de un logo de "Armar cartel". */
+export type PrintPlacement = { img: HTMLImageElement; x: number; y: number; w: number; h: number };
+
+/**
+ * Imagen que se imprime en el acrílico debajo del neón: cada logo sin su fondo liso, en el mismo lugar
+ * donde quedó su neón, sobre un lienzo transparente del tamaño del cartel. Si ya había foto del
+ * acrílico, los logos van encima de ella. Devuelve un data URL que cabe en el diseño guardado.
+ */
+export const composePrint = async (
+  widthCm: number,
+  heightCm: number,
+  placements: PrintPlacement[],
+  under?: string,
+): Promise<string | null> => {
+  if (!placements.length) return null;
+  for (const maxSide of [1600, 1200, 900]) {
+    const k = maxSide / Math.max(widthCm, heightCm);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(widthCm * k));
+    canvas.height = Math.max(1, Math.round(heightCm * k));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = 'high';
+    if (under) ctx.drawImage(await loadImageUrl(under), 0, 0, canvas.width, canvas.height);
+    for (const p of placements) {
+      const w = Math.max(1, Math.round(p.w * k));
+      const h = Math.max(1, Math.round(p.h * k));
+      const { canvas: logo, ctx: lctx } = drawScaled(p.img, Math.max(w, h), undefined, 4);
+      const px = lctx.getImageData(0, 0, logo.width, logo.height);
+      px.data.set(removeBackground(px.data, logo.width, logo.height));
+      lctx.putImageData(px, 0, 0);
+      ctx.drawImage(logo, Math.round(p.x * k), Math.round(p.y * k), w, h);
+    }
+    // Con foto del acrílico debajo todo es opaco: JPEG pesa mucho menos. Sin ella, PNG para conservar lo transparente.
+    const url = under && !under.startsWith('data:image/png') ? canvas.toDataURL('image/jpeg', 0.86) : canvas.toDataURL('image/png');
+    if (url.length <= MAX_PHOTO_CHARS) return url;
+  }
+  return null;
 };
 
 /** Qué tan parecido tiene que ser el color para entrar en la zona calcada. */
