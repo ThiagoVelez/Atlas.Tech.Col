@@ -87,14 +87,16 @@ export const outlineOffsetCm = (gap: OutlineGap): number =>
   gap === 'borde' ? 0 : gap === 'pegado' ? TUBE_HALF_CM : Math.max(0, gap) + TUBE_HALF_CM;
 
 /** Radio con el que se suavizan las puntas del contorno: el neón flex no dobla en ángulo vivo. */
-export const OUTLINE_SMOOTH_CM = 1.5;
+export const OUTLINE_SMOOTH_CM = 1.2;
+/** Radio mínimo de los dobleces hacia adentro (escalones, almenas): el contorno pasa por encima de ellos. */
+export const OUTLINE_BEND_CM = 3;
 
 export const outlineAroundPhoto = async (src: string, widthCm: number, gap: OutlineGap): Promise<Point[] | null> => {
   const img = await loadImageUrl(src);
   const { data, width } = imagePixels(img, 400);
   const height = data.length / 4 / width;
   const k = widthCm / width;
-  const outline = outerOutline(shapeMask(data, width, height), outlineOffsetCm(gap) / k);
+  const outline = outerOutline(shapeMask(data, width, height), outlineOffsetCm(gap) / k, Math.min(OUTLINE_BEND_CM, widthCm * 0.06) / k);
   if (!outline) return null;
   return smoothLoop(
     outline.map(([x, y]) => [x * k, y * k] as Point),

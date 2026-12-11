@@ -315,19 +315,33 @@ export const distanceToInk = (mask: Mask): Float32Array => {
  * un logo). Devuelve un solo camino cerrado en píxeles de la imagen (puede salirse de ella si el
  * margen es grande), o null si no hay dibujo.
  */
-export const outerOutline = (mask: Mask, marginPx: number): Point[] | null => {
-  const pad = Math.ceil(marginPx) + 2;
+export const outerOutline = (mask: Mask, marginPx: number, roundPx = 0): Point[] | null => {
+  const pad = Math.ceil(marginPx + roundPx) + 2;
   const w = mask.width + pad * 2;
   const h = mask.height + pad * 2;
   const padded = new Uint8Array(w * h);
   for (let y = 0; y < mask.height; y++) for (let x = 0; x < mask.width; x++) padded[(y + pad) * w + x + pad] = mask.data[y * mask.width + x];
   const base: Mask = { width: w, height: h, data: padded };
-  const grown = marginPx > 0 ? (() => {
+  const reach = marginPx + roundPx;
+  let grown: Mask = base;
+  if (reach > 0) {
     const dist = distanceToInk(base);
     const data = new Uint8Array(w * h);
-    for (let i = 0; i < data.length; i++) data[i] = dist[i] <= marginPx ? 1 : 0;
-    return { width: w, height: h, data };
-  })() : base;
+    for (let i = 0; i < data.length; i++) data[i] = dist[i] <= reach ? 1 : 0;
+    grown = { width: w, height: h, data };
+  }
+  // Cierre: se crece de más y se encoge lo mismo. Los entrantes (escalones, almenas) quedan con una curva
+  // amplia de radio roundPx, como dobla el neón flex, y el contorno nunca se mete en el dibujo.
+  if (roundPx > 0) {
+    const outside: Mask = { width: w, height: h, data: grown.data.map((v) => (v ? 0 : 1)) };
+    const toOutside = distanceToInk(outside);
+    const data = new Uint8Array(w * h);
+    for (let i = 0; i < data.length; i++) data[i] = grown.data[i] && toOutside[i] > roundPx ? 1 : 0;
+    // Lo que el cierre recortara del margen pedido se devuelve: el tubo queda a la separación elegida.
+    const dist = distanceToInk(base);
+    for (let i = 0; i < data.length; i++) if (dist[i] <= marginPx) data[i] = 1;
+    grown = { width: w, height: h, data };
+  }
   const contours = traceContours(grown);
   if (!contours.length) return null;
   // El de afuera es el que encierra el recuadro más grande.

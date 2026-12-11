@@ -22,6 +22,7 @@ import {
   ACRYLIC_GAP_M,
   ACRYLIC_THICKNESS_M,
   TUBE_RADIUS_M,
+  TUBE_Z_M,
   acrylicSize,
   buildTubeSpecs,
   nightLightLevels,
@@ -154,15 +155,10 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
     // dentro, con un borde de luz suave alrededor aunque haya luz en el local.
     return (
       <group>
-        {/* Sin sumar la luz de la escena: el color de la luz más la del día lo lavaba a un tono pastel. */}
+        {/* Sin sumar la luz de la escena: el color de la luz más la del día lo lavaba a un tono pastel. El brillo
+            alrededor lo pone DayGlow, de una sola pasada, para que no se acumule en los dobleces. */}
         <mesh geometry={geometries.core} castShadow>
           <meshBasicMaterial color={hex} toneMapped={false} />
-        </mesh>
-        <mesh geometry={geometries.halo}>
-          <meshBasicMaterial color={hex} transparent opacity={0.35} depthWrite={false} toneMapped={false} />
-        </mesh>
-        <mesh geometry={geometries.outer}>
-          <meshBasicMaterial color={hex} transparent opacity={0.08} depthWrite={false} toneMapped={false} />
         </mesh>
       </group>
     );
@@ -187,6 +183,52 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
         </>
       )}
     </group>
+  );
+};
+
+/**
+ * Brillo del neón encendido de día, pintado en una lámina detrás del tubo. Cada color se traza de una
+ * vez (todos sus caminos juntos): donde el tubo dobla cerrado o se cruza, el brillo no se suma dos veces.
+ */
+const DayGlow: React.FC<{ design: NeonDesign }> = ({ design }) => {
+  const data = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const paths = designPaths(design);
+    if (!paths.length) return null;
+    const pad = 3;
+    const ppc = Math.min(12, 2048 / (Math.max(design.widthCm, design.heightCm) + pad * 2));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil((design.widthCm + pad * 2) * ppc);
+    canvas.height = Math.ceil((design.heightCm + pad * 2) * ppc);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(ppc, 0, 0, ppc, pad * ppc, pad * ppc);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const colors = [...new Set(paths.map((p) => p.color))];
+    const blur = 'filter' in ctx;
+    for (const [width, alpha, soft] of [[2.6, 0.16, 0.6], [1.7, 0.4, 0.25]] as const) {
+      if (blur) ctx.filter = `blur(${Math.max(1, soft * ppc)}px)`;
+      for (const color of colors) {
+        ctx.beginPath();
+        for (const p of paths) if (p.color === color) p.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.strokeStyle = colorHex(color);
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return { tex, w: (design.widthCm + pad * 2) / 100, h: (design.heightCm + pad * 2) / 100 };
+  }, [design]);
+  useEffect(() => () => data?.tex.dispose(), [data]);
+  if (!data) return null;
+  return (
+    <mesh position={[0, 0, TUBE_Z_M - TUBE_RADIUS_M * 0.6]}>
+      <planeGeometry args={[data.w, data.h]} />
+      <meshBasicMaterial map={data.tex} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 };
 
@@ -603,6 +645,7 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
       {night && <NightLight design={design} specs={specs} wall={wall} />}
       {acrylic && <Acrylic design={design} mode={mode} />}
       {design.basePhoto && <BasePhoto design={design} mode={mode} onAcrylic={acrylic} />}
+      {!night && <DayGlow design={design} />}
       {specs.map((spec, i) => (
         <Tube key={i} spec={spec} mode={mode} quality={quality} />
       ))}
