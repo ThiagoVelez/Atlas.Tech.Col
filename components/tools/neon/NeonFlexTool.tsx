@@ -19,6 +19,7 @@ import {
   PaintBucket,
   Scan,
   Scissors,
+  Sparkles,
   PanelRightClose,
   PenLine,
   Redo2,
@@ -500,6 +501,18 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               </Segment>
             ))}
           </div>
+          {(editor.tool === 'lapiz' || editor.tool === 'linea') && (
+            <button
+              type="button"
+              onClick={() => editor.setAssist(!editor.assist)}
+              aria-pressed={editor.assist}
+              title="Asistente de trazo: endereza rectas, hace círculos perfectos y une las líneas con esquinas suaves"
+              className={`${btn} h-9 px-2.5 border ${editor.assist ? 'border-brand-emerald bg-emerald-50 text-neutral-900' : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100'}`}
+            >
+              <Sparkles size={15} className={editor.assist ? 'text-brand-emerald' : ''} />
+              <span className="hidden lg:inline">Asistente</span>
+            </button>
+          )}
           <button type="button" onClick={editor.undo} disabled={!editor.canUndo} className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
             <Undo2 size={17} />
           </button>

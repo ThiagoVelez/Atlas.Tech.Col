@@ -21,6 +21,8 @@ const initial = (): History => {
   return { past: [], present: design ?? emptyDesign(), future: [] };
 };
 
+const ASSIST_KEY = 'atlastech:neon:asistente';
+
 export const newElementId = () => Math.random().toString(36).slice(2, 10);
 
 export const useNeonEditor = () => {
@@ -34,6 +36,22 @@ export const useNeonEditor = () => {
   const [parts, setParts] = useState<number[]>([]);
   // Cuánto se oscurece la foto del acrílico del cliente en el tablero (solo para ver mejor el neón).
   const [photoDim, setPhotoDim] = useState(0.3);
+  // Asistente de trazo: endereza rectas, hace círculos perfectos y une trazos con esquinas suaves.
+  const [assist, setAssistState] = useState(() => {
+    try {
+      return window.localStorage.getItem(ASSIST_KEY) !== 'no';
+    } catch {
+      return true;
+    }
+  });
+  const setAssist = useCallback((on: boolean) => {
+    setAssistState(on);
+    try {
+      window.localStorage.setItem(ASSIST_KEY, on ? 'si' : 'no');
+    } catch {
+      /* sin almacenamiento: vale para esta visita */
+    }
+  }, []);
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
     setParts([]);
@@ -64,6 +82,8 @@ export const useNeonEditor = () => {
   return {
     design,
     set,
+    assist,
+    setAssist,
     undo,
     redo,
     reset,

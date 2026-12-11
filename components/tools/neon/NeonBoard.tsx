@@ -5,7 +5,7 @@
  * Funciona con mouse y con el dedo (Pointer Events).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Sparkles, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
 import { elementBounds, elementParts, fitTextToBoard, hitPart, hitTest, paintElement, paintPart, pickElement, removeElement, scaleElement, translateElement, type PartHit } from '../../../utils/neon/edit';
 import { textToColoredPaths } from '../../../utils/neon/font';
@@ -15,6 +15,7 @@ import { acrylicRect, acrylicShape, silhouetteWidthCm } from '../../../utils/neo
 import { hasAcrylic } from '../../../utils/neon/colors';
 import type { Point } from '../../../utils/neon/types';
 import { designWall } from '../../../utils/neon/walls';
+import { assistStroke } from '../../../utils/neon/shapeAssist';
 import { newElementId, type NeonEditor } from './useNeonEditor';
 import { IconPartsEditor, TextEditor } from './ElementEditor';
 
@@ -32,7 +33,14 @@ const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 
 export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
-  const { design, set, tool, color, selectedId, select, parts } = editor;
+  const { design, set, tool, color, selectedId, select, parts, assist } = editor;
+  // Lo que corrigió el asistente con el último trazo (se muestra un momento).
+  const [assistNote, setAssistNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!assistNote) return;
+    const t = window.setTimeout(() => setAssistNote(null), 2200);
+    return () => window.clearTimeout(t);
+  }, [assistNote]);
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDragState] = useState<Drag | null>(null);
   // El arrastre también vive en una ref: al soltar el mouse se usa la última posición aunque React
@@ -160,11 +168,22 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const onPointerUp = () => {
     const drag = dragRef.current;
     if (!drag) return;
+    const assisted = (raw: Point[]) => {
+      // Se pega a los extremos que estén a menos de ~2 cm (más en carteles grandes).
+      const snap = Math.max(1.5, Math.max(design.widthCm, design.heightCm) * 0.025);
+      const r = assistStroke(raw, design.strokes, color, newElementId(), snap);
+      if (!r) return false;
+      set({ ...design, strokes: r.strokes });
+      setAssistNote(r.label);
+      return true;
+    };
     if (drag.kind === 'draw') {
-      const points = smoothPath(drag.points);
-      if (points.length >= 2) set({ ...design, strokes: [...design.strokes, { id: newElementId(), color, points }] });
+      if (!(assist && assisted(drag.points))) {
+        const points = smoothPath(drag.points);
+        if (points.length >= 2) set({ ...design, strokes: [...design.strokes, { id: newElementId(), color, points }] });
+      }
     } else if (drag.kind === 'line') {
-      if (Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > 0.5) {
+      if (Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > 0.5 && !(assist && assisted([drag.from, drag.to]))) {
         set({ ...design, strokes: [...design.strokes, { id: newElementId(), color, points: [drag.from, drag.to] }] });
       }
     } else if (drag.kind === 'move') {
@@ -359,6 +378,11 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         )}
       </svg>
 
+      {assistNote && (
+        <p role="status" className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow">
+          <Sparkles size={13} className="text-brand-emerald" aria-hidden /> {assistNote}
+        </p>
+      )}
       {selectedText && !textAt && <TextEditor editor={editor} text={selectedText} />}
       {selectedIcon && !textAt && <IconPartsEditor editor={editor} icon={selectedIcon} />}
       {textAt && (
