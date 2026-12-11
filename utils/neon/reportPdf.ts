@@ -26,7 +26,8 @@ import { colorHex, colorLabel } from './colors';
 import { metersByColor } from './geometry';
 import type { NeonDesign } from './types';
 
-export type NeonPdfShots = { dia: PdfImage; noche: PdfImage; angulo: PdfImage };
+/** `medida`: las mismas vistas con la lámina cortada a la medida del neón (silueta), si el cartel no la lleva ya. */
+export type NeonPdfShots = { dia: PdfImage; noche: PdfImage; angulo: PdfImage; medida?: { noche: PdfImage; dia: PdfImage; design: NeonDesign } };
 export type NeonPdfData = { design: NeonDesign; wallLabel: string; negocio?: string; cliente?: string; issuedAt?: Date };
 
 const hexToRgb = (hex: string): Rgb => {
@@ -93,7 +94,24 @@ export const buildNeonPdf = (data: NeonPdfData, shots: NeonPdfShots, logo: PdfIm
   const hAng = image('Im2', shots.angulo, MARGIN + half + 14, y, half, 220);
   y -= Math.max(hDia, hAng);
 
-  // Detalles en una segunda página.
+  // Con el acrílico cortado a la medida: otra página con las vistas de noche y de día.
+  if (shots.medida) {
+    pages.push([]);
+    y = PAGE_H - MARGIN - 10;
+    text('Con acrílico a la medida', MARGIN, 16, DARK, true);
+    y -= 18;
+    const size = acrylicSizeLabel(shots.medida.design);
+    text(`${acrylicLabel(shots.medida.design)}${size ? ` · lámina de ${size}` : ''}`, MARGIN, 10, BODY);
+    y -= 26;
+    text('DE NOCHE', MARGIN, 8.5, MUTED, true);
+    y -= 10;
+    y -= image('Im3', shots.medida.noche, MARGIN, y, CONTENT_W, 300) + 24;
+    text('DE DÍA', MARGIN, 8.5, MUTED, true);
+    y -= 10;
+    y -= image('Im4', shots.medida.dia, MARGIN, y, CONTENT_W, 260);
+  }
+
+  // Detalles en otra página.
   pages.push([]);
   y = PAGE_H - MARGIN - 10;
   text('Detalles del cartel', MARGIN, 16, DARK, true);
@@ -144,5 +162,8 @@ export const buildNeonPdf = (data: NeonPdfData, shots: NeonPdfShots, logo: PdfIm
     );
   });
 
-  return serializePdf(pages, logo, { dia: shots.dia, noche: shots.noche, angulo: shots.angulo });
+  // El orden fija los nombres: Im0 día, Im1 noche, Im2 ángulo, Im3 y Im4 a la medida.
+  const images: Record<string, PdfImage> = { dia: shots.dia, noche: shots.noche, angulo: shots.angulo };
+  if (shots.medida) Object.assign(images, { medidaNoche: shots.medida.noche, medidaDia: shots.medida.dia });
+  return serializePdf(pages, logo, images);
 };

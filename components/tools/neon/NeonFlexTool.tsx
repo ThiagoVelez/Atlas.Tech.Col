@@ -31,11 +31,12 @@ import {
   X,
 } from 'lucide-react';
 import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign, hasAcrylic, isDesignEmpty } from '../../../utils/neon/colors';
-import { designBounds, metersByColor } from '../../../utils/neon/geometry';
+import { designBounds, designPaths, metersByColor } from '../../../utils/neon/geometry';
 import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMargin, acrylicShape, acrylicSizeLabel, centerDesign, keepMounting } from '../../../utils/neon/acrylic';
-import { buildNeonPdf } from '../../../utils/neon/reportPdf';
+import { buildNeonPdf, type NeonPdfShots } from '../../../utils/neon/reportPdf';
+import type { NeonDesign } from '../../../utils/neon/types';
 import { TEXT_STYLES } from '../../../utils/neon/font';
-import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground } from '../../../utils/neon/image';
+import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground, type OutlineGap } from '../../../utils/neon/image';
 import { smoothPath } from '../../../utils/neon/geometry';
 import { newElementId } from './useNeonEditor';
 import { CUSTOM_WALL_ID, DEFAULT_CUSTOM_WALL_CM, MAX_CUSTOM_WALL_CM, MIN_CUSTOM_WALL_CM, clampWallWidth, designWall } from '../../../utils/neon/walls';
@@ -60,7 +61,12 @@ const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: numbe
   { id: 'borrar', label: 'Borrar', icon: Eraser },
 ];
 
-const OUTLINE_MARGINS = [1, 2, 3, 5];
+const OUTLINE_GAPS: { id: OutlineGap; label: string; hint: string }[] = [
+  { id: 'borde', label: 'Sobre el borde', hint: 'El tubo va encima del borde del dibujo' },
+  { id: 'pegado', label: 'Pegado', hint: 'El tubo toca el borde por fuera, sin espacio' },
+  { id: 1, label: '1 cm', hint: '1 cm de espacio entre el dibujo y el tubo' },
+  { id: 2, label: '2 cm', hint: '2 cm de espacio entre el dibujo y el tubo' },
+];
 const MARGINS = Array.from({ length: MAX_ACRYLIC_MARGIN_CM - MIN_ACRYLIC_MARGIN_CM + 1 }, (_, i) => MIN_ACRYLIC_MARGIN_CM + i);
 
 const MIN_HEIGHT_CM = 10;
@@ -104,7 +110,7 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
       if (input.current) input.current.value = '';
     }
   };
-  const [outlineMargin, setOutlineMargin] = useState(2);
+  const [outlineGap, setOutlineGap] = useState<OutlineGap>('pegado');
   const clearBackground = async () => {
     if (!design.basePhoto) return;
     setBusy(true);
@@ -120,7 +126,7 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
     if (!design.basePhoto) return;
     setBusy(true);
     try {
-      const outline = await outlineAroundPhoto(design.basePhoto, design.widthCm, outlineMargin);
+      const outline = await outlineAroundPhoto(design.basePhoto, design.widthCm, outlineGap);
       const points = outline ? smoothPath(outline) : [];
       if (points.length < 2) onError('No encontramos una figura clara en la foto. Prueba primero con “Quitar fondo liso”.');
       else set({ ...design, strokes: [...design.strokes, { id: newElementId(), color: editor.color, points }] });
@@ -172,13 +178,14 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
           <div className="rounded-lg border border-neutral-200 p-2 space-y-1.5">
             <p className="text-xs font-semibold text-neutral-800">Neón alrededor del dibujo</p>
             <p className="text-[11px] text-neutral-500">Traza un tubo del color elegido que rodea la figura de la foto (por ejemplo un escudo).</p>
-            <div className="grid grid-cols-4 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Separación del neón">
-              {OUTLINE_MARGINS.map((m) => (
-                <Segment key={m} active={outlineMargin === m} onClick={() => setOutlineMargin(m)} label={`Separación de ${m} cm`}>
-                  <span className="text-xs">{m} cm</span>
+            <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Separación del neón">
+              {OUTLINE_GAPS.map((g) => (
+                <Segment key={String(g.id)} active={outlineGap === g.id} onClick={() => setOutlineGap(g.id)} label={g.hint}>
+                  <span className="text-xs">{g.label}</span>
                 </Segment>
               ))}
             </div>
+            <p className="text-[11px] text-neutral-500">{OUTLINE_GAPS.find((g) => g.id === outlineGap)?.hint}. Las puntas salen redondeadas, como se dobla el neón flex.</p>
             <button type="button" onClick={addOutline} disabled={busy} className={`${btn} w-full h-9 bg-neutral-900 text-white hover:bg-neutral-800`}>
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Scan size={15} />} Poner neón alrededor
             </button>
@@ -332,7 +339,7 @@ const SidePanel: React.FC<{ editor: NeonEditor; onError: (msg: string) => void }
           </span>
         </label>
         )}
-        {hasAcrylic(design) && !design.basePhoto && (
+        {hasAcrylic(design) && (
           <div className="space-y-2 pl-6">
             <p className="text-xs text-neutral-600">Forma del acrílico</p>
             <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Forma del acrílico">
@@ -353,7 +360,7 @@ const SidePanel: React.FC<{ editor: NeonEditor; onError: (msg: string) => void }
                   ))}
                 </div>
                 <p className="text-xs text-neutral-500">
-                  {acrylicShape(design) === 'ajustado' ? 'Rectángulo que pasa por detrás de las letras.' : 'La lámina se corta siguiendo la forma de las letras.'}
+                  {acrylicShape(design) === 'ajustado' ? 'Rectángulo que pasa por detrás del neón.' : 'La lámina se corta siguiendo la forma del neón.'}
                   {sheetSize ? ` Medida: ${sheetSize}.` : ''}
                 </p>
               </>
@@ -417,6 +424,8 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const [pdfOpen, setPdfOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
+  /** Diseño que muestra la vista 3D solo mientras se captura el PDF (la versión con acrílico a la medida). */
+  const [captureDesign, setCaptureDesign] = useState<NeonDesign | null>(null);
   const [negocio, setNegocio] = useState('');
   const [cliente, setCliente] = useState('');
   const captureRef = useRef<NeonCapture | null>(null);
@@ -445,12 +454,25 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
       await wait(450);
       const noche = await captureRef.current!('frente');
       const angulo = await captureRef.current!('angulo');
-      const pdf = buildNeonPdf({ design, wallLabel: designWall(design).label, negocio, cliente }, { dia, noche, angulo }, await logo);
+      // Además, cómo queda con la lámina cortada a la medida del neón (si el cartel no la lleva ya).
+      let medida: NeonPdfShots['medida'];
+      if (acrylicShape(design) !== 'silueta' && designPaths(design).length) {
+        const fitted: NeonDesign = { ...design, acrylic: true, acrylicShape: 'silueta' };
+        setCaptureDesign(fitted);
+        await wait(700);
+        const medidaNoche = await captureRef.current!('frente');
+        setMode('dia');
+        await wait(450);
+        const medidaDia = await captureRef.current!('frente');
+        medida = { noche: medidaNoche, dia: medidaDia, design: fitted };
+      }
+      const pdf = buildNeonPdf({ design, wallLabel: designWall(design).label, negocio, cliente }, { dia, noche, angulo, medida }, await logo);
       downloadPdfBlob(pdf, `cartel-neon-${new Date().toISOString().slice(0, 10)}.pdf`);
       setPdfOpen(false);
     } catch {
       flash('No pudimos generar el PDF. Intenta de nuevo.');
     } finally {
+      setCaptureDesign(null);
       setMode(previous.mode);
       setTab(previous.tab);
       setPdfBusy(false);
@@ -576,10 +598,10 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                     }
                   >
                     <NeonScene3D
-                      design={design}
+                      design={captureDesign ?? design}
                       mode={mode}
                       quality={quality}
-                      acrylic={hasAcrylic(design)}
+                      acrylic={hasAcrylic(captureDesign ?? design)}
                       captureRef={captureRef}
                       resetRef={resetRef}
                       onQualityDrop={() => {

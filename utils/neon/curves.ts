@@ -70,3 +70,56 @@ export const roundCorners = (input: Point[], radius: number): Point[] => {
   out.push(points[points.length - 1]);
   return out;
 };
+
+/**
+ * Suaviza un contorno cerrado (como el neón que rodea un logo) para que el tubo no haga puntas: lo
+ * reparte en puntos parejos y promedia cada punto con sus vecinos a lo largo de unos `radius` cm.
+ * Devuelve el lazo cerrado (el último punto repite el primero).
+ */
+export const smoothLoop = (input: Point[], radius: number): Point[] => {
+  const pts = input.length > 1 && samePoint(input[0], input[input.length - 1]) ? input.slice(0, -1) : input.slice();
+  if (pts.length < 3 || radius <= 0) return input.slice();
+  let total = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    total += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  const step = radius / 3;
+  const n = Math.max(12, Math.round(total / step));
+  // Puntos repartidos a la misma distancia a lo largo del lazo.
+  const even: Point[] = [];
+  let seg = 0;
+  let segStart = 0;
+  for (let k = 0; k < n; k++) {
+    const at = (k * total) / n;
+    for (;;) {
+      const a = pts[seg % pts.length];
+      const b = pts[(seg + 1) % pts.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (at <= segStart + len || seg >= pts.length - 1) {
+        const t = len > 1e-9 ? Math.min(1, Math.max(0, (at - segStart) / len)) : 0;
+        even.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        break;
+      }
+      segStart += len;
+      seg++;
+    }
+  }
+  // Promedio móvil circular, dos pasadas (casi una campana de Gauss del ancho del radio).
+  let cur = even;
+  const half = 3;
+  for (let pass = 0; pass < 2; pass++) {
+    cur = cur.map((_, i) => {
+      let sx = 0;
+      let sy = 0;
+      for (let j = -half; j <= half; j++) {
+        const p = cur[(i + j + n) % n];
+        sx += p[0];
+        sy += p[1];
+      }
+      return [sx / (half * 2 + 1), sy / (half * 2 + 1)] as Point;
+    });
+  }
+  return [...cur, [cur[0][0], cur[0][1]]];
+};

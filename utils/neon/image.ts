@@ -3,6 +3,7 @@
  * JPEG para guardarlas con el diseño, o a píxeles para trazarlas como neón (ver trace.ts).
  */
 import { outerOutline, removeBackground, shapeMask } from './trace';
+import { smoothLoop } from './curves';
 import type { Point } from './types';
 
 export const PHOTO_MAX_SIDE = 1600;
@@ -72,11 +73,31 @@ export const photoWithoutBackground = async (src: string, maxSide = 1000): Promi
  * Camino de neón que rodea el dibujo de la foto (que ocupa todo el cartel de widthCm x heightCm),
  * a `marginCm` de su borde. En centímetros del tablero; null si no se encontró dibujo.
  */
-export const outlineAroundPhoto = async (src: string, widthCm: number, marginCm: number): Promise<Point[] | null> => {
+/** Medio ancho del tubo de neón flex (1 cm de ancho). */
+const TUBE_HALF_CM = 0.5;
+
+/**
+ * Separación entre el borde del dibujo y el neón que lo rodea. "borde": el centro del tubo va justo sobre
+ * el borde; "pegado": el tubo toca el borde por fuera; un número: esos centímetros de aire entre ambos.
+ */
+export type OutlineGap = 'borde' | 'pegado' | number;
+
+/** Distancia del borde del dibujo al centro del tubo para cada separación. */
+export const outlineOffsetCm = (gap: OutlineGap): number =>
+  gap === 'borde' ? 0 : gap === 'pegado' ? TUBE_HALF_CM : Math.max(0, gap) + TUBE_HALF_CM;
+
+/** Radio con el que se suavizan las puntas del contorno: el neón flex no dobla en ángulo vivo. */
+export const OUTLINE_SMOOTH_CM = 1.5;
+
+export const outlineAroundPhoto = async (src: string, widthCm: number, gap: OutlineGap): Promise<Point[] | null> => {
   const img = await loadImageUrl(src);
   const { data, width } = imagePixels(img, 400);
   const height = data.length / 4 / width;
   const k = widthCm / width;
-  const outline = outerOutline(shapeMask(data, width, height), marginCm / k);
-  return outline ? outline.map(([x, y]) => [x * k, y * k] as Point) : null;
+  const outline = outerOutline(shapeMask(data, width, height), outlineOffsetCm(gap) / k);
+  if (!outline) return null;
+  return smoothLoop(
+    outline.map(([x, y]) => [x * k, y * k] as Point),
+    Math.min(OUTLINE_SMOOTH_CM, widthCm * 0.03),
+  );
 };

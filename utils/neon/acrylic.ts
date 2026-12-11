@@ -18,9 +18,9 @@ const DEFAULT_ACRYLIC_MARGIN_CM = 3;
 /** Medio ancho del neón flex (1 cm). */
 const TUBE_HALF_CM = 0.5;
 
-/** Con la foto del cartel del cliente, la lámina es la de la foto: siempre todo el tablero. */
+/** Forma de la lámina. Con la foto del cliente también se puede cortar a la medida del neón (la foto se recorta igual). */
 export const acrylicShape = (design: NeonDesign): AcrylicShape =>
-  !design.basePhoto && (design.acrylicShape === 'ajustado' || design.acrylicShape === 'silueta') ? design.acrylicShape : 'tablero';
+  design.acrylicShape === 'ajustado' || design.acrylicShape === 'silueta' ? design.acrylicShape : 'tablero';
 
 export const acrylicMargin = (design: NeonDesign): number => {
   const m = design.acrylicMarginCm;
@@ -45,9 +45,12 @@ export const silhouetteWidthCm = (design: NeonDesign): number => (acrylicMargin(
 
 /** Montaje para el PDF. */
 export const acrylicLabel = (design: NeonDesign): string => {
-  if (design.basePhoto) return 'Sobre el acrílico del cliente (foto)';
   if (!hasAcrylic(design)) return 'Sin acrílico, directo a la pared';
   const shape = acrylicShape(design);
+  if (design.basePhoto) {
+    if (shape === 'tablero' || !designBounds(design)) return 'Sobre el acrílico del cliente (foto)';
+    return `Acrílico del cliente (foto) ${shape === 'ajustado' ? 'ajustado al neón' : 'cortado con la forma del neón'}, ${acrylicMargin(design)} cm de margen`;
+  }
   if (shape === 'tablero' || !designBounds(design)) return 'Acrílico transparente del tamaño del cartel';
   const kind = shape === 'ajustado' ? 'ajustado a las letras' : 'con la silueta de las letras';
   return `Acrílico ${kind}, ${acrylicMargin(design)} cm de margen`;

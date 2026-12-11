@@ -238,6 +238,54 @@ const rectCenterM = (design: NeonDesign, r: CmRect): [number, number] => [
   -(r.y + r.h / 2 - design.heightCm / 2) / 100,
 ];
 
+const isClosed = (pts: [number, number][]) =>
+  pts.length > 3 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 0.6;
+
+/** Dibuja en blanco la forma de la lámina (en cm del diseño) para recortar con ella la foto del cliente. */
+const drawSheetShape = (ctx: CanvasRenderingContext2D, design: NeonDesign) => {
+  const shape = acrylicShape(design);
+  const r = acrylicRect(design);
+  ctx.fillStyle = ctx.strokeStyle = '#ffffff';
+  if (shape !== 'silueta') {
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    return;
+  }
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = silhouetteWidthCm(design);
+  for (const p of designPaths(design)) {
+    ctx.beginPath();
+    p.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+    if (isClosed(p.points)) ctx.fill();
+  }
+};
+
+/** La foto del cliente recortada con la forma de la lámina a la medida (sin recorte con el tablero completo). */
+const clippedPhoto = (image: CanvasImageSource & { width: number; height: number }, design: NeonDesign): THREE.CanvasTexture | null => {
+  if (typeof document === 'undefined' || acrylicShape(design) === 'tablero' || !designPaths(design).length) return null;
+  const ppc = Math.min(12, 2048 / Math.max(design.widthCm, design.heightCm));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(2, Math.ceil(design.widthCm * ppc));
+  canvas.height = Math.max(2, Math.ceil(design.heightCm * ppc));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const mask = document.createElement('canvas');
+  mask.width = canvas.width;
+  mask.height = canvas.height;
+  const mctx = mask.getContext('2d');
+  if (!mctx) return null;
+  mctx.setTransform(ppc, 0, 0, ppc, 0, 0);
+  drawSheetShape(mctx, design);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(mask, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+};
+
 /** Lámina cortada con la silueta del neón: textura con el relleno casi transparente y el canto más claro. */
 const silhouetteTexture = (design: NeonDesign, r: CmRect): THREE.CanvasTexture | null => {
   if (typeof document === 'undefined') return null;
@@ -255,11 +303,14 @@ const silhouetteTexture = (design: NeonDesign, r: CmRect): THREE.CanvasTexture |
   ctx.lineJoin = 'round';
   const strokeAll = (style: string, lw: number) => {
     ctx.strokeStyle = style;
+    ctx.fillStyle = style;
     ctx.lineWidth = lw;
     for (const p of paths) {
       ctx.beginPath();
       p.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
+      // Un neón cerrado (como el que rodea un escudo) lleva la lámina llena por dentro.
+      if (isClosed(p.points)) ctx.fill();
     }
   };
   // Rojo: hasta el canto. Verde: el interior. Luego se pasa a blanco con transparencia según cada canal.
@@ -377,16 +428,22 @@ const BasePhoto: React.FC<{ design: NeonDesign; mode: NeonMode; onAcrylic: boole
       setTex(null);
     };
   }, [design.basePhoto]);
+  const clipped = useMemo(
+    () => (tex && onAcrylic ? clippedPhoto(tex.image as HTMLImageElement, design) : null),
+    [tex, design, onAcrylic],
+  );
+  useEffect(() => () => clipped?.dispose(), [clipped]);
   if (!tex) return null;
+  const shown = clipped ?? tex;
   const z = onAcrylic ? ACRYLIC_GAP_M + ACRYLIC_THICKNESS_M + 0.0004 : 0.002;
   const night = mode === 'noche';
   return (
     <mesh position={[0, 0, z]} receiveShadow>
       <planeGeometry args={[design.widthCm / 100, design.heightCm / 100]} />
       <meshStandardMaterial
-        key={tex.uuid}
-        map={tex}
-        emissiveMap={tex}
+        key={shown.uuid}
+        map={shown}
+        emissiveMap={shown}
         emissive="#ffffff"
         emissiveIntensity={night ? 0.1 : 0}
         // Los logos sin fondo (PNG transparente) se recortan: solo se ve lo impreso sobre el acrílico.
