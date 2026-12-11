@@ -5,6 +5,7 @@
 import { smoothPath } from './geometry';
 import { textToPaths } from './font';
 import { fitPaths, pathsBox, type Box } from './trace';
+import { fitVPath, strokeFromVPath } from './vector';
 import type { NeonColorId, NeonStroke, NeonText, Point, TextStyle } from './types';
 
 export type SignLayout = 'arriba' | 'izquierda';
@@ -83,8 +84,14 @@ export const layoutLogos = (logos: SignInput['logos'], box: Box): { strokes: Neo
       rects[logos.indexOf(logo)] = { x: ox, y: oy, w: logo.size.w * k, h: logo.size.h * k };
     }
     for (const path of fitPaths(logo.paths, cell)) {
-      const points = smoothPath(path).slice(0, MAX_POINTS);
-      if (points.length >= 2 && strokes.length < MAX_STROKES) strokes.push({ id: newId(), color: logo.color, points });
+      if (strokes.length >= MAX_STROKES) break;
+      // Cada línea llega como vector (curvas con pocos nodos): sale lisa y se retoca con la herramienta Curvas.
+      const stroke = strokeFromVPath({ id: newId(), color: logo.color, points: [] }, fitVPath(path));
+      if (stroke.points.length >= 2 && stroke.points.length <= MAX_POINTS) strokes.push(stroke);
+      else {
+        const points = smoothPath(path).slice(0, MAX_POINTS);
+        if (points.length >= 2) strokes.push({ id: stroke.id, color: logo.color, points });
+      }
     }
   });
   return { strokes, rects };

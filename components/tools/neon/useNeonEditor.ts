@@ -10,7 +10,7 @@ import { loadDesign, saveDesign } from '../../../utils/neon/storage';
 import type { NeonColorId, NeonDesign, TextStyle } from '../../../utils/neon/types';
 import type { TraceMode, TraceSensitivity } from '../../../utils/neon/image';
 
-export type Tool = 'lapiz' | 'linea' | 'texto' | 'seleccionar' | 'pintar' | 'borrar' | 'calcar';
+export type Tool = 'lapiz' | 'linea' | 'texto' | 'seleccionar' | 'curvas' | 'pintar' | 'borrar' | 'calcar';
 
 const initial = (): History => {
   let design: NeonDesign | null = null;

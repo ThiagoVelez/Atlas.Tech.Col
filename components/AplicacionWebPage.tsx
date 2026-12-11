@@ -90,7 +90,7 @@ const SERVICES_DATA: ServiceItem[] = [
     product: true,
     badge: 'Interactivo 3D',
     description: 'Diseña carteles en neón flex y muéstrale al cliente cómo se verán sobre su pared o sobre su acrílico, de día y de noche, en 3D. Dibuja a mano, arma el cartel con fotos y texto o pídeselo a Esmeralda, y descarga un PDF con las vistas.',
-    features: ['Plantillas de cartel profesional', 'Texto en arco y marcos con un clic', 'Calcar detalles de la foto', 'Tablero con asistente de trazo', 'Color y fuente por letra', 'Íconos pintados por partes', 'Neón sobre la foto del acrílico', 'Armar cartel con fotos y texto', 'PDF para el cliente'],
+    features: ['Plantillas de cartel profesional', 'Texto en arco y marcos con un clic', 'Calcar detalles de la foto', 'Curvas como vectores (nodos y manijas)', 'Tablero con asistente de trazo', 'Color y fuente por letra', 'Íconos pintados por partes', 'Neón sobre la foto del acrílico', 'Armar cartel con fotos y texto', 'PDF para el cliente'],
     icon: Lightbulb,
     color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
     action: 'neon'

@@ -19,11 +19,30 @@ import { assistStroke } from '../../../utils/neon/shapeAssist';
 import { traceRegionAt } from '../../../utils/neon/image';
 import { newElementId, type NeonEditor } from './useNeonEditor';
 import { IconPartsEditor, TextEditor } from './ElementEditor';
+import { CurveEditor } from './CurveEditor';
+import {
+  bendSegment,
+  deleteNode,
+  moveHandle,
+  moveNode,
+  nearestOnPath,
+  sampleVPath,
+  setNodeCorner,
+  simplifyVPath,
+  splitSegment,
+  strokeFromVPath,
+  strokeVPath,
+  type VPath,
+} from '../../../utils/neon/vector';
 
 const TUBE_CM = 1;
 
 type Drag =
   | { kind: 'draw'; points: Point[] }
+  // Curvas (vector): mover un nodo, una manija, o arrastrar la línea para curvarla (o tocarla para agregar un nodo).
+  | { kind: 'node'; id: string; index: number; from: Point; to: Point }
+  | { kind: 'handle'; id: string; index: number; which: 'i' | 'o'; to: Point }
+  | { kind: 'bend'; id: string; seg: number; t: number; from: Point; to: Point }
   | { kind: 'line'; from: Point; to: Point }
   | { kind: 'move'; id: string; from: Point; to: Point }
   | { kind: 'scale'; id: string; origin: Point; startDist: number; factor: number };
@@ -52,6 +71,13 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     setDragState(d);
   };
   const [hoverId, setHoverId] = useState<string | null>(null);
+  // Curvas: el nodo elegido y el tramo que se acaba de curvar (se muestran sus manijas).
+  const [activeNode, setActiveNode] = useState<number | null>(null);
+  const [activeSeg, setActiveSeg] = useState<number | null>(null);
+  useEffect(() => {
+    setActiveNode(null);
+    setActiveSeg(null);
+  }, [selectedId, tool]);
   const [hoverPart, setHoverPart] = useState<PartHit | null>(null);
   const [overHandle, setOverHandle] = useState(false);
   const [textAt, setTextAt] = useState<Point | null>(null);
@@ -69,6 +95,9 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const margin = Math.max(design.widthCm, design.heightCm) * 0.12;
   const view = { x: -margin, y: -margin, w: design.widthCm + margin * 2, h: design.heightCm + margin * 2 };
   const handle = Math.max(view.w, view.h) * 0.022;
+  // En pantallas táctiles los nodos y las manijas de Curvas se dibujan más grandes (se tocan con el dedo).
+  const touchScreen = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches, []);
+  const nodeSize = handle * (touchScreen ? 0.95 : 0.62);
 
   const toCm = (e: React.PointerEvent | PointerEvent): Point => {
     const svg = svgRef.current;
@@ -92,13 +121,17 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         editor.redo();
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
         e.preventDefault();
+        if (tool === 'curvas' && activeNode !== null) {
+          deleteActiveNode();
+          return;
+        }
         set(removeElement(design, selectedId));
         select(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editor, design, selectedId, set, select]);
+  }, [editor, design, selectedId, set, select, tool, activeNode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Calcar: se toca una zona de la foto del acrílico y el neón sigue su borde.
   const [tracing, setTracing] = useState(false);
@@ -130,6 +163,44 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
 
   const selectedBounds = selectedId ? elementBounds(design, selectedId) : null;
 
+  // ── Curvas: el trazo elegido como vector ──
+  const curveStroke = tool === 'curvas' && selectedId ? design.strokes.find((st) => st.id === selectedId) ?? null : null;
+  const curvePath = useMemo(() => (curveStroke ? strokeVPath(curveStroke) : null), [curveStroke]);
+  const commitPath = (path: VPath) => {
+    if (!curveStroke) return;
+    set({ ...design, strokes: design.strokes.map((st) => (st.id === curveStroke.id ? strokeFromVPath(st, path) : st)) });
+  };
+  const deleteActiveNode = () => {
+    if (!curvePath || activeNode === null) return;
+    const next = deleteNode(curvePath, activeNode);
+    if (next !== curvePath) {
+      commitPath(next);
+      setActiveNode(null);
+    }
+  };
+  /** Las manijas que se ven (y se pueden agarrar): las del nodo elegido y las del tramo recién curvado. */
+  const visibleHandles = (path: VPath): { index: number; which: 'i' | 'o' }[] => {
+    const out: { index: number; which: 'i' | 'o' }[] = [];
+    const n = path.nodes.length;
+    const pushIf = (index: number, which: 'i' | 'o') => {
+      const node = path.nodes[index];
+      if (!node) return;
+      const h = node[which];
+      if (Math.hypot(h[0] - node.p[0], h[1] - node.p[1]) > 1e-3 && !out.some((o) => o.index === index && o.which === which)) out.push({ index, which });
+    };
+    if (activeNode !== null) {
+      pushIf(activeNode, 'i');
+      pushIf(activeNode, 'o');
+      if (activeNode > 0 || path.closed) pushIf((activeNode - 1 + n) % n, 'o');
+      if (activeNode < n - 1 || path.closed) pushIf((activeNode + 1) % n, 'i');
+    }
+    if (activeSeg !== null && activeSeg < (path.closed ? n : n - 1)) {
+      pushIf(activeSeg, 'o');
+      pushIf((activeSeg + 1) % n, 'i');
+    }
+    return out;
+  };
+
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
     const p = toCm(e);
@@ -155,6 +226,36 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (tool === 'curvas') {
+      // Con el dedo hace falta un blanco más grande que con el mouse.
+      const grab = handle * (e.pointerType === 'touch' ? 1.6 : 1.1);
+      const near = (q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= grab;
+      if (curveStroke && curvePath) {
+        const h = visibleHandles(curvePath).find(({ index, which }) => near(curvePath.nodes[index][which]));
+        if (h) {
+          setDrag({ kind: 'handle', id: curveStroke.id, index: h.index, which: h.which, to: p });
+          return;
+        }
+        const nodeIndex = curvePath.nodes.findIndex((nd) => near(nd.p));
+        if (nodeIndex >= 0) {
+          setActiveNode(nodeIndex);
+          setActiveSeg(null);
+          setDrag({ kind: 'node', id: curveStroke.id, index: nodeIndex, from: p, to: p });
+          return;
+        }
+        const q = nearestOnPath(curvePath, p);
+        if (q && q.dist <= Math.max(tolerance, grab)) {
+          setDrag({ kind: 'bend', id: curveStroke.id, seg: q.seg, t: q.t, from: p, to: p });
+          return;
+        }
+      }
+      // Se elige otra línea. Los textos y los íconos tienen su propia edición.
+      const id = hitTest(design, p, tolerance);
+      if (id && design.strokes.some((st) => st.id === id)) select(id);
+      else if (id) setAssistNote('Los textos y los íconos se editan con Mover y editar (el texto se curva con Arco)');
+      else select(null);
+      return;
+    }
     if (tool === 'lapiz') setDrag({ kind: 'draw', points: [p] });
     else if (tool === 'linea') setDrag({ kind: 'line', from: p, to: p });
     else if (tool === 'seleccionar') {
@@ -194,7 +295,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     if (!current) return;
     if (current.kind === 'draw') setDrag({ ...current, points: [...current.points, p] });
     else if (current.kind === 'line') setDrag({ ...current, to: p });
-    else if (current.kind === 'move') setDrag({ ...current, to: p });
+    else if (current.kind === 'move' || current.kind === 'node' || current.kind === 'handle' || current.kind === 'bend') setDrag({ ...current, to: p });
     else setDrag({ ...current, factor: Math.hypot(p[0] - current.origin[0], p[1] - current.origin[1]) / current.startDist });
   };
 
@@ -222,18 +323,48 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     } else if (drag.kind === 'move') {
       const [dx, dy] = [drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]];
       if (Math.hypot(dx, dy) > 0.05) set(translateElement(design, drag.id, dx, dy));
-    } else if (Math.abs(drag.factor - 1) > 0.01) {
+    } else if (drag.kind === 'node' || drag.kind === 'handle' || drag.kind === 'bend') {
+      const moved = drag.kind === 'handle' || Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > handle * 0.25;
+      if (drag.kind === 'bend' && !moved && curvePath) {
+        // Un toque sobre la línea (sin arrastrar) agrega un nodo ahí, sin cambiar la forma.
+        const { path, index } = splitSegment(curvePath, drag.seg, drag.t);
+        commitPath(path);
+        setActiveNode(index);
+        setActiveSeg(null);
+        setAssistNote('Nodo agregado');
+      } else if (moved) {
+        const next = draggedPath(drag);
+        if (next) commitPath(next);
+        if (drag.kind === 'bend') {
+          setActiveSeg(drag.seg);
+          setActiveNode(null);
+        }
+      }
+    } else if (drag.kind === 'scale' && Math.abs(drag.factor - 1) > 0.01) {
       set(scaleElement(design, drag.id, drag.factor, drag.origin));
     }
     setDrag(null);
   };
 
-  // Lo que se ve mientras se arrastra: el diseño con el movimiento o la escala aplicados.
+  // Curvas: el camino con el arrastre en curso aplicado.
+  function draggedPath(d: Drag | null): VPath | null {
+    if (!d || !curvePath) return null;
+    if (d.kind === 'node') return moveNode(curvePath, d.index, [curvePath.nodes[d.index].p[0] + d.to[0] - d.from[0], curvePath.nodes[d.index].p[1] + d.to[1] - d.from[1]]);
+    if (d.kind === 'handle') return moveHandle(curvePath, d.index, d.which, d.to);
+    if (d.kind === 'bend') return bendSegment(curvePath, d.seg, d.t, [d.to[0] - d.from[0], d.to[1] - d.from[1]]);
+    return null;
+  }
+  const livePath = (drag && (drag.kind === 'node' || drag.kind === 'handle' || drag.kind === 'bend') ? draggedPath(drag) : null) ?? curvePath;
+
+  // Lo que se ve mientras se arrastra: el diseño con el movimiento, la escala o la curva aplicados.
   const shown = useMemo(() => {
     if (drag?.kind === 'move') return translateElement(design, drag.id, drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]);
     if (drag?.kind === 'scale') return scaleElement(design, drag.id, drag.factor, drag.origin);
+    if (livePath && curveStroke && livePath !== curvePath) {
+      return { ...design, strokes: design.strokes.map((st) => (st.id === curveStroke.id ? strokeFromVPath(st, livePath) : st)) };
+    }
     return design;
-  }, [design, drag]);
+  }, [design, drag, livePath, curvePath, curveStroke]);
   const shownBounds = selectedId ? elementBounds(shown, selectedId) : null;
   const hoverBounds = tool === 'seleccionar' && !drag && hoverId && hoverId !== selectedId ? elementBounds(design, hoverId) : null;
   const acrylicOverlay = useMemo(() => {
@@ -271,7 +402,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           : hoverId
             ? 'grab'
             : 'default'
-      : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : tool === 'pintar' ? (hoverPart ? 'pointer' : 'default') : tool === 'calcar' ? (tracing ? 'progress' : 'cell') : 'crosshair';
+      : tool === 'curvas' ? (drag ? 'grabbing' : 'pointer') : tool === 'borrar' ? 'not-allowed' : tool === 'texto' ? 'text' : tool === 'pintar' ? (hoverPart ? 'pointer' : 'default') : tool === 'calcar' ? (tracing ? 'progress' : 'cell') : 'crosshair';
 
   // Partes que se resaltan: la que se pintaría con Pintar y las letras o partes elegidas en el editor.
   const highlighted = useMemo(() => {
@@ -409,6 +540,39 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
             <rect x={shownBounds.maxX - handle / 2} y={shownBounds.maxY - handle / 2} width={handle} height={handle} fill="#00d26a" stroke="#fff" strokeWidth={view.w * 0.002} />
           </g>
         )}
+        {tool === 'curvas' && livePath && (
+          <g pointerEvents="none">
+            <polyline points={toPoints(sampleVPath(livePath))} fill="none" stroke="#00d26a" strokeWidth={view.w * 0.0022} />
+            {visibleHandles(livePath).map(({ index, which }) => {
+              const nd = livePath.nodes[index];
+              const h = nd[which];
+              return (
+                <g key={`${index}${which}`}>
+                  <line x1={nd.p[0]} y1={nd.p[1]} x2={h[0]} y2={h[1]} stroke="#ffffff" strokeOpacity={0.85} strokeWidth={view.w * 0.0018} />
+                  <circle cx={h[0]} cy={h[1]} r={nodeSize * 0.52} fill="#ffffff" stroke="#00d26a" strokeWidth={view.w * 0.002} />
+                </g>
+              );
+            })}
+            {livePath.nodes.map((nd, i) => {
+              const size = nodeSize;
+              const active = i === activeNode;
+              return (
+                <rect
+                  key={i}
+                  x={nd.p[0] - size / 2}
+                  y={nd.p[1] - size / 2}
+                  width={size}
+                  height={size}
+                  // Las esquinas se ven como rombos; los nodos suaves, como cuadros.
+                  transform={nd.corner ? `rotate(45 ${nd.p[0]} ${nd.p[1]})` : undefined}
+                  fill={active ? '#00d26a' : '#ffffff'}
+                  stroke={active ? '#ffffff' : '#00d26a'}
+                  strokeWidth={view.w * 0.002}
+                />
+              );
+            })}
+          </g>
+        )}
       </svg>
 
       {tracing && (
@@ -419,6 +583,30 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       {assistNote && !tracing && (
         <p role="status" className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow">
           <Sparkles size={13} className="text-brand-emerald" aria-hidden /> {assistNote}
+        </p>
+      )}
+      {tool === 'curvas' && curvePath && !drag && (
+        <CurveEditor
+          path={curvePath}
+          activeNode={activeNode}
+          showHint={activeNode === null && activeSeg === null}
+          onCorner={(corner) => activeNode !== null && commitPath(setNodeCorner(curvePath, activeNode, corner))}
+          onDeleteNode={deleteActiveNode}
+          onSimplify={() => {
+            const next = simplifyVPath(curvePath);
+            if (next === curvePath) setAssistNote('Ya tiene los nodos justos');
+            else {
+              commitPath(next);
+              setActiveNode(null);
+              setActiveSeg(null);
+            }
+          }}
+          onDone={() => select(null)}
+        />
+      )}
+      {tool === 'curvas' && !curveStroke && !assistNote && (
+        <p role="status" className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 w-max max-w-[92%] inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow">
+          <Sparkles size={13} className="shrink-0 text-brand-emerald" aria-hidden /> Toca una línea de neón para editarla como curva
         </p>
       )}
       {selectedText && !textAt && <TextEditor editor={editor} text={selectedText} />}

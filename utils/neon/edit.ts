@@ -1,7 +1,8 @@
 /** Operaciones del tablero sobre un elemento (trazo, texto o ícono) identificado por su id. */
 import { textToColoredPaths, textToPaths } from './font';
 import { iconColoredPaths, iconPaths } from './icons';
-import type { NeonColorId, NeonDesign, NeonText, Point, TextStyle } from './types';
+import type { NeonColorId, NeonDesign, NeonStroke, NeonText, Point, TextStyle } from './types';
+import { strokeFromVPath, strokeVPath } from './vector';
 
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
@@ -50,9 +51,17 @@ export const elementBounds = (design: NeonDesign, id: string): Bounds | null => 
   return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
 };
 
+/** Aplica una transformación a los puntos del trazo y, si es vectorial, también a sus nodos y manijas. */
+const mapStroke = (s: NeonStroke, f: (p: Point) => Point): NeonStroke => {
+  if (!s.nodes) return { ...s, points: s.points.map(f) };
+  // Vectorial: se transforman los nodos y la curva se vuelve a muestrear (así sigue al día con ellos).
+  const path = strokeVPath(s);
+  return strokeFromVPath(s, { closed: path.closed, nodes: path.nodes.map((n) => ({ ...n, p: f(n.p), i: f(n.i), o: f(n.o) })) });
+};
+
 export const translateElement = (design: NeonDesign, id: string, dx: number, dy: number): NeonDesign => ({
   ...design,
-  strokes: design.strokes.map((s) => (s.id === id ? { ...s, points: s.points.map(([x, y]) => [x + dx, y + dy] as Point) } : s)),
+  strokes: design.strokes.map((s) => (s.id === id ? mapStroke(s, ([x, y]) => [x + dx, y + dy]) : s)),
   texts: design.texts.map((t) => (t.id === id ? { ...t, x: t.x + dx, y: t.y + dy } : t)),
   ...(design.icons ? { icons: design.icons.map((i) => (i.id === id ? { ...i, x: i.x + dx, y: i.y + dy } : i)) } : {}),
 });
@@ -65,7 +74,7 @@ export const scaleElement = (design: NeonDesign, id: string, factor: number, ori
   const sc = ([x, y]: Point): Point => [origin[0] + (x - origin[0]) * f, origin[1] + (y - origin[1]) * f];
   return {
     ...design,
-    strokes: design.strokes.map((s) => (s.id === id ? { ...s, points: s.points.map(sc) } : s)),
+    strokes: design.strokes.map((s) => (s.id === id ? mapStroke(s, sc) : s)),
     texts: design.texts.map((t) => {
       if (t.id !== id) return t;
       const [x, y] = sc([t.x, t.y]);

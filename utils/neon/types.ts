@@ -19,7 +19,17 @@ export type NeonColorId =
 /** Fuentes de trazo (Hershey). Las dos primeras son las originales; el resto se agregó después. */
 export type TextStyle = 'recta' | 'cursiva' | 'manuscrita' | 'elegante' | 'clasica' | 'gotica';
 
-export type NeonStroke = { id: string; color: NeonColorId; points: Point[] };
+/**
+ * Nodo de un trazo vectorial: el punto `p` y sus manijas de entrada `i` y salida `o` (en cm, como en
+ * Illustrator; una manija igual a `p` no curva). `corner`: las manijas se mueven por separado.
+ */
+export type VectorNode = { p: Point; i: Point; o: Point; corner?: boolean };
+
+/**
+ * Trazo de neón. `points` es el tubo (lo que usan la vista 3D, los metros y el PDF). Si se editó como
+ * vector, `nodes` guarda sus curvas (y `closed` si se cierra sobre sí mismo); `points` es su curva muestreada.
+ */
+export type NeonStroke = { id: string; color: NeonColorId; points: Point[]; nodes?: VectorNode[]; closed?: boolean };
 
 /** Texto en neón: (x, y) es la esquina superior izquierda y sizeCm el alto de una mayúscula. */
 export type NeonText = {

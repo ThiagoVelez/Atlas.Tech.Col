@@ -6,7 +6,7 @@ import { clampWidth, isNeonColor } from './colors';
 import { isTextStyle } from './font';
 import { clampWallWidth } from './walls';
 import { isIconId } from './iconSearch';
-import type { NeonDesign, NeonIcon, NeonStroke, NeonText, Point } from './types';
+import type { NeonDesign, NeonIcon, NeonStroke, NeonText, Point, VectorNode } from './types';
 
 export const STORAGE_KEY = 'atlastech:neon:v1';
 
@@ -28,11 +28,28 @@ const parsePoints = (raw: unknown): Point[] | null => {
   return pts;
 };
 
+const MAX_NODES = 500;
+const point = (v: unknown): v is Point => Array.isArray(v) && v.length === 2 && num(v[0]) && num(v[1]);
+
+/** Nodos de un trazo vectorial; si alguno no es válido se descartan todos (el trazo queda con sus puntos). */
+const parseNodes = (raw: unknown): VectorNode[] | undefined => {
+  if (!Array.isArray(raw) || raw.length < 2 || raw.length > MAX_NODES) return undefined;
+  const nodes: VectorNode[] = [];
+  for (const n of raw) {
+    const v = n as Partial<VectorNode> | null;
+    if (!v || !point(v.p) || !point(v.i) || !point(v.o)) return undefined;
+    nodes.push({ p: [v.p[0], v.p[1]], i: [v.i[0], v.i[1]], o: [v.o[0], v.o[1]], ...(v.corner === true ? { corner: true } : {}) });
+  }
+  return nodes;
+};
+
 const parseStroke = (raw: unknown): NeonStroke | null => {
   const s = raw as Partial<NeonStroke> | null;
   if (!s || !id(s.id) || !isNeonColor(s.color)) return null;
   const points = parsePoints(s.points);
-  return points ? { id: s.id, color: s.color, points } : null;
+  if (!points) return null;
+  const nodes = parseNodes(s.nodes);
+  return { id: s.id, color: s.color, points, ...(nodes ? { nodes, ...(s.closed === true ? { closed: true } : {}) } : {}) };
 };
 
 /** Colores o fuentes por letra/parte: un valor válido o null en cada posición; lo demás se descarta. */
