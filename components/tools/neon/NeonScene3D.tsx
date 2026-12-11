@@ -17,7 +17,7 @@ import { colorHex } from '../../../utils/neon/colors';
 import { designPaths, metersByColor } from '../../../utils/neon/geometry';
 import { acrylicRect, acrylicShape, silhouetteWidthCm, type CmRect } from '../../../utils/neon/acrylic';
 import type { NeonColorId, NeonDesign } from '../../../utils/neon/types';
-import { wallById, type Wall } from '../../../utils/neon/walls';
+import { designWall, type Wall } from '../../../utils/neon/walls';
 import {
   ACRYLIC_GAP_M,
   ACRYLIC_THICKNESS_M,
@@ -389,6 +389,8 @@ const BasePhoto: React.FC<{ design: NeonDesign; mode: NeonMode; onAcrylic: boole
         emissiveMap={tex}
         emissive="#ffffff"
         emissiveIntensity={night ? 0.1 : 0}
+        // Los logos sin fondo (PNG transparente) se recortan: solo se ve lo impreso sobre el acrílico.
+        alphaTest={0.5}
         roughness={0.35}
         metalness={0}
       />
@@ -482,7 +484,7 @@ export type NeonScene3DProps = {
 };
 
 export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality, onQualityDrop, captureRef, resetRef, acrylic = true }) => {
-  const wall = wallById(design.wallId);
+  const wall = designWall(design);
   const specs = useMemo(() => buildTubeSpecs(design), [design]);
   const { w, h } = acrylicSize(design);
   const distance = frameDistance(w, h);

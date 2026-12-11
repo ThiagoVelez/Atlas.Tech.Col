@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { fitPaths, joinNear, otsuThreshold, pathsBox, thin, toGray, toMask, traceContours, traceImage, traceSkeleton, type Mask } from '../../utils/neon/trace';
+import { fitPaths, joinNear, otsuThreshold, outerOutline, pathsBox, removeBackground, shapeMask, thin, toGray, toMask, traceContours, traceImage, traceSkeleton, type Mask } from '../../utils/neon/trace';
 import { pathLength } from '../../utils/neon/geometry';
 
 /** Imagen RGBA blanca con los píxeles de `ink` en negro. */
@@ -93,5 +93,31 @@ describe('traceImage y fitPaths', () => {
     expect(b.w).toBeCloseTo(40);
     expect(b.h).toBeCloseTo(20);
     expect(b.y).toBeCloseTo(10);
+  });
+});
+
+describe('neón alrededor de un logo', () => {
+  test('el contorno exterior rodea el dibujo con el margen pedido e ignora los huecos', () => {
+    // Un escudo: cuadrado con un hueco adentro.
+    const m = maskOf(40, 40, (x, y) => x >= 10 && x < 30 && y >= 10 && y < 30 && !(x >= 15 && x < 25 && y >= 15 && y < 25));
+    const outline = outerOutline(m, 4)!;
+    const b = pathsBox([outline])!;
+    expect(b.x).toBeCloseTo(6, 0);
+    expect(b.w).toBeCloseTo(28, 0);
+    expect(outline[0]).toEqual(outline[outline.length - 1]);
+  });
+  test('con un margen que se sale de la imagen, el contorno sigue cerrado', () => {
+    const outline = outerOutline(maskOf(10, 10, () => true), 5)!;
+    const b = pathsBox([outline])!;
+    expect(b.x).toBeLessThan(-3);
+    expect(b.w).toBeGreaterThan(17);
+  });
+  test('quitar el fondo deja transparente solo el fondo conectado al borde', () => {
+    const rgba = image(20, 20, (x, y) => (x === 5 || x === 14 || y === 5 || y === 14) && x >= 5 && x <= 14 && y >= 5 && y <= 14);
+    const out = removeBackground(rgba, 20, 20);
+    expect(out[3]).toBe(0);
+    // El blanco de adentro del marco no toca el borde: queda opaco.
+    expect(out[(10 * 20 + 10) * 4 + 3]).toBe(255);
+    expect(shapeMask(out, 20, 20).data[10 * 20 + 10]).toBe(1);
   });
 });

@@ -68,6 +68,10 @@ export type NeonDesign = {
    * el local acomoda el neón flex encima. Sin foto, el cartel va directo sobre la pared.
    */
   basePhoto?: string;
+  /** Foto de la pared del cliente (data URL); se usa cuando wallId es 'propia'. */
+  wallPhoto?: string;
+  /** Ancho real (cm) que cubre la foto de la pared del cliente; por defecto 200. */
+  wallPhotoWidthCm?: number;
 };
 
 export type AcrylicShape = 'tablero' | 'ajustado' | 'silueta';

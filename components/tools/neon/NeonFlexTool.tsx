@@ -17,6 +17,8 @@ import {
   ImagePlus,
   Moon,
   PaintBucket,
+  Scan,
+  Scissors,
   PanelRightClose,
   PenLine,
   Redo2,
@@ -33,8 +35,10 @@ import { designBounds, metersByColor } from '../../../utils/neon/geometry';
 import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMargin, acrylicShape, acrylicSizeLabel, centerDesign, keepMounting } from '../../../utils/neon/acrylic';
 import { buildNeonPdf } from '../../../utils/neon/reportPdf';
 import { TEXT_STYLES } from '../../../utils/neon/font';
-import { loadImageFile, photoToDataUrl } from '../../../utils/neon/image';
-import { wallById } from '../../../utils/neon/walls';
+import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground } from '../../../utils/neon/image';
+import { smoothPath } from '../../../utils/neon/geometry';
+import { newElementId } from './useNeonEditor';
+import { CUSTOM_WALL_ID, DEFAULT_CUSTOM_WALL_CM, MAX_CUSTOM_WALL_CM, MIN_CUSTOM_WALL_CM, clampWallWidth, designWall } from '../../../utils/neon/walls';
 import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
 import NeonBoard from './NeonBoard';
 import NeonChat from './NeonChat';
@@ -56,6 +60,7 @@ const TOOLS: { id: Tool; label: string; icon: React.ComponentType<{ size?: numbe
   { id: 'borrar', label: 'Borrar', icon: Eraser },
 ];
 
+const OUTLINE_MARGINS = [1, 2, 3, 5];
 const MARGINS = Array.from({ length: MAX_ACRYLIC_MARGIN_CM - MIN_ACRYLIC_MARGIN_CM + 1 }, (_, i) => MIN_ACRYLIC_MARGIN_CM + i);
 
 const MIN_HEIGHT_CM = 10;
@@ -99,6 +104,32 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
       if (input.current) input.current.value = '';
     }
   };
+  const [outlineMargin, setOutlineMargin] = useState(2);
+  const clearBackground = async () => {
+    if (!design.basePhoto) return;
+    setBusy(true);
+    try {
+      set({ ...design, basePhoto: await photoWithoutBackground(design.basePhoto) });
+    } catch {
+      onError('No pudimos quitar el fondo de esta foto.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const addOutline = async () => {
+    if (!design.basePhoto) return;
+    setBusy(true);
+    try {
+      const outline = await outlineAroundPhoto(design.basePhoto, design.widthCm, outlineMargin);
+      const points = outline ? smoothPath(outline) : [];
+      if (points.length < 2) onError('No encontramos una figura clara en la foto. Prueba primero con “Quitar fondo liso”.');
+      else set({ ...design, strokes: [...design.strokes, { id: newElementId(), color: editor.color, points }] });
+    } catch {
+      onError('No pudimos trazar el contorno de esta foto.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <section className="space-y-2">
       <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Acrílico del cliente</h3>
@@ -135,6 +166,23 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
               <Trash2 size={15} /> Quitar foto
             </button>
           </div>
+          <button type="button" onClick={clearBackground} disabled={busy} className={`${btn} w-full h-9 border border-neutral-300 text-neutral-800 hover:bg-neutral-100`}>
+            <Scissors size={15} /> Quitar fondo liso (logos)
+          </button>
+          <div className="rounded-lg border border-neutral-200 p-2 space-y-1.5">
+            <p className="text-xs font-semibold text-neutral-800">Neón alrededor del dibujo</p>
+            <p className="text-[11px] text-neutral-500">Traza un tubo del color elegido que rodea la figura de la foto (por ejemplo un escudo).</p>
+            <div className="grid grid-cols-4 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Separación del neón">
+              {OUTLINE_MARGINS.map((m) => (
+                <Segment key={m} active={outlineMargin === m} onClick={() => setOutlineMargin(m)} label={`Separación de ${m} cm`}>
+                  <span className="text-xs">{m} cm</span>
+                </Segment>
+              ))}
+            </div>
+            <button type="button" onClick={addOutline} disabled={busy} className={`${btn} w-full h-9 bg-neutral-900 text-white hover:bg-neutral-800`}>
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <Scan size={15} />} Poner neón alrededor
+            </button>
+          </div>
           <p className="text-[11px] text-neutral-500">Pon el ancho real del acrílico en “Tamaño del cartel”: el alto sigue la proporción de la foto.</p>
         </>
       ) : (
@@ -155,7 +203,34 @@ const SidePanel: React.FC<{ editor: NeonEditor; onError: (msg: string) => void }
       <AcrylicPhotoSection editor={editor} onError={onError} />
       <section>
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Pared</h3>
-        <WallPicker value={design.wallId} onChange={(wallId) => set({ ...design, wallId })} />
+        <WallPicker
+          value={design.wallId}
+          onChange={(wallId) => set({ ...design, wallId })}
+          customPhoto={design.wallPhoto}
+          onUpload={async (file) => {
+            try {
+              const { dataUrl } = photoToDataUrl(await loadImageFile(file));
+              set({ ...design, wallId: CUSTOM_WALL_ID, wallPhoto: dataUrl, wallPhotoWidthCm: design.wallPhotoWidthCm ?? DEFAULT_CUSTOM_WALL_CM });
+            } catch {
+              onError('No pudimos abrir esa foto de la pared. Prueba con JPG o PNG.');
+            }
+          }}
+        />
+        {design.wallId === CUSTOM_WALL_ID && design.wallPhoto && (
+          <label className="mt-2 flex items-center justify-between gap-2 text-xs text-neutral-600">
+            Ancho real que se ve en la foto (cm)
+            <input
+              type="number"
+              min={MIN_CUSTOM_WALL_CM}
+              max={MAX_CUSTOM_WALL_CM}
+              defaultValue={designWall(design).widthCm}
+              key={`pared-${designWall(design).widthCm}`}
+              onBlur={(e) => set({ ...design, wallPhotoWidthCm: clampWallWidth(Number(e.target.value)) })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              className="w-20 rounded-lg border-neutral-300 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
+            />
+          </label>
+        )}
       </section>
       <section>
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-2">Color del neón</h3>
@@ -370,7 +445,7 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
       await wait(450);
       const noche = await captureRef.current!('frente');
       const angulo = await captureRef.current!('angulo');
-      const pdf = buildNeonPdf({ design, wallLabel: wallById(design.wallId).label, negocio, cliente }, { dia, noche, angulo }, await logo);
+      const pdf = buildNeonPdf({ design, wallLabel: designWall(design).label, negocio, cliente }, { dia, noche, angulo }, await logo);
       downloadPdfBlob(pdf, `cartel-neon-${new Date().toISOString().slice(0, 10)}.pdf`);
       setPdfOpen(false);
     } catch {

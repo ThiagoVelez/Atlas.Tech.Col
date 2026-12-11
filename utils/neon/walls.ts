@@ -5,6 +5,8 @@
  * - reflect (0–1): cuánto se tiñe la pared con la luz del neón de noche.
  * - gloss (0–1): qué tan definido es ese reflejo (superficies lisas o brillantes).
  */
+import type { NeonDesign } from './types';
+
 export type Wall = {
   id: string;
   label: string;
@@ -55,3 +57,29 @@ export const WALLS: readonly Wall[] = [
 ];
 
 export const wallById = (id: string): Wall => WALLS.find((w) => w.id === id) ?? WALLS[0];
+
+/** Pared con la foto que subió el cliente. */
+export const CUSTOM_WALL_ID = 'propia';
+export const DEFAULT_CUSTOM_WALL_CM = 200;
+export const MIN_CUSTOM_WALL_CM = 50;
+export const MAX_CUSTOM_WALL_CM = 1000;
+
+export const clampWallWidth = (cm: number): number =>
+  Number.isFinite(cm) ? Math.min(MAX_CUSTOM_WALL_CM, Math.max(MIN_CUSTOM_WALL_CM, Math.round(cm))) : DEFAULT_CUSTOM_WALL_CM;
+
+/** La pared del diseño: la foto del cliente si la eligió, o una del catálogo. */
+export const designWall = (design: Pick<NeonDesign, 'wallId' | 'wallPhoto' | 'wallPhotoWidthCm'>): Wall => {
+  if (design.wallId === CUSTOM_WALL_ID && design.wallPhoto) {
+    return {
+      id: CUSTOM_WALL_ID,
+      label: 'Pared del cliente (foto)',
+      src: design.wallPhoto,
+      thumb: design.wallPhoto,
+      widthCm: clampWallWidth(design.wallPhotoWidthCm ?? DEFAULT_CUSTOM_WALL_CM),
+      reflect: 0.5,
+      gloss: 0.2,
+      credit: { author: 'Cliente', source: 'Foto propia', url: '', license: 'Propia' },
+    };
+  }
+  return wallById(design.wallId);
+};

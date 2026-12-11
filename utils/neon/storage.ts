@@ -4,6 +4,7 @@
  */
 import { clampWidth, isNeonColor } from './colors';
 import { isTextStyle } from './font';
+import { clampWallWidth } from './walls';
 import { isIconId } from './iconSearch';
 import type { NeonDesign, NeonIcon, NeonStroke, NeonText, Point } from './types';
 
@@ -99,6 +100,8 @@ export const parseDesign = (raw: unknown): NeonDesign | null => {
     ...(d.acrylicShape === 'tablero' || d.acrylicShape === 'ajustado' || d.acrylicShape === 'silueta' ? { acrylicShape: d.acrylicShape } : {}),
     ...(typeof d.acrylicMarginCm === 'number' && Number.isFinite(d.acrylicMarginCm) ? { acrylicMarginCm: d.acrylicMarginCm } : {}),
     ...(isPhotoDataUrl(d.basePhoto) ? { basePhoto: d.basePhoto } : {}),
+    ...(isPhotoDataUrl(d.wallPhoto) ? { wallPhoto: d.wallPhoto } : {}),
+    ...(num(d.wallPhotoWidthCm) ? { wallPhotoWidthCm: clampWallWidth(d.wallPhotoWidthCm) } : {}),
   };
 };
 

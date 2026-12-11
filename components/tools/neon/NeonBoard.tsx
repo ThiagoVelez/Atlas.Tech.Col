@@ -14,7 +14,7 @@ import { designPaths, smoothPath } from '../../../utils/neon/geometry';
 import { acrylicRect, acrylicShape, silhouetteWidthCm } from '../../../utils/neon/acrylic';
 import { hasAcrylic } from '../../../utils/neon/colors';
 import type { Point } from '../../../utils/neon/types';
-import { wallById } from '../../../utils/neon/walls';
+import { designWall } from '../../../utils/neon/walls';
 import { newElementId, type NeonEditor } from './useNeonEditor';
 import { IconPartsEditor, TextEditor } from './ElementEditor';
 
@@ -48,7 +48,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const [textAt, setTextAt] = useState<Point | null>(null);
   const [textValue, setTextValue] = useState('');
   const [wallAspect, setWallAspect] = useState(2 / 3);
-  const wall = wallById(design.wallId);
+  const wall = designWall(design);
 
   // Proporción real de la foto de la pared, para que el patrón no la deforme.
   useEffect(() => {
@@ -277,8 +277,16 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         {/* Foto del cartel de acrílico del cliente: ocupa todo el tablero y el neón se acomoda encima. */}
         {design.basePhoto && (
           <>
-            <image href={design.basePhoto} x={0} y={0} width={design.widthCm} height={design.heightCm} preserveAspectRatio="none" />
-            <rect x={0} y={0} width={design.widthCm} height={design.heightCm} fill="#000" opacity={editor.photoDim} />
+            {/* Se oscurece la foto misma (no un rectángulo encima) para que un logo sin fondo no tape la pared. */}
+            <image
+              href={design.basePhoto}
+              x={0}
+              y={0}
+              width={design.widthCm}
+              height={design.heightCm}
+              preserveAspectRatio="none"
+              style={{ filter: `brightness(${1 - editor.photoDim})` }}
+            />
           </>
         )}
         <rect x={0} y={0} width={design.widthCm} height={design.heightCm} fill="#ffffff" fillOpacity={0.05} stroke="#ffffff" strokeOpacity={0.6} strokeWidth={view.w * 0.002} strokeDasharray={`${view.w * 0.01} ${view.w * 0.008}`} />

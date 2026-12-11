@@ -82,6 +82,7 @@ export const centerDesign = (design: NeonDesign): NeonDesign => {
 export const keepMounting = (from: NeonDesign, to: NeonDesign): NeonDesign => ({
   ...to,
   ...(from.basePhoto ? { basePhoto: from.basePhoto, widthCm: from.widthCm, heightCm: from.heightCm } : {}),
+  ...(from.wallPhoto ? { wallPhoto: from.wallPhoto, wallPhotoWidthCm: from.wallPhotoWidthCm } : {}),
   ...(from.acrylic !== undefined ? { acrylic: from.acrylic } : {}),
   ...(from.acrylicShape !== undefined ? { acrylicShape: from.acrylicShape } : {}),
   ...(from.acrylicMarginCm !== undefined ? { acrylicMarginCm: from.acrylicMarginCm } : {}),

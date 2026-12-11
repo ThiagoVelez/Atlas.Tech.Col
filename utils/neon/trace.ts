@@ -263,3 +263,106 @@ export const fitPaths = (paths: Point[][], box: Box): Point[][] => {
   const oy = box.y + (box.h - b.h * k) / 2;
   return paths.map((p) => p.map(([x, y]) => [ox + (x - b.x) * k, oy + (y - b.y) * k] as Point));
 };
+
+// ── Contorno exterior: neón alrededor de un logo ────────────────────────────
+
+/**
+ * Máscara de lo que es dibujo: si la imagen tiene transparencia, lo opaco; si no, la tinta (Otsu).
+ */
+export const shapeMask = (rgba: Uint8ClampedArray | Uint8Array, width: number, height: number): Mask => {
+  let clear = 0;
+  for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 128) clear++;
+  if (clear > width * height * 0.02) {
+    const data = new Uint8Array(width * height);
+    for (let i = 0; i < data.length; i++) data[i] = rgba[i * 4 + 3] >= 128 ? 1 : 0;
+    return { width, height, data };
+  }
+  return toMask(toGray(rgba, width, height), width, height);
+};
+
+/** Distancia (en píxeles, aproximada con chaflán 3-4) de cada píxel al píxel de dibujo más cercano. */
+export const distanceToInk = (mask: Mask): Float32Array => {
+  const { width: w, height: h, data } = mask;
+  const d = new Float32Array(w * h);
+  for (let i = 0; i < d.length; i++) d[i] = data[i] ? 0 : 1e9;
+  const relax = (x: number, y: number, dx: number, dy: number, cost: number) => {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+    const c = d[ny * w + nx] + cost;
+    if (c < d[y * w + x]) d[y * w + x] = c;
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      relax(x, y, -1, 0, 3);
+      relax(x, y, 0, -1, 3);
+      relax(x, y, -1, -1, 4);
+      relax(x, y, 1, -1, 4);
+    }
+  for (let y = h - 1; y >= 0; y--)
+    for (let x = w - 1; x >= 0; x--) {
+      relax(x, y, 1, 0, 3);
+      relax(x, y, 0, 1, 3);
+      relax(x, y, 1, 1, 4);
+      relax(x, y, -1, 1, 4);
+    }
+  for (let i = 0; i < d.length; i++) d[i] /= 3;
+  return d;
+};
+
+/**
+ * El borde exterior del dibujo, separado `marginPx` hacia afuera (como el neón que rodea un escudo o
+ * un logo). Devuelve un solo camino cerrado en píxeles de la imagen (puede salirse de ella si el
+ * margen es grande), o null si no hay dibujo.
+ */
+export const outerOutline = (mask: Mask, marginPx: number): Point[] | null => {
+  const pad = Math.ceil(marginPx) + 2;
+  const w = mask.width + pad * 2;
+  const h = mask.height + pad * 2;
+  const padded = new Uint8Array(w * h);
+  for (let y = 0; y < mask.height; y++) for (let x = 0; x < mask.width; x++) padded[(y + pad) * w + x + pad] = mask.data[y * mask.width + x];
+  const base: Mask = { width: w, height: h, data: padded };
+  const grown = marginPx > 0 ? (() => {
+    const dist = distanceToInk(base);
+    const data = new Uint8Array(w * h);
+    for (let i = 0; i < data.length; i++) data[i] = dist[i] <= marginPx ? 1 : 0;
+    return { width: w, height: h, data };
+  })() : base;
+  const contours = traceContours(grown);
+  if (!contours.length) return null;
+  // El de afuera es el que encierra el recuadro más grande.
+  const area = (p: Point[]) => {
+    const b = pathsBox([p])!;
+    return b.w * b.h;
+  };
+  const outer = contours.reduce((a, b) => (area(b) > area(a) ? b : a));
+  return simplify(outer, 0.6).map(([x, y]) => [x - pad, y - pad] as Point);
+};
+
+/**
+ * Quita el fondo liso de un logo (el color de las esquinas, por ejemplo blanco): lo que se conecta
+ * con el borde de la imagen y se parece a ese color queda transparente. Devuelve una copia RGBA.
+ */
+export const removeBackground = (rgba: Uint8ClampedArray, width: number, height: number, tolerance = 40): Uint8ClampedArray => {
+  const out = new Uint8ClampedArray(rgba);
+  const corners = [0, width - 1, (height - 1) * width, height * width - 1];
+  const bg = [0, 1, 2].map((c) => corners.reduce((s, i) => s + rgba[i * 4 + c], 0) / corners.length);
+  const near = (i: number) => Math.abs(rgba[i * 4] - bg[0]) + Math.abs(rgba[i * 4 + 1] - bg[1]) + Math.abs(rgba[i * 4 + 2] - bg[2]) <= tolerance * 3;
+  const seen = new Uint8Array(width * height);
+  const stack: number[] = [];
+  for (let x = 0; x < width; x++) stack.push(x, (height - 1) * width + x);
+  for (let y = 0; y < height; y++) stack.push(y * width, y * width + width - 1);
+  while (stack.length) {
+    const i = stack.pop()!;
+    if (seen[i] || !near(i)) continue;
+    seen[i] = 1;
+    out[i * 4 + 3] = 0;
+    const x = i % width;
+    const y = (i - x) / width;
+    if (x > 0) stack.push(i - 1);
+    if (x < width - 1) stack.push(i + 1);
+    if (y > 0) stack.push(i - width);
+    if (y < height - 1) stack.push(i + width);
+  }
+  return out;
+};
