@@ -380,3 +380,17 @@ export const removeBackground = (rgba: Uint8ClampedArray, width: number, height:
   }
   return out;
 };
+
+/**
+ * Apertura: quita del dibujo las partes más delgadas que 2·r píxeles (rayitas, restos del fondo pegados al
+ * borde) sin cambiar el resto de la figura.
+ */
+export const openMask = (mask: Mask, r: number): Mask => {
+  if (r <= 0) return mask;
+  const { width: w, height: h } = mask;
+  const outside: Mask = { width: w, height: h, data: mask.data.map((v) => (v ? 0 : 1)) };
+  const toOutside = distanceToInk(outside);
+  const core: Mask = { width: w, height: h, data: mask.data.map((v, i) => (v && toOutside[i] > r ? 1 : 0)) };
+  const toCore = distanceToInk(core);
+  return { width: w, height: h, data: mask.data.map((v, i) => (v && toCore[i] <= r ? 1 : 0)) };
+};

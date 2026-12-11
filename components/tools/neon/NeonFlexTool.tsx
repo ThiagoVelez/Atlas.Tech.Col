@@ -36,8 +36,7 @@ import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMa
 import { buildNeonPdf, type NeonPdfShots } from '../../../utils/neon/reportPdf';
 import type { NeonDesign } from '../../../utils/neon/types';
 import { TEXT_STYLES } from '../../../utils/neon/font';
-import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground, type OutlineGap } from '../../../utils/neon/image';
-import { smoothPath } from '../../../utils/neon/geometry';
+import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground, type OutlineCorners, type OutlineGap } from '../../../utils/neon/image';
 import { newElementId } from './useNeonEditor';
 import { CUSTOM_WALL_ID, DEFAULT_CUSTOM_WALL_CM, MAX_CUSTOM_WALL_CM, MIN_CUSTOM_WALL_CM, clampWallWidth, designWall } from '../../../utils/neon/walls';
 import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
@@ -111,6 +110,7 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
     }
   };
   const [outlineGap, setOutlineGap] = useState<OutlineGap>('pegado');
+  const [outlineCorners, setOutlineCorners] = useState<OutlineCorners>('rectas');
   const clearBackground = async () => {
     if (!design.basePhoto) return;
     setBusy(true);
@@ -126,8 +126,9 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
     if (!design.basePhoto) return;
     setBusy(true);
     try {
-      const outline = await outlineAroundPhoto(design.basePhoto, design.widthCm, outlineGap);
-      const points = outline ? smoothPath(outline) : [];
+      const outline = await outlineAroundPhoto(design.basePhoto, design.widthCm, outlineGap, outlineCorners);
+      // Ya sale suave y con puntos parejos: otra curva encima se pasaba de largo en las esquinas (ganchitos).
+      const points = outline ?? [];
       if (points.length < 2) onError('No encontramos una figura clara en la foto. Prueba primero con “Quitar fondo liso”.');
       else set({ ...design, strokes: [...design.strokes, { id: newElementId(), color: editor.color, points }] });
     } catch {
@@ -185,7 +186,15 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
                 </Segment>
               ))}
             </div>
-            <p className="text-[11px] text-neutral-500">{OUTLINE_GAPS.find((g) => g.id === outlineGap)?.hint}. Las puntas salen redondeadas, como se dobla el neón flex.</p>
+            <p className="text-[11px] text-neutral-500">{OUTLINE_GAPS.find((g) => g.id === outlineGap)?.hint}.</p>
+            <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Esquinas del neón">
+              <Segment active={outlineCorners === 'rectas'} onClick={() => setOutlineCorners('rectas')} label="Entra en cada ángulo del dibujo">
+                <span className="text-xs">Entra en ángulos</span>
+              </Segment>
+              <Segment active={outlineCorners === 'amplias'} onClick={() => setOutlineCorners('amplias')} label="Pasa por encima de los entrantes con curvas amplias">
+                <span className="text-xs">Curvas amplias</span>
+              </Segment>
+            </div>
             <button type="button" onClick={addOutline} disabled={busy} className={`${btn} w-full h-9 bg-neutral-900 text-white hover:bg-neutral-800`}>
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Scan size={15} />} Poner neón alrededor
             </button>

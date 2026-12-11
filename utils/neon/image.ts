@@ -2,7 +2,7 @@
  * Fotos subidas en Neón Studio 3D (solo navegador): se leen del archivo, se reducen y se pasan a
  * JPEG para guardarlas con el diseño, o a píxeles para trazarlas como neón (ver trace.ts).
  */
-import { outerOutline, removeBackground, shapeMask } from './trace';
+import { openMask, outerOutline, removeBackground, shapeMask } from './trace';
 import { smoothLoop } from './curves';
 import type { Point } from './types';
 
@@ -86,20 +86,34 @@ export type OutlineGap = 'borde' | 'pegado' | number;
 export const outlineOffsetCm = (gap: OutlineGap): number =>
   gap === 'borde' ? 0 : gap === 'pegado' ? TUBE_HALF_CM : Math.max(0, gap) + TUBE_HALF_CM;
 
-/** Radio con el que se suavizan las puntas del contorno: el neón flex no dobla en ángulo vivo. */
-export const OUTLINE_SMOOTH_CM = 1.2;
-/** Radio mínimo de los dobleces hacia adentro (escalones, almenas): el contorno pasa por encima de ellos. */
-export const OUTLINE_BEND_CM = 3;
+/**
+ * Cómo dobla el contorno en las esquinas del dibujo. "rectas": entra en cada ángulo (almenas, escalones)
+ * con una curva mínima, como el neón flex doblado a mano; "amplias": pasa por encima de los entrantes con
+ * curvas de unos 3 cm.
+ */
+export type OutlineCorners = 'rectas' | 'amplias';
 
-export const outlineAroundPhoto = async (src: string, widthCm: number, gap: OutlineGap): Promise<Point[] | null> => {
+const CORNER_SMOOTH_CM: Record<OutlineCorners, number> = { rectas: 0.45, amplias: 1.2 };
+const CORNER_BEND_CM: Record<OutlineCorners, number> = { rectas: 0.3, amplias: 3 };
+
+export const outlineAroundPhoto = async (
+  src: string,
+  widthCm: number,
+  gap: OutlineGap,
+  corners: OutlineCorners = 'rectas',
+): Promise<Point[] | null> => {
   const img = await loadImageUrl(src);
-  const { data, width } = imagePixels(img, 400);
+  // Más detalle con esquinas rectas: cada píxel es menos de 1 mm en un cartel de 50 cm.
+  const { data, width } = imagePixels(img, corners === 'rectas' ? 700 : 400);
   const height = data.length / 4 / width;
   const k = widthCm / width;
-  const outline = outerOutline(shapeMask(data, width, height), outlineOffsetCm(gap) / k, Math.min(OUTLINE_BEND_CM, widthCm * 0.06) / k);
+  const bend = Math.min(CORNER_BEND_CM[corners], widthCm * 0.06);
+  // Sin las rayitas o restos del fondo de menos de medio centímetro pegados al borde.
+  const shape = openMask(shapeMask(data, width, height), 0.25 / k);
+  const outline = outerOutline(shape, outlineOffsetCm(gap) / k, bend / k);
   if (!outline) return null;
   return smoothLoop(
     outline.map(([x, y]) => [x * k, y * k] as Point),
-    Math.min(OUTLINE_SMOOTH_CM, widthCm * 0.03),
+    Math.min(CORNER_SMOOTH_CM[corners], widthCm * 0.03),
   );
 };

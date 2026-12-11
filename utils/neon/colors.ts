@@ -1,17 +1,22 @@
 /** Colores de neón flex que se fabrican en el local, y valores por defecto del diseño. */
 import type { NeonColorId, NeonDesign } from './types';
 
+/**
+ * Los diez colores del tablero de neón flex 12 V del local, en su orden. El hex es el tono del tubo
+ * encendido. Los ids no cambian (los diseños guardados los usan): "rosado" es el Fucsia, "blanco-frio" el
+ * Blanco y "blanco-calido" el Cálido.
+ */
 export const NEON_COLORS: readonly { id: NeonColorId; label: string; hex: string }[] = [
-  { id: 'blanco-frio', label: 'Blanco frío', hex: '#f2f7ff' },
-  { id: 'blanco-calido', label: 'Blanco cálido', hex: '#ffe6b8' },
   { id: 'rojo', label: 'Rojo', hex: '#ff2a2a' },
-  { id: 'rosado', label: 'Rosado', hex: '#ff4fd8' },
-  { id: 'naranja', label: 'Naranja', hex: '#ff7a1a' },
-  { id: 'amarillo', label: 'Amarillo', hex: '#ffe11a' },
-  { id: 'verde', label: 'Verde', hex: '#2bff6a' },
-  { id: 'azul-hielo', label: 'Azul hielo', hex: '#6fe8ff' },
-  { id: 'azul', label: 'Azul', hex: '#2a6bff' },
-  { id: 'morado', label: 'Morado', hex: '#a74bff' },
+  { id: 'morado', label: 'Morado', hex: '#b98cff' },
+  { id: 'rosado', label: 'Fucsia', hex: '#ff6fd0' },
+  { id: 'azul', label: 'Azul', hex: '#1e6bff' },
+  { id: 'azul-hielo', label: 'Azul hielo', hex: '#8fb0ff' },
+  { id: 'verde', label: 'Verde', hex: '#3dff78' },
+  { id: 'naranja', label: 'Naranja', hex: '#ff5f3d' },
+  { id: 'amarillo', label: 'Amarillo', hex: '#f7ec2a' },
+  { id: 'blanco-frio', label: 'Blanco', hex: '#f2f7ff' },
+  { id: 'blanco-calido', label: 'Cálido', hex: '#ffd88a' },
 ];
 
 const BY_ID = new Map(NEON_COLORS.map((c) => [c.id as string, c]));

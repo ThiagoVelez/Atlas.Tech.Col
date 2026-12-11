@@ -121,3 +121,18 @@ describe('neón alrededor de un logo', () => {
     expect(shapeMask(out, 20, 20).data[10 * 20 + 10]).toBe(1);
   });
 });
+
+describe('openMask', () => {
+  test('quita una rayita pegada al borde y deja el cuadrado', async () => {
+    const { openMask } = await import('../../utils/neon/trace');
+    const w = 30;
+    const data = new Uint8Array(w * w);
+    for (let y = 5; y < 20; y++) for (let x = 5; x < 20; x++) data[y * w + x] = 1;
+    for (let x = 20; x < 28; x++) data[12 * w + x] = 1; // rayita de 1 px
+    const out = openMask({ width: w, height: w, data }, 2);
+    expect(out.data[12 * w + 25]).toBe(0);
+    expect(out.data[12 * w + 12]).toBe(1);
+    expect(out.data[5 * w + 5]).toBe(0); // la esquina viva se redondea apenas
+    expect(out.data[6 * w + 6]).toBe(1);
+  });
+});

@@ -145,7 +145,7 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
   const geometries = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3(spec.points3.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
     const make = (r: number) => new THREE.TubeGeometry(curve, spec.segments, r, 8, false);
-    return { core: make(TUBE_RADIUS_M), halo: make(TUBE_RADIUS_M * 1.6), outer: make(TUBE_RADIUS_M * 2.8) };
+    return { core: make(TUBE_RADIUS_M) };
   }, [spec]);
   useEffect(() => () => Object.values(geometries).forEach((g) => g.dispose()), [geometries]);
   const hex = colorHex(spec.color);
@@ -156,7 +156,7 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
     return (
       <group>
         {/* Sin sumar la luz de la escena: el color de la luz más la del día lo lavaba a un tono pastel. El brillo
-            alrededor lo pone DayGlow, de una sola pasada, para que no se acumule en los dobleces. */}
+            alrededor lo pone NeonGlow, de una sola pasada, para que no se acumule en los dobleces. */}
         <mesh geometry={geometries.core} castShadow>
           <meshBasicMaterial color={hex} toneMapped={false} />
         </mesh>
@@ -169,19 +169,7 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
         {/* En alta el tubo brilla por encima del blanco: solo él supera el umbral del bloom, no la pared. */}
         <meshBasicMaterial color={coreColor(hex, quality)} toneMapped={false} />
       </mesh>
-      {/* Halo en capas aditivas solo en calidad ligera: en alta se dibuja en un búfer de alta precisión, donde
-          las capas de trazos que se cruzan suman muy por encima del blanco y el bloom las vuelve una mancha;
-          allí el bloom ya hace el halo. */}
-      {quality === 'ligera' && (
-        <>
-          <mesh geometry={geometries.halo}>
-            <meshBasicMaterial color={hex} transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-          </mesh>
-          <mesh geometry={geometries.outer}>
-            <meshBasicMaterial color={hex} transparent opacity={0.06} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-          </mesh>
-        </>
-      )}
+      {/* En calidad ligera el halo lo pone NeonGlow (sin bloom); en alta lo hace el bloom. */}
     </group>
   );
 };
@@ -190,7 +178,12 @@ const Tube: React.FC<{ spec: TubeSpec; mode: NeonMode; quality: NeonQuality }> =
  * Brillo del neón encendido de día, pintado en una lámina detrás del tubo. Cada color se traza de una
  * vez (todos sus caminos juntos): donde el tubo dobla cerrado o se cruza, el brillo no se suma dos veces.
  */
-const DayGlow: React.FC<{ design: NeonDesign }> = ({ design }) => {
+type GlowLayer = readonly [widthCm: number, alpha: number, blurCm: number];
+const DAY_GLOW: readonly GlowLayer[] = [[2.6, 0.16, 0.6], [1.7, 0.4, 0.25]];
+/** De noche en calidad ligera (sin bloom): el halo que antes eran tubos más gruesos, sumado una sola vez. */
+const NIGHT_GLOW: readonly GlowLayer[] = [[2.8, 0.1, 0.7], [1.6, 0.3, 0.3]];
+
+const NeonGlow: React.FC<{ design: NeonDesign; layers: readonly GlowLayer[]; additive?: boolean }> = ({ design, layers, additive }) => {
   const data = useMemo(() => {
     if (typeof document === 'undefined') return null;
     const paths = designPaths(design);
@@ -207,7 +200,7 @@ const DayGlow: React.FC<{ design: NeonDesign }> = ({ design }) => {
     ctx.lineJoin = 'round';
     const colors = [...new Set(paths.map((p) => p.color))];
     const blur = 'filter' in ctx;
-    for (const [width, alpha, soft] of [[2.6, 0.16, 0.6], [1.7, 0.4, 0.25]] as const) {
+    for (const [width, alpha, soft] of layers) {
       if (blur) ctx.filter = `blur(${Math.max(1, soft * ppc)}px)`;
       for (const color of colors) {
         ctx.beginPath();
@@ -221,13 +214,19 @@ const DayGlow: React.FC<{ design: NeonDesign }> = ({ design }) => {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return { tex, w: (design.widthCm + pad * 2) / 100, h: (design.heightCm + pad * 2) / 100 };
-  }, [design]);
+  }, [design, layers]);
   useEffect(() => () => data?.tex.dispose(), [data]);
   if (!data) return null;
   return (
     <mesh position={[0, 0, TUBE_Z_M - TUBE_RADIUS_M * 0.6]}>
       <planeGeometry args={[data.w, data.h]} />
-      <meshBasicMaterial map={data.tex} transparent depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial
+        map={data.tex}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+        blending={additive ? THREE.AdditiveBlending : THREE.NormalBlending}
+      />
     </mesh>
   );
 };
@@ -645,7 +644,8 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
       {night && <NightLight design={design} specs={specs} wall={wall} />}
       {acrylic && <Acrylic design={design} mode={mode} />}
       {design.basePhoto && <BasePhoto design={design} mode={mode} onAcrylic={acrylic} />}
-      {!night && <DayGlow design={design} />}
+      {!night && <NeonGlow design={design} layers={DAY_GLOW} />}
+      {night && !alta && <NeonGlow design={design} layers={NIGHT_GLOW} additive />}
       {specs.map((spec, i) => (
         <Tube key={i} spec={spec} mode={mode} quality={quality} />
       ))}
