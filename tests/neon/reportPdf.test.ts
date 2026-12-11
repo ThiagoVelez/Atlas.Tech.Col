@@ -72,3 +72,22 @@ describe('montaje en el PDF', () => {
     expect(s).not.toContain('Acr\xEDlico transparente');
   });
 });
+
+describe('PDF en dos páginas', () => {
+  const medida = { noche: img('mn'), dia: img('md'), design: { ...design, acrylic: true, acrylicShape: 'silueta' as const } };
+  test('con acrílico a la medida son dos páginas y los detalles van en la segunda', async () => {
+    const s = await text(buildNeonPdf({ design, wallLabel: 'Ladrillo' }, { ...shots, medida }));
+    expect(s).toContain('P\xE1gina 2 de 2');
+    expect(s).not.toContain('de 3');
+    expect(s).toContain('Detalles del cartel');
+  });
+  test('las dos vistas a la medida tienen el mismo tamaño', async () => {
+    const s = await text(buildNeonPdf({ design, wallLabel: 'Ladrillo' }, { ...shots, medida }));
+    const size = (name: string) => s.match(new RegExp(`q ([\\d.]+) 0 0 ([\\d.]+) [\\d.]+ [\\d.]+ cm /${name} Do`))!.slice(1).join('x');
+    expect(size('Im3')).toBe(size('Im4'));
+  });
+  test('sin acrílico a la medida también son dos páginas', async () => {
+    const s = await text(buildNeonPdf({ design, wallLabel: 'Ladrillo' }, shots));
+    expect(s).toContain('P\xE1gina 2 de 2');
+  });
+});

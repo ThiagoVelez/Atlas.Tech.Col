@@ -47,6 +47,15 @@ const mixWhite = (hex: string, amount: number) => new THREE.Color(hex).lerp(whit
 /** Distancia de cámara para ver el cartel con aire alrededor. */
 const frameDistance = (w: number, h: number) => (Math.max(w, h * 1.6) * 1.55) / (2 * Math.tan((FOV / 2) * DEG));
 
+/**
+ * Distancia para que el cartel ocupe `fill` del ancho o del alto de la imagen (lo que llegue primero),
+ * según la proporción real de la imagen. Las fotos del PDF lo usan para que el cartel se vea grande.
+ */
+export const captureDistance = (w: number, h: number, aspect: number, fill: number) => {
+  const visibleH = Math.max(h / fill, w / (fill * Math.max(0.1, aspect)));
+  return visibleH / (2 * Math.tan((FOV / 2) * DEG));
+};
+
 // ── Pared ────────────────────────────────────────────────────────────────────
 
 /** Carga la foto de la pared. `settled` indica que terminó (con foto o, si falló, con pared gris). */
@@ -538,10 +547,13 @@ const Bloom: React.FC<{ enabled: boolean }> = ({ enabled }) => {
 
 const CameraRig: React.FC<{
   distance: number;
+  /** Medida del cartel (con su lámina) en las unidades de la escena, para encuadrar las fotos del PDF. */
+  signW: number;
+  signH: number;
   controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
   captureRef?: React.MutableRefObject<NeonCapture | null>;
   readyRef: React.MutableRefObject<boolean>;
-}> = ({ distance, controlsRef, captureRef, readyRef }) => {
+}> = ({ distance, signW, signH, controlsRef, captureRef, readyRef }) => {
   const { camera, gl } = useThree();
   useEffect(() => {
     camera.position.set(0, 0, distance);
@@ -558,10 +570,13 @@ const CameraRig: React.FC<{
       for (let i = 0; i < 80 && !readyRef.current; i++) await new Promise((r) => setTimeout(r, 100));
       const prev = camera.position.clone();
       const { azimuth, elevation } = view === 'angulo' ? ANGLE_VIEW : { azimuth: 0, elevation: 0 };
+      // El cartel llena casi toda la foto (de frente el 82 %, en ángulo algo menos para que no se corte).
+      const aspect = gl.domElement.width / Math.max(1, gl.domElement.height);
+      const d = captureDistance(signW, signH, aspect, view === 'angulo' ? 0.7 : 0.82);
       camera.position.set(
-        distance * Math.sin(azimuth) * Math.cos(elevation),
-        distance * Math.sin(elevation),
-        distance * Math.cos(azimuth) * Math.cos(elevation),
+        d * Math.sin(azimuth) * Math.cos(elevation),
+        d * Math.sin(elevation),
+        d * Math.cos(azimuth) * Math.cos(elevation),
       );
       camera.lookAt(0, 0, 0);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -575,7 +590,7 @@ const CameraRig: React.FC<{
     return () => {
       captureRef.current = null;
     };
-  }, [camera, gl, distance, captureRef, readyRef]);
+  }, [camera, gl, signW, signH, captureRef, readyRef]);
   return null;
 };
 
@@ -662,7 +677,7 @@ export const NeonScene3D: React.FC<NeonScene3DProps> = ({ design, mode, quality,
         minDistance={distance * 0.45}
         maxDistance={distance * 1.6}
       />
-      <CameraRig distance={distance} controlsRef={controlsRef} captureRef={captureRef} readyRef={readyRef} />
+      <CameraRig distance={distance} signW={w} signH={h} controlsRef={controlsRef} captureRef={captureRef} readyRef={readyRef} />
       {alta && <Bloom enabled={night} />}
     </Canvas>
   );

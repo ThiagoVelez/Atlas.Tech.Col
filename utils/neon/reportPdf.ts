@@ -94,26 +94,23 @@ export const buildNeonPdf = (data: NeonPdfData, shots: NeonPdfShots, logo: PdfIm
   const hAng = image('Im2', shots.angulo, MARGIN + half + 14, y, half, 220);
   y -= Math.max(hDia, hAng);
 
-  // Con el acrílico cortado a la medida: otra página con las vistas de noche y de día.
+  // Segunda página: el acrílico a la medida (noche y día del mismo tamaño, lado a lado) y los detalles.
+  pages.push([]);
+  y = PAGE_H - MARGIN - 10;
   if (shots.medida) {
-    pages.push([]);
-    y = PAGE_H - MARGIN - 10;
     text('Con acrílico a la medida', MARGIN, 16, DARK, true);
     y -= 18;
     const size = acrylicSizeLabel(shots.medida.design);
     text(`${acrylicLabel(shots.medida.design)}${size ? ` · lámina de ${size}` : ''}`, MARGIN, 10, BODY);
     y -= 26;
     text('DE NOCHE', MARGIN, 8.5, MUTED, true);
+    text('DE DÍA', MARGIN + half + 14, 8.5, MUTED, true);
     y -= 10;
-    y -= image('Im3', shots.medida.noche, MARGIN, y, CONTENT_W, 300) + 24;
-    text('DE DÍA', MARGIN, 8.5, MUTED, true);
-    y -= 10;
-    y -= image('Im4', shots.medida.dia, MARGIN, y, CONTENT_W, 260);
+    const hNoche = image('Im3', shots.medida.noche, MARGIN, y, half, 220);
+    const hDiaMedida = image('Im4', shots.medida.dia, MARGIN + half + 14, y, half, 220);
+    y -= Math.max(hNoche, hDiaMedida) + 40;
   }
 
-  // Detalles en otra página.
-  pages.push([]);
-  y = PAGE_H - MARGIN - 10;
   text('Detalles del cartel', MARGIN, 16, DARK, true);
   y -= 30;
   const row = (label: string, value: string) => {
