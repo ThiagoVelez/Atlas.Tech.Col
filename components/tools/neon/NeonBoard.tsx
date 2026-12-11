@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
-import { elementBounds, elementParts, hitPart, hitTest, paintElement, paintPart, pickElement, removeElement, scaleElement, translateElement, type PartHit } from '../../../utils/neon/edit';
+import { elementBounds, elementParts, fitTextToBoard, hitPart, hitTest, paintElement, paintPart, pickElement, removeElement, scaleElement, translateElement, type PartHit } from '../../../utils/neon/edit';
 import { textToColoredPaths } from '../../../utils/neon/font';
 import { iconColoredPaths } from '../../../utils/neon/icons';
 import { designPaths, smoothPath } from '../../../utils/neon/geometry';
@@ -198,7 +198,10 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       const id = newElementId();
       set({
         ...design,
-        texts: [...design.texts, { id, content, x: textAt[0], y: textAt[1], sizeCm: editor.textSize, color, style: editor.textStyle }],
+        texts: [
+          ...design.texts,
+          fitTextToBoard({ id, content, x: textAt[0], y: textAt[1], sizeCm: editor.textSize, color, style: editor.textStyle }, design.widthCm, design.heightCm),
+        ],
       });
       // El texto recién puesto queda elegido, con su edición abierta (letras, colores y fuente).
       editor.setTool('seleccionar');

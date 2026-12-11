@@ -256,3 +256,29 @@ export const replaceText = (design: NeonDesign, text: NeonText): NeonDesign => (
   ...design,
   texts: design.texts.map((t) => (t.id === text.id ? text : t)),
 });
+
+/**
+ * Un texto recién puesto que se sale del cartel se achica y se corre hasta quedar dentro, con un
+ * pequeño margen (así no queda media palabra afuera del tablero).
+ */
+export const fitTextToBoard = (text: NeonText, widthCm: number, heightCm: number): NeonText => {
+  const box = (t: NeonText) => {
+    const pts = textToPaths(t).flat();
+    if (!pts.length) return null;
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  };
+  const m = Math.min(widthCm, heightCm) * 0.04;
+  let b = box(text);
+  if (!b) return text;
+  const f = Math.min(1, (widthCm - 2 * m) / Math.max(1e-6, b.maxX - b.minX), (heightCm - 2 * m) / Math.max(1e-6, b.maxY - b.minY));
+  let next = text;
+  if (f < 1) {
+    next = { ...text, sizeCm: text.sizeCm * f };
+    b = box(next)!;
+  }
+  const dx = b.minX < m ? m - b.minX : b.maxX > widthCm - m ? widthCm - m - b.maxX : 0;
+  const dy = b.minY < m ? m - b.minY : b.maxY > heightCm - m ? heightCm - m - b.maxY : 0;
+  return dx || dy ? { ...next, x: next.x + dx, y: next.y + dy } : next;
+};

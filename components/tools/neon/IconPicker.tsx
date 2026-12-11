@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { ICON_DATA } from '../../../utils/neon/iconData';
-import { searchIcons } from '../../../utils/neon/icons';
+import { iconStartColors, searchIcons } from '../../../utils/neon/icons';
 import { newElementId, type NeonEditor } from './useNeonEditor';
 
 const PAGE = 30;
@@ -22,7 +22,7 @@ const IconPicker: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     const id = newElementId();
     editor.set({
       ...design,
-      icons: [...(design.icons ?? []), { id, icon, sizeCm, x: (design.widthCm - sizeCm) / 2, y: (design.heightCm - sizeCm) / 2, color: editor.color }],
+      icons: [...(design.icons ?? []), { id, icon, sizeCm, x: (design.widthCm - sizeCm) / 2, y: (design.heightCm - sizeCm) / 2, ...iconStartColors(icon, editor.color) }],
     });
     editor.setTool('seleccionar');
     editor.select(id);
@@ -73,7 +73,7 @@ const IconPicker: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         </button>
       )}
       <p className="text-[11px] text-neutral-500">
-        Los íconos “por capas” (hamburguesa, perro caliente, helado) se pintan parte por parte. Íconos de{' '}
+        Los íconos “de neón” (hamburguesa, perro caliente, papas fritas) y el helado entran con sus colores y se pintan parte por parte. Íconos de{' '}
         <a href="https://tabler.io/icons" target="_blank" rel="noopener noreferrer" className="underline">
           Tabler Icons
         </a>{' '}

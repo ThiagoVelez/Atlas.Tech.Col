@@ -223,7 +223,7 @@ export const IconPartsEditor: React.FC<{ editor: NeonEditor; icon: NeonIcon }> =
           </div>
         </>
       ) : (
-        <p className="text-xs text-neutral-600">Este ícono es un solo tubo. Para pintar por partes usa los íconos “por capas” (hamburguesa, perro caliente, helado).</p>
+        <p className="text-xs text-neutral-600">Este ícono es un solo tubo. Para pintar por partes usa los íconos “de neón” (hamburguesa, perro caliente, papas fritas) o el helado por capas.</p>
       )}
       <div>
         <p className="text-xs text-neutral-600 mb-1.5">Color {parts.length ? 'de las partes elegidas' : 'de todo el ícono'}</p>

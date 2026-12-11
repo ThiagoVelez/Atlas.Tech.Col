@@ -7,7 +7,7 @@ import { ICON_DATA } from './iconData';
 import { svgPathToPolylines } from './svgPath';
 import type { NeonColorId, NeonIcon, Point } from './types';
 
-export { iconLabel, isIconId, searchIcons } from './iconSearch';
+export { iconLabel, iconStartColors, isIconId, searchIcons } from './iconSearch';
 
 export const ICON_GRID = 24;
 /** Radio de los dobleces, en proporción al tamaño del ícono. */

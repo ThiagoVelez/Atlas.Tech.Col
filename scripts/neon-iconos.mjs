@@ -12,10 +12,12 @@ const root = new URL('..', import.meta.url);
 const tabler = new URL('node_modules/@tabler/icons/', root);
 const json = (url) => JSON.parse(readFileSync(url, 'utf8'));
 const tablerCatalog = json(new URL('scripts/neon-iconos.json', root));
-// Íconos propios de AtlasTechCol (dibujados por capas para pintar cada parte de un color): [id, nombre, palabras, [trazos d]].
+// Íconos propios de AtlasTechCol (dibujados por capas para pintar cada parte de un color):
+// [id, nombre, palabras, [trazos d], [color de cada parte] (opcional)].
 const own = json(new URL('scripts/neon-iconos-propios.json', root));
 const catalog = [...own.map(([id, label, keywords]) => [id, label, keywords]), ...tablerCatalog];
 const ownData = Object.fromEntries(own.map(([id, , , d]) => [id, d]));
+const ownColors = Object.fromEntries(own.filter((e) => e[4]).map(([id, , , , colors]) => [id, colors]));
 const nodes = json(new URL('tabler-nodes-outline.json', tabler));
 const { version } = json(new URL('package.json', tabler));
 const license = readFileSync(new URL('LICENSE', tabler), 'utf8').trim();
@@ -64,11 +66,16 @@ const licenseBlock = `/*! Tabler Icons (https://tabler.io/icons) @license MIT\n$
 const catalogTs = `${header}
 ${licenseBlock}
 
+import type { NeonColorId } from './types';
+
 export type IconInfo = { id: string; label: string; keywords: string };
 
 export const ICON_CATALOG: readonly IconInfo[] = [
 ${catalog.map(([id, label, keywords]) => `  ${JSON.stringify({ id, label, keywords })},`).join('\n')}
 ];
+
+/** Colores con los que entra cada parte de los íconos propios (en el orden de sus tubos). */
+export const ICON_PART_COLORS: Readonly<Record<string, readonly NeonColorId[]>> = ${JSON.stringify(ownColors, null, 2)};
 `;
 
 const dataTs = `${header}

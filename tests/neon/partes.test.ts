@@ -57,20 +57,20 @@ describe('colores y fuentes por letra', () => {
 
 describe('partes de un ícono', () => {
   const burger = { id: 'i1', icon: 'hamburguesa-capas', x: 0, y: 0, sizeCm: 48, color: 'blanco-calido' as const };
-  test('la hamburguesa por capas tiene sus partes separadas (pan, ajonjolí, lechuga, queso, carne, pan)', () => {
-    expect(iconUnitPaths('hamburguesa-capas').length).toBe(8);
+  test('la hamburguesa tiene sus partes separadas (pan, lechuga, carne, pan)', () => {
+    expect(iconUnitPaths('hamburguesa-capas').length).toBe(4);
   });
   test('pintar una parte solo cambia esa parte', () => {
     const d: NeonDesign = { ...emptyDesign(), icons: [burger] };
-    const painted = paintPart(d, { id: 'i1', kind: 'icon', part: 4 }, 'verde');
+    const painted = paintPart(d, { id: 'i1', kind: 'icon', part: 1 }, 'verde');
     const paths = iconColoredPaths(painted.icons![0]);
-    expect(paths.find((p) => p.part === 4)!.color).toBe('verde');
+    expect(paths.find((p) => p.part === 1)!.color).toBe('verde');
     expect(paths.filter((p) => p.color === 'verde')).toHaveLength(1);
   });
   test('tocar el tablero encuentra la parte bajo el dedo', () => {
     const d: NeonDesign = { ...emptyDesign(), icons: [burger] };
-    // La carne está en y ≈ 16,4–19 del cuadro de 24 → con 48 cm, en y ≈ 33–38; su borde superior en y = 32,8.
-    const hit = hitPart(d, [24, 32.8], 1);
+    // La carne es la línea de y = 17 del cuadro de 24 → con 48 cm, en y = 34.
+    const hit = hitPart(d, [24, 34], 1);
     expect(hit).toMatchObject({ id: 'i1', kind: 'icon' });
     expect(iconColoredPaths(paintPart(d, hit!, 'rojo').icons![0]).find((p) => p.part === hit!.part)!.color).toBe('rojo');
   });
@@ -96,5 +96,32 @@ describe('guardado', () => {
     expect(parsed.icons![0].partColors).toEqual([null, 'verde']);
     expect(parsed.basePhoto).toBe(photo);
     expect(parseDesign({ ...d, basePhoto: 'javascript:alert(1)' })!.basePhoto).toBeUndefined();
+  });
+});
+
+describe('íconos de neón con sus colores', () => {
+  test('cada ícono propio tiene sus tubos separados y un color por tubo', async () => {
+    const { ICON_PART_COLORS } = await import('../../utils/neon/iconCatalog');
+    for (const [id, colors] of Object.entries(ICON_PART_COLORS)) expect(iconUnitPaths(id).length, id).toBe(colors.length);
+    expect(ICON_PART_COLORS['hamburguesa-capas']).toEqual(['amarillo', 'verde', 'rojo', 'amarillo']);
+  });
+  test('la hamburguesa entra con el pan amarillo, la lechuga verde y la carne roja', async () => {
+    const { iconStartColors } = await import('../../utils/neon/icons');
+    const start = iconStartColors('hamburguesa-capas', 'rosado');
+    const paths = iconColoredPaths({ id: 'i', icon: 'hamburguesa-capas', x: 0, y: 0, sizeCm: 40, ...start });
+    expect(paths.map((p) => p.color)).toEqual(['amarillo', 'verde', 'rojo', 'amarillo']);
+    expect(iconStartColors('coffee', 'rosado')).toEqual({ color: 'rosado' });
+  });
+});
+
+describe('texto que no cabe', () => {
+  test('se achica y se corre para quedar dentro del cartel', async () => {
+    const { fitTextToBoard } = await import('../../utils/neon/edit');
+    const { textToPaths } = await import('../../utils/neon/font');
+    const t = fitTextToBoard(text('Hamburguesas', { x: 30, y: 10, sizeCm: 12 }), 80, 50);
+    const xs = textToPaths(t).flat().map((p) => p[0]);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(80);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+    expect(t.sizeCm).toBeLessThan(12);
   });
 });

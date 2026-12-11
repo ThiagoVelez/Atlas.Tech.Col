@@ -23,11 +23,14 @@
  * SOFTWARE.
  */
 
+import type { NeonColorId } from './types';
+
 export type IconInfo = { id: string; label: string; keywords: string };
 
 export const ICON_CATALOG: readonly IconInfo[] = [
-  {"id":"hamburguesa-capas","label":"hamburguesa por capas","keywords":"comida rapida burger pan carne lechuga queso partes"},
-  {"id":"perro-caliente-capas","label":"perro caliente por capas","keywords":"hot dog salchicha pan salsa comida rapida partes"},
+  {"id":"hamburguesa-capas","label":"hamburguesa de neón","keywords":"comida rapida burger pan carne lechuga partes capas"},
+  {"id":"perro-caliente-capas","label":"perro caliente de neón","keywords":"hot dog salchicha pan salsa mostaza comida rapida partes capas"},
+  {"id":"papas-fritas-capas","label":"papas fritas de neón","keywords":"papas francesas fritas comida rapida caja partes capas"},
   {"id":"helado-capas","label":"helado por capas","keywords":"cono barquillo postre bolas partes"},
   {"id":"coffee","label":"taza de café","keywords":"cafe tinto cafeteria"},
   {"id":"cup","label":"taza","keywords":"cafe te bebida caliente"},
@@ -355,3 +358,28 @@ export const ICON_CATALOG: readonly IconInfo[] = [
   {"id":"basket-heart","label":"canasta con corazón","keywords":"regalo"},
   {"id":"shopping-bag-heart","label":"bolsa con corazón","keywords":"tienda"},
 ];
+
+/** Colores con los que entra cada parte de los íconos propios (en el orden de sus tubos). */
+export const ICON_PART_COLORS: Readonly<Record<string, readonly NeonColorId[]>> = {
+  "hamburguesa-capas": [
+    "amarillo",
+    "verde",
+    "rojo",
+    "amarillo"
+  ],
+  "perro-caliente-capas": [
+    "amarillo",
+    "rojo",
+    "amarillo",
+    "amarillo"
+  ],
+  "papas-fritas-capas": [
+    "amarillo",
+    "amarillo",
+    "amarillo",
+    "amarillo",
+    "amarillo",
+    "rojo",
+    "amarillo"
+  ]
+};
