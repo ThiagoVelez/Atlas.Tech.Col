@@ -108,7 +108,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     if (p[0] < 0 || p[1] < 0 || p[0] > design.widthCm || p[1] > design.heightCm) return;
     setTracing(true);
     try {
-      const r = await traceRegionAt(design.basePhoto, design.widthCm, design.heightCm, p, editor.traceSensitivity, editor.traceGap);
+      const r = await traceRegionAt(design.basePhoto, design.widthCm, design.heightCm, p, editor.traceSensitivity, editor.traceMode);
       if ('paths' in r) {
         set({ ...design, strokes: [...design.strokes, ...r.paths.map((points) => ({ id: newElementId(), color, points }))] });
         setAssistNote(r.centro ? 'Parte delgada: el neón va por el centro' : 'Zona calcada con neón por el borde');

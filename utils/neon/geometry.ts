@@ -53,11 +53,11 @@ const catmullRom = (p0: Point, p1: Point, p2: Point, p3: Point, t: number): Poin
 
 /**
  * Convierte un trazo a mano alzada en una curva continua de neón: quita el temblor (simplify con
- * 0,3 cm) y pasa una curva Catmull-Rom por los puntos que quedan, con un punto cada `stepCm`.
+ * `toleranceCm`, 0,3 cm por defecto) y pasa una curva Catmull-Rom por los puntos que quedan, con un punto cada `stepCm`.
  * Con menos de dos puntos distintos no hay camino.
  */
-export const smoothPath = (points: Point[], stepCm = 0.5): Point[] => {
-  const pts = simplify(points, 0.3);
+export const smoothPath = (points: Point[], stepCm = 0.5, toleranceCm = 0.3): Point[] => {
+  const pts = simplify(points, toleranceCm);
   if (pts.length < 2) return [];
   const out: Point[] = [];
   for (let i = 0; i < pts.length - 1; i++) {

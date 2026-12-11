@@ -160,3 +160,15 @@ describe('partes delgadas', () => {
     expect(long).toHaveLength(1);
   });
 });
+
+describe('calcar distingue el tono, no solo la luz', () => {
+  it('una letra magenta oscura no se junta con el tablero gris del mismo brillo', () => {
+    const W = 80;
+    const H = 40;
+    const img = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) img.set(x > 20 && x < 40 && y > 10 && y < 30 ? [80, 34, 62, 255] : [83, 85, 84, 255], (y * W + x) * 4);
+    expect(maskArea(regionMask(img, W, H, 30, 20, 22))).toBe(19 * 19);
+    expect(maskArea(regionMask(img, W, H, 30, 20, 38))).toBe(19 * 19);
+  });
+});

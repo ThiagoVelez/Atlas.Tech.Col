@@ -123,6 +123,12 @@ export const outlineAroundPhoto = async (
 export type TraceSensitivity = 'justo' | 'normal' | 'amplio';
 export const TRACE_TOLERANCE: Record<TraceSensitivity, number> = { justo: 22, normal: 38, amplio: 60 };
 
+/**
+ * Dónde va el tubo al calcar: 'auto' = por el centro en las partes delgadas y sobre el borde en las
+ * gruesas; 'borde' = siempre sobre el borde; 'fuera' = rodeando la zona por fuera.
+ */
+export type TraceMode = 'auto' | 'borde' | 'fuera';
+
 /** Resultado de calcar: los tubos (uno o varios) y si van por el centro de una parte delgada o por su borde. */
 export type RegionTrace = { paths: Point[][]; centro: boolean } | { error: 'transparente' | 'muy-chica' | 'muy-grande' };
 
@@ -164,10 +170,12 @@ export const traceRegionAt = async (
   heightCm: number,
   at: Point,
   sensitivity: TraceSensitivity = 'normal',
-  gap: OutlineGap = 'borde',
+  mode: TraceMode = 'auto',
 ): Promise<RegionTrace> => {
+  const gap: OutlineGap = mode === 'fuera' ? 'pegado' : 'borde';
   const img = await loadImageUrl(src);
-  const { data, width } = imagePixels(img, 700);
+  // Un píxel por cada 1,5 mm del cartel (entre 700 y 2000 px): las líneas finas de un logo no se pierden.
+  const { data, width } = imagePixels(img, Math.round(Math.min(2000, Math.max(700, Math.max(widthCm, heightCm) / 0.15))));
   const height = data.length / 4 / width;
   // La foto se estira a todo el cartel, así que cada eje tiene su escala.
   const kx = widthCm / width;
@@ -175,27 +183,28 @@ export const traceRegionAt = async (
   const k = (kx + ky) / 2;
   const region = regionMask(data, width, height, at[0] / kx, at[1] / ky, TRACE_TOLERANCE[sensitivity]);
   if (!maskArea(region)) return { error: 'transparente' };
-  // Sin las motas y los hilos de menos de 3 mm que se cuelan por los bordes.
-  const shape = openMask(region, 0.15 / k);
+  // Sin las motas y los hilos de menos de 1,5 mm que se cuelan por los bordes (las líneas finas del dibujo se quedan).
+  const shape = openMask(region, Math.max(0.75, 0.075 / k));
   const area = maskArea(shape);
   if (area * kx * ky < 0.8) return { error: 'muy-chica' };
   // Lo que llega al borde de la foto es el fondo (la tela, la pared), no un detalle del dibujo.
   if (area > width * height * 0.6 || touchesBorder(region)) return { error: 'muy-grande' };
   // Sin la textura (poros de un bordado, bordes dentados): el grosor y el trazo salen de la forma limpia.
-  const clean = smoothMask(fillSmallHoles(shape, (0.6 / k) ** 2), 0.12 / k);
+  const clean = smoothMask(fillSmallHoles(shape, (0.6 / k) ** 2), Math.max(1, 0.08 / k));
   // Parte delgada (una raya, el trazo de una letra): un tubo por el centro, como se hacen las letras de neón.
   const thickCm = maskThickness(clean) * k;
-  if (gap === 'borde' && thickCm < THIN_ZONE_CM) {
+  if (mode === 'auto' && thickCm < THIN_ZONE_CM) {
     const paths = centerLines(clean, thickCm / k)
-      .map((p) => smoothPath(p.map(([x, y]) => [x * kx, y * ky] as Point), 0.4))
+      // Cuanto más fina la línea, menos se simplifica: el tubo sigue cada detalle del trazo.
+      .map((p) => smoothPath(p.map(([x, y]) => [x * kx, y * ky] as Point), 0.3, Math.min(0.3, Math.max(0.08, thickCm * 0.2))))
       .filter((p) => p.length >= 2 && pathLength(p) >= 0.8);
     if (paths.length) return { paths, centro: true };
   }
-  const outline = outerOutline(shape, outlineOffsetCm(gap) / k, 0.2 / k);
+  const outline = outerOutline(shape, outlineOffsetCm(gap) / k, Math.max(1, 0.12 / k));
   if (!outline) return { error: 'muy-chica' };
   const points = smoothLoop(
     outline.map(([x, y]) => [x * kx, y * ky] as Point),
-    Math.min(0.45, widthCm * 0.02),
+    Math.min(0.45, widthCm * 0.02, Math.max(0.15, thickCm * 0.15)),
   );
   return points.length >= 4 ? { paths: [points], centro: false } : { error: 'muy-chica' };
 };

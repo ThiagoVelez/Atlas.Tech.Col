@@ -8,7 +8,7 @@ import { hasElement } from '../../../utils/neon/edit';
 import { historyReducer, type History } from '../../../utils/neon/history';
 import { loadDesign, saveDesign } from '../../../utils/neon/storage';
 import type { NeonColorId, NeonDesign, TextStyle } from '../../../utils/neon/types';
-import type { OutlineGap, TraceSensitivity } from '../../../utils/neon/image';
+import type { TraceMode, TraceSensitivity } from '../../../utils/neon/image';
 
 export type Tool = 'lapiz' | 'linea' | 'texto' | 'seleccionar' | 'pintar' | 'borrar' | 'calcar';
 
@@ -55,7 +55,7 @@ export const useNeonEditor = () => {
   }, []);
   // Calcar una zona de la foto: qué tan parecido debe ser el color y dónde va el tubo.
   const [traceSensitivity, setTraceSensitivity] = useState<TraceSensitivity>('normal');
-  const [traceGap, setTraceGap] = useState<OutlineGap>('borde');
+  const [traceMode, setTraceMode] = useState<TraceMode>('auto');
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
     setParts([]);
@@ -109,8 +109,8 @@ export const useNeonEditor = () => {
     setPhotoDim,
     traceSensitivity,
     setTraceSensitivity,
-    traceGap,
-    setTraceGap,
+    traceMode,
+    setTraceMode,
   };
 };
 

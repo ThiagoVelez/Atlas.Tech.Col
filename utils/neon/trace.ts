@@ -420,8 +420,17 @@ export const regionMask = (rgba: Uint8ClampedArray | Uint8Array, width: number, 
     }
   for (let c = 0; c < 3; c++) seed[c] /= Math.max(1, count);
   const limit = tolerance * 3;
-  const near = (p: number) =>
-    rgba[p * 4 + 3] >= 128 && Math.abs(rgba[p * 4] - seed[0]) + Math.abs(rgba[p * 4 + 1] - seed[1]) + Math.abs(rgba[p * 4 + 2] - seed[2]) <= limit;
+  // Distancia de color: la luz cuenta una vez y el tono 2,5 veces. Así un magenta oscuro no se confunde
+  // con un gris del mismo brillo, y las sombras o brillos sobre un mismo color siguen siendo esa zona.
+  const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+  const seedY = luma(seed[0], seed[1], seed[2]);
+  const scb = seed[2] - seedY;
+  const scr = seed[0] - seedY;
+  const near = (p: number) => {
+    if (rgba[p * 4 + 3] < 128) return false;
+    const y = luma(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]);
+    return Math.abs(y - seedY) + 2.5 * (Math.abs(rgba[p * 4 + 2] - y - scb) + Math.abs(rgba[p * 4] - y - scr)) <= limit;
+  };
   const stack = [y0 * width + x0];
   while (stack.length) {
     const i = stack.pop()!;

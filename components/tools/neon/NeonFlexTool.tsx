@@ -40,7 +40,7 @@ import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMa
 import { buildNeonPdf, type NeonPdfShots } from '../../../utils/neon/reportPdf';
 import type { NeonDesign } from '../../../utils/neon/types';
 import { TEXT_STYLES } from '../../../utils/neon/font';
-import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground, type OutlineCorners, type OutlineGap, type TraceSensitivity } from '../../../utils/neon/image';
+import { loadImageFile, outlineAroundPhoto, photoToDataUrl, photoWithoutBackground, type OutlineCorners, type OutlineGap, type TraceMode, type TraceSensitivity } from '../../../utils/neon/image';
 import { FRAME_SHAPES, addFrame, frameStrokes, type FrameFit, type FrameShape } from '../../../utils/neon/frames';
 import TemplatePicker from './TemplatePicker';
 import { newElementId } from './useNeonEditor';
@@ -77,6 +77,11 @@ const TRACE_SENSITIVITIES: { id: TraceSensitivity; label: string; hint: string }
   { id: 'justo', label: 'Justo', hint: 'Solo el color exacto que tocaste' },
   { id: 'normal', label: 'Normal', hint: 'Colores parecidos al que tocaste' },
   { id: 'amplio', label: 'Amplio', hint: 'También los tonos con sombra o brillo' },
+];
+const TRACE_MODES: { id: TraceMode; label: string; hint: string }[] = [
+  { id: 'auto', label: 'Automático', hint: 'En las partes delgadas (rayas, letras) un tubo por el centro; en las gruesas, sobre el borde' },
+  { id: 'borde', label: 'Solo borde', hint: 'El tubo siempre va sobre el borde de la zona' },
+  { id: 'fuera', label: 'Por fuera', hint: 'El tubo rodea la zona por fuera, sin taparla' },
 ];
 const FRAME_GAPS = [1, 2, 3, 5];
 
@@ -273,17 +278,15 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
                     </Segment>
                   ))}
                 </div>
-                <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Dónde va el tubo">
-                  <Segment active={editor.traceGap === 'borde'} onClick={() => editor.setTraceGap('borde')} label="Partes delgadas: un tubo por el centro. Partes gruesas: el tubo sobre el borde">
-                    <span className="text-xs">Sobre el dibujo</span>
-                  </Segment>
-                  <Segment active={editor.traceGap === 'pegado'} onClick={() => editor.setTraceGap('pegado')} label="El tubo rodea la zona por fuera">
-                    <span className="text-xs">Por fuera</span>
-                  </Segment>
+                <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Dónde va el tubo">
+                  {TRACE_MODES.map((m) => (
+                    <Segment key={m.id} active={editor.traceMode === m.id} onClick={() => editor.setTraceMode(m.id)} label={m.hint}>
+                      <span className="text-xs">{m.label}</span>
+                    </Segment>
+                  ))}
                 </div>
                 <p className="text-[11px] text-neutral-500">
-                  {editor.traceGap === 'borde' ? 'En las partes delgadas (rayas, letras) el neón va por el centro con un solo tubo; en las gruesas, sobre el borde. ' : ''}
-                  Si la zona se junta con el fondo, usa “Justo”; si queda incompleta, “Amplio”.
+                  {TRACE_MODES.find((m) => m.id === editor.traceMode)?.hint}. Si la zona se junta con el fondo, usa “Justo”; si queda incompleta, “Amplio”.
                 </p>
               </>
             ) : (
