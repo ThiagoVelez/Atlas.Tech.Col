@@ -19,7 +19,7 @@ export const NEON_SYSTEM_PROMPT = [
   'El texto va solo en "textos" (nunca lo dibujes con trazos): "x" e "y" son la esquina superior izquierda, "h" la altura de las mayúsculas (entre 6 y 25), "e" es la fuente: "recta", "cursiva", "manuscrita", "elegante", "clasica" o "gotica".',
   'Calcula el ancho de cada texto como unas 0.9 por h por letra; que nada se salga del lienzo ni se monte sobre otra cosa: ícono arriba o a un lado y texto debajo o al lado.',
   `Colores permitidos ("c"), sin ningún otro: ${NEON_COLORS.map((c) => c.id).join(', ')}.`,
-  `Ids de íconos permitidos, sin ningún otro: ${ICON_CATALOG.map((i) => i.id).join(', ')}.`,
+  `Ids de íconos permitidos, sin ningún otro: ${ICON_CATALOG.filter((i) => i.top).map((i) => i.id).join(', ')}.`,
   'Si te dan el diseño actual, devuelve el diseño completo con los cambios pedidos.',
   'Si el pedido no es un cartel o un dibujo, responde {"iconos":[],"textos":[],"trazos":[]}.',
   'Nunca uses emojis ni emoticones.',

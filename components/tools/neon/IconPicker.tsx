@@ -40,10 +40,13 @@ const IconPicker: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
             setQuery(e.target.value);
             setLimit(PAGE);
           }}
-          placeholder="Buscar: café, pizza, tijeras..."
+          placeholder="Buscar: comida, animales, navidad, café..."
           className="w-full rounded-lg border-neutral-300 pl-8 text-sm focus:border-brand-emerald focus:ring-brand-emerald"
         />
       </label>
+      <p className="text-[11px] text-neutral-500">
+        {query.trim() ? `${results.length.toLocaleString('es-CO')} íconos` : `${results.length.toLocaleString('es-CO')} íconos. Busca en español por tema o por nombre.`}
+      </p>
       {results.length === 0 ? (
         <p className="text-xs text-neutral-500">No hay íconos con ese nombre. Prueba con otra palabra o pídeselo a Esmeralda.</p>
       ) : (
