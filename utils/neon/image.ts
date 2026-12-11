@@ -2,7 +2,7 @@
  * Fotos subidas en Neón Studio 3D (solo navegador): se leen del archivo, se reducen y se pasan a
  * JPEG para guardarlas con el diseño, o a píxeles para trazarlas como neón (ver trace.ts).
  */
-import { maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask } from './trace';
+import { maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask, touchesBorder } from './trace';
 import { smoothLoop } from './curves';
 import type { Point } from './types';
 
@@ -151,7 +151,8 @@ export const traceRegionAt = async (
   const shape = openMask(region, 0.15 / k);
   const area = maskArea(shape);
   if (area * kx * ky < 0.8) return { error: 'muy-chica' };
-  if (area > width * height * 0.6) return { error: 'muy-grande' };
+  // Lo que llega al borde de la foto es el fondo (la tela, la pared), no un detalle del dibujo.
+  if (area > width * height * 0.6 || touchesBorder(region)) return { error: 'muy-grande' };
   const outline = outerOutline(shape, outlineOffsetCm(gap) / k, 0.2 / k);
   if (!outline) return { error: 'muy-chica' };
   const points = smoothLoop(

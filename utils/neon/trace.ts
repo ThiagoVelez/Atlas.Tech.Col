@@ -442,3 +442,11 @@ export const maskArea = (mask: Mask): number => {
   for (let i = 0; i < mask.data.length; i++) n += mask.data[i];
   return n;
 };
+
+/** ¿La máscara toca el borde de la imagen? (una zona así es fondo, no un detalle del dibujo). */
+export const touchesBorder = (mask: Mask): boolean => {
+  const { width: w, height: h, data } = mask;
+  for (let x = 0; x < w; x++) if (data[x] || data[(h - 1) * w + x]) return true;
+  for (let y = 0; y < h; y++) if (data[y * w] || data[y * w + w - 1]) return true;
+  return false;
+};

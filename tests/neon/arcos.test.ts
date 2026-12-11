@@ -103,7 +103,7 @@ describe('marcos', () => {
   });
 });
 
-import { maskArea, outerOutline, regionMask } from '../../utils/neon/trace';
+import { maskArea, outerOutline, regionMask, touchesBorder } from '../../utils/neon/trace';
 
 describe('calcar una zona de la foto', () => {
   // Fondo naranja con un círculo rojo (un pepperoni) y un cuadrado verde.
@@ -130,6 +130,11 @@ describe('calcar una zona de la foto', () => {
   it('el borde de la zona es un aro alrededor del pepperoni', () => {
     const outline = outerOutline(regionMask(img, W, H, 30, 40, 38), 0)!;
     for (const [x, y] of outline) expect(Math.abs(Math.hypot(x - 30, y - 40) - 15)).toBeLessThan(2);
+  });
+
+  it('el fondo llega al borde de la foto; los detalles no', () => {
+    expect(touchesBorder(regionMask(img, W, H, 5, 5, 38))).toBe(true);
+    expect(touchesBorder(regionMask(img, W, H, 30, 40, 38))).toBe(false);
   });
 
   it('lo transparente no se calca', () => {
