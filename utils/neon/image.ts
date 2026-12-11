@@ -2,7 +2,7 @@
  * Fotos subidas en Neón Studio 3D (solo navegador): se leen del archivo, se reducen y se pasan a
  * JPEG para guardarlas con el diseño, o a píxeles para trazarlas como neón (ver trace.ts).
  */
-import { centerLines, distanceToInk, fillSmallHoles, smoothMask, thin, maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask, touchesBorder, type Mask } from './trace';
+import { centerLines, distanceToInk, fillSmallHoles, innerHoles, shrinkMask, smoothMask, thin, maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask, looksLikeBackground, type Mask } from './trace';
 import { pathLength, smoothPath } from './geometry';
 import { smoothLoop } from './curves';
 import type { Point } from './types';
@@ -25,8 +25,8 @@ export const loadImageFile = (file: File): Promise<HTMLImageElement> =>
     img.src = url;
   });
 
-const drawScaled = (img: HTMLImageElement, maxSide: number, background?: string) => {
-  const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+const drawScaled = (img: HTMLImageElement, maxSide: number, background?: string, maxUpscale = 1) => {
+  const k = Math.min(maxUpscale, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(img.naturalWidth * k));
   canvas.height = Math.max(1, Math.round(img.naturalHeight * k));
@@ -36,6 +36,7 @@ const drawScaled = (img: HTMLImageElement, maxSide: number, background?: string)
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return { canvas, ctx };
 };
@@ -47,8 +48,8 @@ export const photoToDataUrl = (img: HTMLImageElement, maxSide = PHOTO_MAX_SIDE, 
 };
 
 /** Píxeles RGBA de la imagen reducida a `maxSide` (para trazarla). */
-export const imagePixels = (img: HTMLImageElement, maxSide: number): { data: Uint8ClampedArray; width: number; height: number } => {
-  const { canvas, ctx } = drawScaled(img, maxSide);
+export const imagePixels = (img: HTMLImageElement, maxSide: number, maxUpscale = 1): { data: Uint8ClampedArray; width: number; height: number } => {
+  const { canvas, ctx } = drawScaled(img, maxSide, undefined, maxUpscale);
   return { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width, height: canvas.height };
 };
 
@@ -175,7 +176,8 @@ export const traceRegionAt = async (
   const gap: OutlineGap = mode === 'fuera' ? 'pegado' : 'borde';
   const img = await loadImageUrl(src);
   // Un píxel por cada 1,5 mm del cartel (entre 700 y 2000 px): las líneas finas de un logo no se pierden.
-  const { data, width } = imagePixels(img, Math.round(Math.min(2000, Math.max(700, Math.max(widthCm, heightCm) / 0.15))));
+  // Una foto chica se amplía (hasta 3 veces, con suavizado): los bordes de las letras salen lisos, sin escalones.
+  const { data, width } = imagePixels(img, Math.round(Math.min(2000, Math.max(700, Math.max(widthCm, heightCm) / 0.15))), 3);
   const height = data.length / 4 / width;
   // La foto se estira a todo el cartel, así que cada eje tiene su escala.
   const kx = widthCm / width;
@@ -187,8 +189,8 @@ export const traceRegionAt = async (
   const shape = openMask(region, Math.max(0.75, 0.075 / k));
   const area = maskArea(shape);
   if (area * kx * ky < 0.8) return { error: 'muy-chica' };
-  // Lo que llega al borde de la foto es el fondo (la tela, la pared), no un detalle del dibujo.
-  if (area > width * height * 0.6 || touchesBorder(region)) return { error: 'muy-grande' };
+  // Lo que se extiende por los bordes de la foto es el fondo (la tela, la pared), no un detalle del dibujo.
+  if (area > width * height * 0.6 || looksLikeBackground(region)) return { error: 'muy-grande' };
   // Sin la textura (poros de un bordado, bordes dentados): el grosor y el trazo salen de la forma limpia.
   const clean = smoothMask(fillSmallHoles(shape, (0.6 / k) ** 2), Math.max(1, 0.08 / k));
   // Parte delgada (una raya, el trazo de una letra): un tubo por el centro, como se hacen las letras de neón.
@@ -200,11 +202,19 @@ export const traceRegionAt = async (
       .filter((p) => p.length >= 2 && pathLength(p) >= 0.8);
     if (paths.length) return { paths, centro: true };
   }
-  const outline = outerOutline(shape, outlineOffsetCm(gap) / k, Math.max(1, 0.12 / k));
+  const offsetPx = outlineOffsetCm(gap) / k;
+  const round = Math.min(0.45, widthCm * 0.02, Math.max(0.15, thickCm * 0.15));
+  const toCm = (p: Point[]) => smoothLoop(p.map(([x, y]) => [x * kx, y * ky] as Point), round);
+  const outline = outerOutline(shape, offsetPx, Math.max(1, 0.12 / k));
   if (!outline) return { error: 'muy-chica' };
-  const points = smoothLoop(
-    outline.map(([x, y]) => [x * kx, y * ky] as Point),
-    Math.min(0.45, widthCm * 0.02, Math.max(0.15, thickCm * 0.15)),
-  );
-  return points.length >= 4 ? { paths: [points], centro: false } : { error: 'muy-chica' };
+  const points = toCm(outline);
+  if (points.length < 4) return { error: 'muy-chica' };
+  // Los huecos de adentro (el ojo de la o, la e, la a, la D): sin ellos la letra parece una mancha.
+  // "Por fuera" rodea solo el contorno: un recuadro con letras adentro no repite cada letra.
+  const holes = (mode === 'fuera' ? [] : innerHoles(clean, (0.7 / k) ** 2))
+    .map((hole) => outerOutline(shrinkMask(hole, offsetPx), 0, Math.max(1, 0.08 / k)))
+    .filter((h): h is Point[] => !!h)
+    .map(toCm)
+    .filter((h) => h.length >= 4 && pathLength(h) >= 1.5);
+  return { paths: [points, ...holes], centro: false };
 };

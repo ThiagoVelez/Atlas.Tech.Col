@@ -460,6 +460,30 @@ export const touchesBorder = (mask: Mask): boolean => {
   return false;
 };
 
+/** Cuántos lados de la imagen (0 a 4) toca la máscara. */
+export const borderSides = (mask: Mask): number => {
+  const { width: w, height: h, data } = mask;
+  let top = false, bottom = false, left = false, right = false;
+  for (let x = 0; x < w; x++) {
+    if (data[x]) top = true;
+    if (data[(h - 1) * w + x]) bottom = true;
+  }
+  for (let y = 0; y < h; y++) {
+    if (data[y * w]) left = true;
+    if (data[y * w + w - 1]) right = true;
+  }
+  return +top + +bottom + +left + +right;
+};
+
+/**
+ * ¿Es fondo (la tela, la pared) y no un detalle del dibujo? El fondo toca dos o más lados de la foto,
+ * o uno solo pero ocupando mucho. Una letra o un ícono que la foto corta por un lado sí se calca.
+ */
+export const looksLikeBackground = (mask: Mask, area = maskArea(mask)): boolean => {
+  const sides = borderSides(mask);
+  return sides >= 2 || (sides === 1 && area > mask.width * mask.height * 0.15);
+};
+
 /**
  * Alisa una máscara (promedio de (2r+1)² píxeles dos veces y corte a la mitad): quita la textura de un
  * bordado o de una foto (bordes dentados, puntitos, poros) sin mover el contorno.
@@ -528,4 +552,53 @@ export const centerLines = (mask: Mask, thickPx: number): Point[][] => {
   const raw = joinNear(traceSkeleton(thin(clean)), Math.max(1.5, thickPx * 0.35));
   const longest = Math.max(0, ...raw.map(pathLength));
   return raw.filter((p) => pathLength(p) >= Math.max(thickPx * 1.3, longest * 0.15)).map((p) => simplify(p, 0.6));
+};
+
+/**
+ * Los huecos cerrados del dibujo (lo que no es dibujo y no llega al borde de la imagen), cada uno en
+ * su propia máscara, de mayor a menor. Se ignoran los de menos de `minArea` píxeles.
+ */
+export const innerHoles = (mask: Mask, minArea: number): Mask[] => {
+  const { width: w, height: h, data } = mask;
+  const label = new Int32Array(w * h);
+  const holes: { area: number; pixels: number[] }[] = [];
+  const stack: number[] = [];
+  let next = 1;
+  for (let start = 0; start < w * h; start++) {
+    if (data[start] || label[start]) continue;
+    const pixels: number[] = [];
+    let border = false;
+    label[start] = next;
+    stack.push(start);
+    while (stack.length) {
+      const i = stack.pop()!;
+      pixels.push(i);
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
+      const near = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+      for (const j of near) {
+        if (j < 0 || data[j] || label[j]) continue;
+        label[j] = next;
+        stack.push(j);
+      }
+    }
+    next++;
+    if (!border && pixels.length >= minArea) holes.push({ area: pixels.length, pixels });
+  }
+  return holes
+    .sort((a, b) => b.area - a.area)
+    .map(({ pixels }) => {
+      const out = new Uint8Array(w * h);
+      for (const i of pixels) out[i] = 1;
+      return { width: w, height: h, data: out };
+    });
+};
+
+/** La máscara encogida `r` píxeles (lo que está a más de `r` de su borde). */
+export const shrinkMask = (mask: Mask, r: number): Mask => {
+  if (r <= 0) return mask;
+  const outside: Mask = { width: mask.width, height: mask.height, data: mask.data.map((v) => (v ? 0 : 1)) };
+  const toOutside = distanceToInk(outside);
+  return { width: mask.width, height: mask.height, data: mask.data.map((v, i) => (v && toOutside[i] > r ? 1 : 0)) };
 };

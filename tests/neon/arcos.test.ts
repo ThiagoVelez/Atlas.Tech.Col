@@ -172,3 +172,58 @@ describe('calcar distingue el tono, no solo la luz', () => {
     expect(maskArea(regionMask(img, W, H, 30, 20, 38))).toBe(19 * 19);
   });
 });
+
+import { innerHoles, shrinkMask } from '../../utils/neon/trace';
+
+describe('huecos de las letras', () => {
+  // Un anillo (como una o): 40x40 con un hueco de 16x16 en el centro.
+  const ring = () => {
+    const w = 60;
+    const data = new Uint8Array(w * w);
+    for (let y = 10; y < 50; y++) for (let x = 10; x < 50; x++) data[y * w + x] = x >= 22 && x < 38 && y >= 22 && y < 38 ? 0 : 1;
+    return { width: w, height: w, data };
+  };
+
+  it('encuentra el ojo de la letra y no el fondo de afuera', () => {
+    const holes = innerHoles(ring(), 20);
+    expect(holes).toHaveLength(1);
+    expect(maskArea(holes[0])).toBe(16 * 16);
+  });
+
+  it('ignora los huecos chicos (poros) y da el contorno del hueco', () => {
+    expect(innerHoles(ring(), 300)).toHaveLength(0);
+    const loop = outerOutline(innerHoles(ring(), 20)[0], 0)!;
+    const xs = loop.map((p) => p[0]);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(21);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(39);
+  });
+
+  it('encoger deja el hueco más chico para el tubo', () => {
+    const hole = innerHoles(ring(), 20)[0];
+    expect(maskArea(shrinkMask(hole, 2))).toBeLessThan(maskArea(hole));
+    expect(shrinkMask(hole, 0)).toBe(hole);
+  });
+});
+
+import { borderSides, looksLikeBackground } from '../../utils/neon/trace';
+
+describe('fondo o dibujo cortado por la foto', () => {
+  const block = (x0: number, y0: number, x1: number, y1: number) => {
+    const w = 100;
+    const data = new Uint8Array(w * w);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data[y * w + x] = 1;
+    return { width: w, height: w, data };
+  };
+
+  it('un ícono que la foto corta por abajo se calca', () => {
+    const icon = block(30, 60, 50, 100);
+    expect(borderSides(icon)).toBe(1);
+    expect(looksLikeBackground(icon)).toBe(false);
+  });
+
+  it('lo que toca dos lados o llena un lado es fondo', () => {
+    expect(looksLikeBackground(block(0, 50, 100, 100))).toBe(true);
+    expect(looksLikeBackground(block(0, 0, 30, 30))).toBe(true);
+    expect(looksLikeBackground(block(20, 0, 80, 40))).toBe(true);
+  });
+});
