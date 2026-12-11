@@ -450,3 +450,73 @@ export const touchesBorder = (mask: Mask): boolean => {
   for (let y = 0; y < h; y++) if (data[y * w] || data[y * w + w - 1]) return true;
   return false;
 };
+
+/**
+ * Alisa una máscara (promedio de (2r+1)² píxeles dos veces y corte a la mitad): quita la textura de un
+ * bordado o de una foto (bordes dentados, puntitos, poros) sin mover el contorno.
+ */
+export const smoothMask = (mask: Mask, r: number): Mask => {
+  const { width: w, height: h } = mask;
+  const rad = Math.max(1, Math.round(r));
+  let cur = Float32Array.from(mask.data);
+  const blur = (src: Float32Array, horizontal: boolean) => {
+    const out = new Float32Array(w * h);
+    const n = rad * 2 + 1;
+    for (let a = 0; a < (horizontal ? h : w); a++) {
+      let sum = 0;
+      const at = (b: number) => {
+        const c = Math.min((horizontal ? w : h) - 1, Math.max(0, b));
+        return horizontal ? src[a * w + c] : src[c * w + a];
+      };
+      for (let b = -rad; b <= rad; b++) sum += at(b);
+      for (let b = 0; b < (horizontal ? w : h); b++) {
+        if (horizontal) out[a * w + b] = sum / n;
+        else out[b * w + a] = sum / n;
+        sum += at(b + rad + 1) - at(b - rad);
+      }
+    }
+    return out;
+  };
+  for (let k = 0; k < 2; k++) cur = blur(blur(cur, true), false);
+  return { width: w, height: h, data: Uint8Array.from(cur, (v) => (v >= 0.5 ? 1 : 0)) };
+};
+
+/** Rellena los huecos de la máscara más chicos que `maxArea` píxeles (los poros del bordado, no el ojo de la "a"). */
+export const fillSmallHoles = (mask: Mask, maxArea: number): Mask => {
+  const { width: w, height: h } = mask;
+  const data = Uint8Array.from(mask.data);
+  const seen = new Uint8Array(w * h);
+  for (let s = 0; s < w * h; s++) {
+    if (data[s] || seen[s]) continue;
+    const comp: number[] = [];
+    let border = false;
+    const stack = [s];
+    seen[s] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      comp.push(i);
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) {
+        if (j >= 0 && !data[j] && !seen[j]) {
+          seen[j] = 1;
+          stack.push(j);
+        }
+      }
+    }
+    if (!border && comp.length <= maxArea) for (const i of comp) data[i] = 1;
+  }
+  return { width: w, height: h, data };
+};
+
+/**
+ * Líneas centrales de una zona delgada (en píxeles): la zona se alisa, se le rellenan los poros, se
+ * adelgaza y se quitan las ramitas de las puntas. `thickPx` es el grosor de la zona.
+ */
+export const centerLines = (mask: Mask, thickPx: number): Point[][] => {
+  const clean = smoothMask(fillSmallHoles(mask, Math.max(4, (thickPx * 0.9) ** 2)), Math.max(1, thickPx / 5));
+  const raw = joinNear(traceSkeleton(thin(clean)), Math.max(1.5, thickPx * 0.35));
+  const longest = Math.max(0, ...raw.map(pathLength));
+  return raw.filter((p) => pathLength(p) >= Math.max(thickPx * 1.3, longest * 0.15)).map((p) => simplify(p, 0.6));
+};

@@ -143,3 +143,22 @@ describe('guías de alineación', () => {
     expect(Math.max(...top.map((p) => p[0]))).toBeCloseTo(Math.max(...bottom.map((p) => p[0])), 6);
   });
 });
+
+describe('esquinas proporcionales', () => {
+  test('un cuadrado de 25 cm hecho con cuatro líneas tiene esquinas de unos 3,75 cm', () => {
+    let strokes: NeonStroke[] = [];
+    const sq: Point[] = [[10, 10], [35, 10], [35, 35], [10, 35]];
+    for (let i = 0; i < 4; i++) {
+      const r = assistStroke([sq[i], sq[(i + 1) % 4]], strokes, 'blanco-frio', `s${i}`, 1.5)!;
+      strokes = r.strokes;
+    }
+    expect(strokes).toHaveLength(1);
+    const pts = strokes[0].points;
+    // Cada esquina queda redondeada: ningún punto del tubo llega a menos de ~1 cm de la esquina viva.
+    for (const [cx, cy] of sq) {
+      const d = Math.min(...pts.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+      expect(d).toBeGreaterThan(0.9);
+      expect(d).toBeLessThan(1.4);
+    }
+  });
+});

@@ -2,7 +2,8 @@
  * Fotos subidas en Neón Studio 3D (solo navegador): se leen del archivo, se reducen y se pasan a
  * JPEG para guardarlas con el diseño, o a píxeles para trazarlas como neón (ver trace.ts).
  */
-import { maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask, touchesBorder } from './trace';
+import { centerLines, distanceToInk, fillSmallHoles, smoothMask, thin, maskArea, openMask, outerOutline, regionMask, removeBackground, shapeMask, touchesBorder, type Mask } from './trace';
+import { pathLength, smoothPath } from './geometry';
 import { smoothLoop } from './curves';
 import type { Point } from './types';
 
@@ -122,7 +123,34 @@ export const outlineAroundPhoto = async (
 export type TraceSensitivity = 'justo' | 'normal' | 'amplio';
 export const TRACE_TOLERANCE: Record<TraceSensitivity, number> = { justo: 22, normal: 38, amplio: 60 };
 
-export type RegionTrace = { points: Point[] } | { error: 'transparente' | 'muy-chica' | 'muy-grande' };
+/** Resultado de calcar: los tubos (uno o varios) y si van por el centro de una parte delgada o por su borde. */
+export type RegionTrace = { paths: Point[][]; centro: boolean } | { error: 'transparente' | 'muy-chica' | 'muy-grande' };
+
+/**
+ * Más angosta que esto (cm), una zona se calca con un solo tubo por el centro (una raya, el trazo de una
+ * letra): dos tubos de 1 cm por los bordes quedarían pegados y se verían raros.
+ */
+export const THIN_ZONE_CM = 2.2;
+
+/**
+ * Grosor típico de la zona (en píxeles): el doble de la distancia al borde a lo largo de su línea central
+ * (percentil 70, para que las uniones, como la de la barra y el palo de la T, no cuenten como gruesas).
+ */
+export const maskThickness = (mask: Mask): number => {
+  const outside: Mask = { width: mask.width, height: mask.height, data: mask.data.map((v) => (v ? 0 : 1)) };
+  const d = distanceToInk(outside);
+  const skel = thin(mask);
+  const along: number[] = [];
+  let max = 0;
+  for (let i = 0; i < d.length; i++) {
+    if (!mask.data[i]) continue;
+    if (d[i] > max) max = d[i];
+    if (skel.data[i]) along.push(d[i]);
+  }
+  if (along.length < 5) return max * 2;
+  along.sort((a, b) => a - b);
+  return along[Math.floor(along.length * 0.7)] * 2;
+};
 
 /**
  * Calca con neón una zona de la foto del acrílico (que ocupa todo el cartel de widthCm x heightCm):
@@ -153,11 +181,21 @@ export const traceRegionAt = async (
   if (area * kx * ky < 0.8) return { error: 'muy-chica' };
   // Lo que llega al borde de la foto es el fondo (la tela, la pared), no un detalle del dibujo.
   if (area > width * height * 0.6 || touchesBorder(region)) return { error: 'muy-grande' };
+  // Sin la textura (poros de un bordado, bordes dentados): el grosor y el trazo salen de la forma limpia.
+  const clean = smoothMask(fillSmallHoles(shape, (0.6 / k) ** 2), 0.12 / k);
+  // Parte delgada (una raya, el trazo de una letra): un tubo por el centro, como se hacen las letras de neón.
+  const thickCm = maskThickness(clean) * k;
+  if (gap === 'borde' && thickCm < THIN_ZONE_CM) {
+    const paths = centerLines(clean, thickCm / k)
+      .map((p) => smoothPath(p.map(([x, y]) => [x * kx, y * ky] as Point), 0.4))
+      .filter((p) => p.length >= 2 && pathLength(p) >= 0.8);
+    if (paths.length) return { paths, centro: true };
+  }
   const outline = outerOutline(shape, outlineOffsetCm(gap) / k, 0.2 / k);
   if (!outline) return { error: 'muy-chica' };
   const points = smoothLoop(
     outline.map(([x, y]) => [x * kx, y * ky] as Point),
     Math.min(0.45, widthCm * 0.02),
   );
-  return points.length >= 4 ? { points } : { error: 'muy-chica' };
+  return points.length >= 4 ? { paths: [points], centro: false } : { error: 'muy-chica' };
 };

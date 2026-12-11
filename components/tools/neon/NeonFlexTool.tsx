@@ -274,14 +274,17 @@ const AcrylicPhotoSection: React.FC<{ editor: NeonEditor; onError: (msg: string)
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Dónde va el tubo">
-                  <Segment active={editor.traceGap === 'borde'} onClick={() => editor.setTraceGap('borde')} label="El tubo va encima del borde de la zona">
-                    <span className="text-xs">Sobre el borde</span>
+                  <Segment active={editor.traceGap === 'borde'} onClick={() => editor.setTraceGap('borde')} label="Partes delgadas: un tubo por el centro. Partes gruesas: el tubo sobre el borde">
+                    <span className="text-xs">Sobre el dibujo</span>
                   </Segment>
                   <Segment active={editor.traceGap === 'pegado'} onClick={() => editor.setTraceGap('pegado')} label="El tubo rodea la zona por fuera">
                     <span className="text-xs">Por fuera</span>
                   </Segment>
                 </div>
-                <p className="text-[11px] text-neutral-500">Si la zona se junta con el fondo, usa “Justo”; si queda incompleta, “Amplio”.</p>
+                <p className="text-[11px] text-neutral-500">
+                  {editor.traceGap === 'borde' ? 'En las partes delgadas (rayas, letras) el neón va por el centro con un solo tubo; en las gruesas, sobre el borde. ' : ''}
+                  Si la zona se junta con el fondo, usa “Justo”; si queda incompleta, “Amplio”.
+                </p>
               </>
             ) : (
               <button type="button" onClick={() => editor.setTool('calcar')} className={`${btn} w-full h-9 border border-neutral-300 text-neutral-800 hover:bg-neutral-100`}>

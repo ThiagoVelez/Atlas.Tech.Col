@@ -15,6 +15,19 @@ import type { NeonColorId, NeonStroke, Point } from './types';
 
 /** Radio mínimo con que dobla el neón flex en una esquina. */
 export const CORNER_RADIUS_CM = 1.5;
+/** Radio máximo de una esquina suavizada (cm). */
+const MAX_CORNER_CM = 8;
+/**
+ * Radio de la esquina entre dos tramos rectos: el 15 % del más corto (como las esquinas de un ícono de app),
+ * al menos 1,5 cm (lo mínimo que dobla el neón flex) y como mucho 8 cm.
+ */
+export const cornerRadius = (a: number, b: number): number => Math.min(MAX_CORNER_CM, Math.max(CORNER_RADIUS_CM, Math.min(a, b) * 0.15));
+/** Radio para todas las esquinas de un polígono, según su lado más corto. */
+const polygonRadius = (v: Point[]): number => {
+  let min = Infinity;
+  for (let i = 1; i < v.length; i++) min = Math.min(min, dist(v[i - 1], v[i]));
+  return Number.isFinite(min) ? cornerRadius(min, min) : CORNER_RADIUS_CM;
+};
 const SNAP_DEG = 8;
 
 export type ShapeKind = 'recta' | 'esquinas' | 'circulo' | 'ovalo' | 'arco' | 'curva';
@@ -231,7 +244,7 @@ export const recognize = (raw: Point[]): Recognized | null => {
     const t = turns(v);
     if (v.length >= 3 && v.length <= 7 && t.every((d) => d > 30)) {
       const s = straighten(v, false);
-      return { kind: 'esquinas', points: roundCorners(s, CORNER_RADIUS_CM), vertices: s, closed: false, label: 'Tramos rectos con esquinas suaves' };
+      return { kind: 'esquinas', points: roundCorners(s, polygonRadius(s)), vertices: s, closed: false, label: 'Tramos rectos con esquinas suaves' };
     }
     return { kind: 'curva', points: smoothPath(pts, 0.5), closed: false, label: 'Curva suavizada' };
   }
@@ -266,7 +279,7 @@ export const recognize = (raw: Point[]): Recognized | null => {
     if (sides >= 3 && sides <= 8 && all.every((d) => d > 25)) {
       const s = straighten([...poly, poly[0]], true);
       // Esquinas suaves en todo el lazo (roundCorners redondea también el punto de cierre).
-      return { kind: 'esquinas', points: roundCorners(s, CORNER_RADIUS_CM), vertices: s, closed: true, label: `${shapeName(sides, s)} con esquinas suaves` };
+      return { kind: 'esquinas', points: roundCorners(s, polygonRadius(s)), vertices: s, closed: true, label: `${shapeName(sides, s)} con esquinas suaves` };
     }
   }
   const ovalErr = Math.sqrt(loop.reduce((s2, p) => s2 + (Math.hypot((p[0] - c[0]) / rx, (p[1] - c[1]) / ry) - 1) ** 2, 0) / loop.length);
@@ -385,17 +398,24 @@ export const assistStroke = (
         }
       }
     }
-    const rounded = shape.vertices ? roundCorners(v, CORNER_RADIUS_CM) : v;
+    const rounded = shape.vertices ? roundCorners(v, polygonRadius(v)) : v;
     points = rounded;
     if (atStart || atEnd) labels.push('unida al trazo de al lado');
 
+    // Radio de las esquinas que forma este trazo: según su propio largo (en un cuadrado, todas iguales),
+    // sin pasar del 45 % del tramo recto del otro lado.
+    let myLen = 0;
+    for (let i = 1; i < points.length; i++) myLen += dist(points[i - 1], points[i]);
+    const myRadius = (otherStraight: number) => Math.min(cornerRadius(myLen, myLen), Math.max(CORNER_RADIUS_CM, otherStraight * 0.45));
     // Del mismo color se vuelve un solo tubo con la esquina suavizada.
     const join = (hit: { s: NeonStroke; atEnd: boolean } | null, mineAtStart: boolean) => {
       if (!hit || hit.s.color !== color) return;
       const other = hit.atEnd ? hit.s.points : hit.s.points.slice().reverse(); // termina en el punto de unión
       const mine = mineAtStart ? points : points.slice().reverse(); // empieza en el punto de unión
       const joined = [...other, ...mine.slice(1)];
-      points = filletAt(joined, other.length - 1, CORNER_RADIUS_CM);
+      // Esquina proporcional a los dos tramos rectos que se juntan (el último del otro tubo y el primero del nuevo).
+      const r = myRadius(dist(other[other.length - 1], other[other.length - 2]));
+      points = filletAt(joined, other.length - 1, r);
       if (!mineAtStart) points = points.reverse();
       list = list.filter((s) => s.id !== hit.s.id);
       id = hit.s.id;
@@ -409,7 +429,8 @@ export const assistStroke = (
       const loop = [...points.slice(0, -1), points[0]];
       const half = Math.floor(loop.length / 2);
       const rotated = [...loop.slice(half, -1), ...loop.slice(0, half + 1)];
-      points = filletAt(rotated, loop.length - 1 - half, CORNER_RADIUS_CM);
+      const r = myRadius(Math.min(dist(points[0], points[1]), dist(points[points.length - 1], points[points.length - 2])));
+      points = filletAt(rotated, loop.length - 1 - half, r);
       labels.push('figura cerrada');
     }
   }

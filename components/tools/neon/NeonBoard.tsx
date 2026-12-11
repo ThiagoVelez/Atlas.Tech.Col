@@ -109,9 +109,9 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     setTracing(true);
     try {
       const r = await traceRegionAt(design.basePhoto, design.widthCm, design.heightCm, p, editor.traceSensitivity, editor.traceGap);
-      if ('points' in r) {
-        set({ ...design, strokes: [...design.strokes, { id: newElementId(), color, points: r.points }] });
-        setAssistNote('Zona calcada con neón');
+      if ('paths' in r) {
+        set({ ...design, strokes: [...design.strokes, ...r.paths.map((points) => ({ id: newElementId(), color, points }))] });
+        setAssistNote(r.centro ? 'Parte delgada: el neón va por el centro' : 'Zona calcada con neón por el borde');
       } else {
         setAssistNote(
           r.error === 'muy-grande'

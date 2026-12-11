@@ -142,3 +142,21 @@ describe('calcar una zona de la foto', () => {
     expect(maskArea(regionMask(clear, W, H, 10, 10, 38))).toBe(0);
   });
 });
+
+import { maskThickness } from '../../utils/neon/image';
+import { thin, traceSkeleton } from '../../utils/neon/trace';
+
+describe('partes delgadas', () => {
+  it('mide el grosor de una raya y su línea central es un solo tramo', () => {
+    const W = 100;
+    const H = 40;
+    const data = new Uint8Array(W * H);
+    // Raya diagonal de unos 6 px de grosor.
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.abs(y - 5 - (x - 10) * 0.3) < 3 && x > 10 && x < 90) data[y * W + x] = 1;
+    const mask = { width: W, height: H, data };
+    expect(maskThickness(mask)).toBeGreaterThan(4);
+    expect(maskThickness(mask)).toBeLessThan(8);
+    const long = traceSkeleton(thin(mask)).filter((p) => p.length > 20);
+    expect(long).toHaveLength(1);
+  });
+});
