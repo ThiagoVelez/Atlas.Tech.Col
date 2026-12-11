@@ -17,15 +17,15 @@ const square: Point[] = [[10, 10], [30, 10], [30, 30], [10, 30], [10, 10]];
 const design: NeonDesign = { ...emptyDesign('negra'), strokes: [{ id: 'a', color: 'verde', points: square }] };
 
 describe('PDF con acrílico a la medida', () => {
-  test('agrega la página con las vistas de noche y de día a la medida', async () => {
+  test('agrega las vistas de noche y de día a la medida, en la página de los detalles', async () => {
     const fitted: NeonDesign = { ...design, acrylicShape: 'silueta' };
     const s = await text(buildNeonPdf({ design, wallLabel: 'Ladrillo' }, { ...shots, medida: { noche: img('mn'), dia: img('md'), design: fitted } }));
     expect(count(s, '/DCTDecode')).toBe(5);
     for (const name of ['/Im3', '/Im4']) expect(s).toContain(name);
     expect(s).toContain('Con acr\xEDlico a la medida');
-    expect(s).toContain('/Count 3');
+    expect(s).toContain('/Count 2');
   });
-  test('sin vistas a la medida quedan dos páginas', async () => {
+  test('sin vistas a la medida también quedan dos páginas', async () => {
     const s = await text(buildNeonPdf({ design, wallLabel: 'Ladrillo' }, shots));
     expect(s).toContain('/Count 2');
     expect(s).not.toContain('a la medida');
