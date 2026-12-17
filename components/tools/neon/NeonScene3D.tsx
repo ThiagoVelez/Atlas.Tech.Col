@@ -18,6 +18,7 @@ import { designPaths, metersByColor } from '../../../utils/neon/geometry';
 import { acrylicRect, acrylicShape, silhouetteWidthCm, type CmRect } from '../../../utils/neon/acrylic';
 import type { NeonColorId, NeonDesign } from '../../../utils/neon/types';
 import { designWall, type Wall } from '../../../utils/neon/walls';
+import WallPlane from './WallPlane';
 import {
   ACRYLIC_GAP_M,
   ACRYLIC_THICKNESS_M,
@@ -49,72 +50,6 @@ const mixWhite = (hex: string, amount: number) => new THREE.Color(hex).lerp(whit
 /** Distancia de cámara para ver el cartel con aire alrededor. */
 const frameDistance = (w: number, h: number) => (Math.max(w, h * 1.6) * 1.55) / (2 * Math.tan((FOV / 2) * DEG));
 
-
-// ── Pared ────────────────────────────────────────────────────────────────────
-
-/** Carga la foto de la pared. `settled` indica que terminó (con foto o, si falló, con pared gris). */
-const useWallTexture = (wall: Wall) => {
-  const [state, setState] = useState<{ src: string; texture: THREE.Texture; aspect: number } | null>(null);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    new THREE.TextureLoader().load(
-      wall.src,
-      (texture) => {
-        if (!alive) return texture.dispose();
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;
-        texture.anisotropy = 4;
-        const img = texture.image as { width: number; height: number };
-        setState({ src: wall.src, texture, aspect: img.height / img.width });
-      },
-      undefined,
-      () => {
-        if (!alive) return;
-        setState(null);
-        setFailedSrc(wall.src);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [wall.src]);
-  useEffect(() => () => state?.texture.dispose(), [state]);
-  const tex = state && state.src === wall.src ? state : null;
-  return { tex, settled: !!tex || failedSrc === wall.src };
-};
-
-const WallPlane: React.FC<{ wall: Wall; size: number; mode: NeonMode; onReady: (ready: boolean) => void }> = ({ wall, size, mode, onReady }) => {
-  const { tex, settled } = useWallTexture(wall);
-  useEffect(() => {
-    onReady(settled);
-  }, [settled, onReady]);
-  const map = useMemo(() => {
-    if (!tex) return null;
-    const t = tex.texture.clone();
-    t.needsUpdate = true;
-    const tileW = wall.widthCm / 100;
-    t.repeat.set(size / tileW, size / (tileW * tex.aspect));
-    // Centra el patrón en el cartel.
-    t.offset.set(0.5 - (size / tileW) / 2, 0.5 - (size / (tileW * tex.aspect)) / 2);
-    return t;
-  }, [tex, size, wall.widthCm]);
-  useEffect(() => () => map?.dispose(), [map]);
-  return (
-    <mesh receiveShadow position={[0, 0, 0]}>
-      <planeGeometry args={[size, size]} />
-      {/* Material nuevo cuando llega la foto: three.js arma el programa del material la primera vez que lo dibuja
-          y, si fue sin foto, no siempre lo rehace al asignarla (la pared quedaba lisa tras cambiar de calidad). */}
-      <meshStandardMaterial
-        key={map?.uuid ?? 'sin-foto'}
-        map={map}
-        color={map ? '#ffffff' : '#8a8a8a'}
-        roughness={1 - wall.gloss * 0.55}
-        metalness={0}
-      />
-    </mesh>
-  );
-};
 
 // ── Resplandor sobre la pared (textura radial aditiva) ──────────────────────
 

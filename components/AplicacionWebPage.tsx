@@ -20,7 +20,8 @@ import {
   ClipboardList,
   FileText,
   FileSearch,
-  Lightbulb
+  Lightbulb,
+  Signpost
 } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -42,6 +43,7 @@ const ProjectQuoteTool = lazy(() => import('./tools/ProjectQuoteTool'));
 const QuotePdfTool = lazy(() => import('./tools/QuotePdfTool'));
 const ATSFilterTool = lazy(() => import('./tools/ATSFilterTool'));
 const NeonFlexTool = lazy(() => import('./tools/neon/NeonFlexTool'));
+const AcrylicStudioTool = lazy(() => import('./tools/acrilico/AcrylicStudioTool'));
 
 // La lista de herramientas vive en content/estadisticas.ts: de ahí sale también el contador del inicio.
 
@@ -94,6 +96,19 @@ const SERVICES_DATA: ServiceItem[] = [
     icon: Lightbulb,
     color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
     action: 'neon'
+  },
+  {
+    id: 'acrilico-studio',
+    title: 'Acrílico Studio 3D',
+    category: 'productos',
+    categoryLabel: 'En Línea',
+    product: true,
+    badge: 'Interactivo 3D',
+    description: 'Arma carteles de acrílico y muéstrale al cliente cómo quedarán en su pared, en 3D, de día y de noche: placa redonda, rectangular, a la medida o letras sueltas, en espejo dorado, plateado, transparente o de color. Pegado a la pared, con separadores, en bandera o colgado del techo, de una o dos caras, y descarga un PDF con las vistas y la ficha.',
+    features: ['Estilos de cartel listos', 'Placa redonda, rectangular u óvalo', 'Acrílico a la medida (silueta)', 'Letras sueltas en relieve', 'Espejo dorado, plateado y oro rosa', 'Pared, separadores, bandera o techo', 'Doble cara', 'Retroiluminado y caja de luz', 'Logo impreso', 'PDF con área para cotizar'],
+    icon: Signpost,
+    color: 'bg-emerald-50 text-brand-emerald border-emerald-200',
+    action: 'acrilico'
   },
   {
     id: 'quimica-3d',
@@ -394,6 +409,7 @@ export const AplicacionWebPage: React.FC = () => {
           {activeTool === 'cotizacion' && <QuotePdfTool onClose={handleCloseTool} />}
           {activeTool === 'ats' && <ATSFilterTool onClose={handleCloseTool} />}
           {activeTool === 'neon' && <NeonFlexTool onClose={handleCloseTool} />}
+          {activeTool === 'acrilico' && <AcrylicStudioTool onClose={handleCloseTool} />}
               </Suspense>
             </ErrorBoundary>
           </AppWindow>

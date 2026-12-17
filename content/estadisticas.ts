@@ -31,6 +31,7 @@ export const TOOL_ACTIONS = [
   'cotizacion',
   'ats',
   'neon',
+  'acrilico',
 ] as const;
 export type ToolAction = (typeof TOOL_ACTIONS)[number];
 

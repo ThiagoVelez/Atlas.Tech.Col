@@ -1,0 +1,213 @@
+/**
+ * Tablero de Acrílico Studio 3D: el cartel de frente y a escala, con la placa, las letras con su
+ * acabado y las medidas. Las letras y el logo se arrastran para acomodarlos.
+ */
+import React, { useMemo, useRef, useState } from 'react';
+import { materialHex, materialInfo } from '../../../utils/acrilico/catalog';
+import { boxSize, placedText, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
+import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
+
+const pathData = (polys: readonly Point[][]) =>
+  polys.map((p) => `M${p.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}Z`).join('');
+
+/** Relleno de un acabado: degradado para el espejo, color plano para lo demás. */
+const fillFor = (id: MaterialId, color?: string) => (materialInfo(id).metal ? `url(#acr-${id})` : materialHex(id, color));
+
+const METAL_STOPS: Record<string, [string, string, string]> = {
+  'espejo-dorado': ['#f6e3a1', '#c99a3a', '#fff2c4'],
+  'espejo-plata': ['#ffffff', '#a9aeb3', '#eef0f2'],
+  'oro-rosa': ['#f7d2c4', '#c3826d', '#fde3da'],
+};
+
+type Drag = { kind: 'text' | 'logo'; id: string; startX: number; startY: number; dx: number; dy: number };
+
+type Props = {
+  sign: AcrylicSign;
+  fonts: Fonts;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  onMoveText: (id: string, x: number, y: number) => void;
+  onMoveLogo: (x: number, y: number) => void;
+};
+
+export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelect, onMoveText, onMoveLogo }) => {
+  const svg = useRef<SVGSVGElement>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+
+  // Mientras se arrastra, el cartel se dibuja con el elemento corrido (la placa a la medida lo sigue).
+  const shown = useMemo<AcrylicSign>(() => {
+    if (!drag) return sign;
+    if (drag.kind === 'logo' && sign.logo) return { ...sign, logo: { ...sign.logo, x: sign.logo.x + drag.dx, y: sign.logo.y + drag.dy } };
+    return { ...sign, texts: sign.texts.map((t) => (t.id === drag.id ? { ...t, x: t.x + drag.dx, y: t.y + drag.dy } : t)) };
+  }, [sign, drag]);
+
+  const plate = useMemo(() => plateOutlines(shown, fonts), [shown, fonts]);
+  // El encuadre no se mueve durante el arrastre (sale del cartel sin arrastrar).
+  const frameBox = useMemo(() => signBox(sign, fonts), [sign, fonts]);
+  const box = useMemo(() => signBox(shown, fonts, plate), [shown, fonts, plate]);
+  const { w, h } = boxSize(box);
+  const pad = Math.max(w, h) * 0.16 + 6;
+  const view = {
+    x: Math.min(frameBox.minX, box.minX) - pad,
+    y: Math.min(frameBox.minY, box.minY) - pad,
+    // Más aire a la derecha para la medida del alto.
+    w: Math.max(frameBox.maxX, box.maxX) - Math.min(frameBox.minX, box.minX) + pad * 2 + Math.max(w, h) * 0.1,
+    h: Math.max(frameBox.maxY, box.maxY) - Math.min(frameBox.minY, box.minY) + pad * 2,
+  };
+  const unit = Math.max(view.w, view.h) / 100;
+
+  const toCm = (e: React.PointerEvent) => {
+    const el = svg.current;
+    const m = el?.getScreenCTM();
+    if (!el || !m) return { x: 0, y: 0 };
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  };
+
+  const start = (kind: Drag['kind'], id: string) => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    const p = toCm(e);
+    onSelect(id);
+    setDrag({ kind, id, startX: p.x, startY: p.y, dx: 0, dy: 0 });
+  };
+  const move = (e: React.PointerEvent) => {
+    if (!drag) return;
+    const p = toCm(e);
+    setDrag({ ...drag, dx: Math.round((p.x - drag.startX) * 2) / 2, dy: Math.round((p.y - drag.startY) * 2) / 2 });
+  };
+  const end = () => {
+    if (!drag) return;
+    if (drag.dx || drag.dy) {
+      if (drag.kind === 'logo' && sign.logo) onMoveLogo(sign.logo.x + drag.dx, sign.logo.y + drag.dy);
+      const t = sign.texts.find((x) => x.id === drag.id);
+      if (drag.kind === 'text' && t) onMoveText(t.id, t.x + drag.dx, t.y + drag.dy);
+    }
+    setDrag(null);
+  };
+
+  const p = shown.plate;
+  const plateFill = p.material === 'transparente' ? 'rgba(220,240,236,0.45)' : fillFor(p.material, p.color);
+  const rimColor = p.rim === 'dorado' ? '#c99a3a' : p.rim === 'negro' ? '#1a1a1a' : p.rim === 'plata' ? '#a9aeb3' : null;
+
+  return (
+    <div className="absolute inset-0 bg-neutral-100">
+      <svg
+        ref={svg}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        className="w-full h-full touch-none select-none"
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onPointerDown={() => onSelect(null)}
+        role="img"
+        aria-label="Tablero del cartel"
+      >
+        <defs>
+          {Object.entries(METAL_STOPS).map(([id, [a, b, c]]) => (
+            <linearGradient key={id} id={`acr-${id}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor={a} />
+              <stop offset="0.55" stopColor={b} />
+              <stop offset="1" stopColor={c} />
+            </linearGradient>
+          ))}
+          <pattern id="acr-grid" width="10" height="10" patternUnits="userSpaceOnUse">
+            <path d="M10 0H0V10" fill="none" stroke="#e5e5e5" strokeWidth={unit * 0.15} />
+          </pattern>
+        </defs>
+        <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="url(#acr-grid)" />
+
+        {plate.length > 0 && (
+          <path
+            d={pathData(plate)}
+            fill={plateFill}
+            fillRule="nonzero"
+            stroke={rimColor ?? (p.material === 'transparente' ? '#9fb8b2' : 'rgba(0,0,0,0.25)')}
+            strokeWidth={rimColor ? Math.max(0.8, unit * 0.9) : unit * 0.25}
+          />
+        )}
+
+        {shown.logo && (
+          <image
+            href={shown.logo.src}
+            x={shown.logo.x - shown.logo.widthCm / 2}
+            y={shown.logo.y - (shown.logo.widthCm * shown.logo.aspect) / 2}
+            width={shown.logo.widthCm}
+            height={shown.logo.widthCm * shown.logo.aspect}
+            preserveAspectRatio="none"
+            className="cursor-move"
+            onPointerDown={start('logo', 'logo')}
+          />
+        )}
+        {shown.logo && selectedId === 'logo' && (
+          <rect
+            x={shown.logo.x - shown.logo.widthCm / 2}
+            y={shown.logo.y - (shown.logo.widthCm * shown.logo.aspect) / 2}
+            width={shown.logo.widthCm}
+            height={shown.logo.widthCm * shown.logo.aspect}
+            fill="none"
+            stroke="#00d26a"
+            strokeDasharray={`${unit} ${unit * 0.6}`}
+            strokeWidth={unit * 0.3}
+            pointerEvents="none"
+          />
+        )}
+
+        {shown.texts.map((t) => {
+          const polys = placedText(t, fonts);
+          if (!polys.length) return null;
+          const selected = t.id === selectedId;
+          const b = polys.flat().reduce((a, [x, y]) => ({ x0: Math.min(a.x0, x), y0: Math.min(a.y0, y), x1: Math.max(a.x1, x), y1: Math.max(a.y1, y) }), {
+            x0: Infinity,
+            y0: Infinity,
+            x1: -Infinity,
+            y1: -Infinity,
+          });
+          return (
+            <g key={t.id} className="cursor-move" onPointerDown={start('text', t.id)}>
+              {/* Zona para tomar la palabra aunque se toque entre letras. */}
+              <rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} fill="transparent" />
+              {sign.lighting === 'halo' && (
+                <path d={pathData(polys)} fill="none" stroke={sign.ledColor} strokeOpacity={0.55} strokeWidth={unit * 0.9} strokeLinejoin="round" />
+              )}
+              <path
+                d={pathData(polys)}
+                fill={t.material === 'transparente' ? 'rgba(255,255,255,0.55)' : fillFor(t.material, t.color)}
+                fillRule="evenodd"
+                stroke={t.material === 'transparente' || t.material === 'blanco' ? '#a3a3a3' : 'none'}
+                strokeWidth={unit * 0.12}
+              />
+              {selected && (
+                <rect
+                  x={b.x0 - unit}
+                  y={b.y0 - unit}
+                  width={b.x1 - b.x0 + unit * 2}
+                  height={b.y1 - b.y0 + unit * 2}
+                  fill="none"
+                  stroke="#00d26a"
+                  strokeDasharray={`${unit} ${unit * 0.6}`}
+                  strokeWidth={unit * 0.3}
+                  pointerEvents="none"
+                />
+              )}
+            </g>
+          );
+        })}
+
+        {/* Medidas totales */}
+        <g pointerEvents="none" fill="#525252" fontSize={unit * 2.6} fontFamily="Plus Jakarta Sans, sans-serif">
+          <line x1={box.minX} x2={box.maxX} y1={box.maxY + pad * 0.45} y2={box.maxY + pad * 0.45} stroke="#737373" strokeWidth={unit * 0.2} />
+          <text x={(box.minX + box.maxX) / 2} y={box.maxY + pad * 0.45 + unit * 3.4} textAnchor="middle">
+            {Math.round(w)} cm
+          </text>
+          <line x1={box.maxX + pad * 0.45} x2={box.maxX + pad * 0.45} y1={box.minY} y2={box.maxY} stroke="#737373" strokeWidth={unit * 0.2} />
+          <text x={box.maxX + pad * 0.45 + unit * 1.2} y={(box.minY + box.maxY) / 2} dominantBaseline="middle">
+            {Math.round(h)} cm
+          </text>
+        </g>
+      </svg>
+    </div>
+  );
+};
+
+export default AcrylicBoard;
