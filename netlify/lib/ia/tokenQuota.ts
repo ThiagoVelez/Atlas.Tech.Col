@@ -88,7 +88,7 @@ export const createTokenQuota = (env: Record<string, string | undefined>, fetchI
   };
 
   return {
-    bucket: async (tool, who) => (tool === 'chat' && who.userId ? `chat:u:${who.userId}` : `${tool}:v:${await hmac(salt, `${tool}|${who.ip}`)}`),
+    bucket: async (tool, who) => (who.userId ? `${tool}:u:${who.userId}` : `${tool}:v:${await hmac(salt, `${tool}|${who.ip}`)}`),
     snapshot: async (tool, bucket) => {
       const limits = TOKEN_LIMITS[tool];
       const p = periods(now());

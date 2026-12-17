@@ -78,15 +78,19 @@ describe('uso en tokens', () => {
     expect(onUsage).toHaveBeenCalledWith(4);
   });
 
-  test('/api/uso: Esmeralda pide sesión; las herramientas no', async () => {
+  test('/api/uso: todas las herramientas piden sesión y el uso es de la cuenta', async () => {
     const { fetchImpl } = fakeSupabase();
     const tokenQuota = createTokenQuota(env, fetchImpl as unknown as typeof fetch);
-    const deps = { env, fetchImpl: fetchImpl as unknown as typeof fetch, tokenQuota, allow: () => true, now: Date.now, verifyUser: async () => ({ ok: false as const, status: 401 as const }) };
-    expect((await handleUsage(new Request('https://s.co/api/uso?h=chat'), deps)).status).toBe(401);
-    const res = await handleUsage(new Request('https://s.co/api/uso?h=neon'), deps);
+    const base = { env, fetchImpl: fetchImpl as unknown as typeof fetch, tokenQuota, allow: () => true, now: Date.now };
+    const out = { ...base, verifyUser: async () => ({ ok: false as const, status: 401 as const }) };
+    expect((await handleUsage(new Request('https://s.co/api/uso?h=chat'), out)).status).toBe(401);
+    expect((await handleUsage(new Request('https://s.co/api/uso?h=neon'), out)).status).toBe(401);
+    const inside = { ...base, verifyUser: async () => ({ ok: true as const, userId: 'u1' }) };
+    const res = await handleUsage(new Request('https://s.co/api/uso?h=neon'), inside);
     const data = await res.json();
     expect(data.usage.day).toMatchObject({ used: 0, limit: TOKEN_LIMITS.neon.day });
-    expect((await handleUsage(new Request('https://s.co/api/uso?h=otra'), deps)).status).toBe(400);
+    expect((await handleUsage(new Request('https://s.co/api/uso?h=otra'), inside)).status).toBe(400);
+    expect(await tokenQuota!.bucket('neon', { userId: 'u1', ip: '1.2.3.4' })).toBe('neon:u:u1');
   });
 });
 

@@ -1,4 +1,5 @@
 import UsageMeter from './UsageMeter';
+import IALoginGate from './IALoginGate';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Atom, AtomIcon, BarChart3, BookOpen, ChevronDown, Circle, CircleDot, FlaskConical, Link, Link2, Loader2, Plus, RefreshCw, Scale, Share2, Sparkles, Tag, Undo2, X } from 'lucide-react';
 import { MoleculeSandbox3D } from './MoleculeSandbox3D';
@@ -7,6 +8,7 @@ import { PeriodicTableSelector } from './PeriodicTableSelector';
 import { MoleculeLibraryPanel } from './MoleculeLibraryPanel';
 import { EsmeraldaAnswer, EsmeraldaIcon } from './EsmeraldaPanel';
 import { useAIStream } from '../utils/ia/useAIStream';
+import { useAuth } from '../utils/useAuth';
 import { recognizeMolecule, getReadableFormula } from '../utils/moleculeRecognizer';
 import { ELEMENTS_BY_SYMBOL } from '../utils/elementDatabase';
 
@@ -92,6 +94,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
     return counts;
   }, [bonds]);
   const structureKey = `${formula}|${Object.entries(bondCounts).sort().map(([t, n]) => `${t}${n}`).join(',')}`;
+  const { user: iaUser } = useAuth();
   const ficha = useAIStream('/api/quimica-ia', moleculeInfo ? `ficha:${moleculeInfo.name}` : null);
   const analisis = useAIStream('/api/quimica-ia', atoms.length ? `analisis:${structureKey}` : null);
   const pedirFicha = () =>
@@ -211,6 +214,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
               Uso de la IA hoy
               <UsageMeter tool="quimica" />
             </div>
+            <IALoginGate purpose="analizar tu estructura" compact={compact}>
             <button
               onClick={pedirAnalisis}
               disabled={analisis.busy || atoms.length === 0}
@@ -220,6 +224,7 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
               {analisis.busy ? <Loader2 size={compact ? 16 : 18} className="animate-spin" /> : <Sparkles size={compact ? 16 : 18} />}
               {analisis.busy ? 'Esmeralda está analizando...' : 'Analizar con Esmeralda (IA)'}
             </button>
+            </IALoginGate>
             {(analisis.text || analisis.busy || analisis.error) && (
               <div className={`bg-emerald-50 rounded-xl border border-emerald-200 ${compact ? 'mt-2 p-3' : 'mt-3 p-4 shadow-lg'}`}>
                 <div className="flex items-center gap-1.5 mb-1.5">
@@ -398,14 +403,16 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
                             <EsmeraldaIcon size={16} glowing={ficha.busy} /> Ficha técnica · IA
                           </span>
-                          {!ficha.text && !ficha.busy && (
+                          {iaUser && !ficha.text && !ficha.busy && (
                             <button onClick={pedirFicha}
                               className="text-[10px] bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-1 rounded transition-colors font-semibold">
                               Pedir a Esmeralda
                             </button>
                           )}
                         </div>
-                        <EsmeraldaAnswer {...ficha} loadingLabel="Esmeralda está preparando la ficha..." onRetry={pedirFicha} />
+                        <IALoginGate compact>
+                          <EsmeraldaAnswer {...ficha} loadingLabel="Esmeralda está preparando la ficha..." onRetry={pedirFicha} />
+                        </IALoginGate>
                       </div>
                     </div>
                   ) : (
@@ -544,14 +551,16 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
                           <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
                             <EsmeraldaIcon size={14} glowing={ficha.busy} /> Ficha técnica · IA
                           </span>
-                          {!ficha.text && !ficha.busy && (
+                          {iaUser && !ficha.text && !ficha.busy && (
                             <button
                               onClick={pedirFicha}
                               className="text-[9px] bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-0.5 rounded transition-colors font-semibold"
                             >Pedir a Esmeralda</button>
                           )}
                         </div>
-                        <EsmeraldaAnswer {...ficha} compact loadingLabel="Esmeralda está preparando la ficha..." onRetry={pedirFicha} />
+                        <IALoginGate compact>
+                          <EsmeraldaAnswer {...ficha} compact loadingLabel="Esmeralda está preparando la ficha..." onRetry={pedirFicha} />
+                        </IALoginGate>
                       </div>
                     </div>
                   )}

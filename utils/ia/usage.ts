@@ -3,6 +3,7 @@
  * Se pide a /api/uso al abrir y se actualiza solo con el evento 'usage' que manda cada respuesta.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { sessionToken } from './session';
 import type { UsageSnapshot, UsageTool, UsageWindow } from '../../netlify/lib/ia/tokenQuota';
 
 export type { UsageSnapshot, UsageTool, UsageWindow };
@@ -70,9 +71,12 @@ export const useUsage = (tool: UsageTool, accessToken?: string | null, enabled =
   const [usage, setUsage] = useState<UsageSnapshot | null>(() => latest.get(tool) ?? null);
 
   const refresh = useCallback(async () => {
-    if (!enabled || (tool === 'chat' && !accessToken)) return;
+    if (!enabled) return;
     try {
-      const res = await fetch(`/api/uso?h=${tool}`, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+      // Cada cuenta tiene su propio uso: sin sesión no hay contador.
+      const token = accessToken ?? (await sessionToken());
+      if (!token) return setUsage(null);
+      const res = await fetch(`/api/uso?h=${tool}`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) return;
       const data = (await res.json()) as { usage?: unknown };
       if (data.usage === null) return setUsage(null);

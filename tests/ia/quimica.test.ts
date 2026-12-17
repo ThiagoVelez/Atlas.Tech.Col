@@ -45,7 +45,7 @@ describe('validateQuimicaBody', () => {
 describe('handleChat con QUIMICA_ROUTE', () => {
   test('manda su prompt, sin razonamiento, con tope de tokens y tiempo propio', async () => {
     const fetchImpl = vi.fn(async () => new Response(streamFrom(['data: {"choices":[{"delta":{"content":"## Qué es"}}]}\n\ndata: [DONE]\n\n']), { status: 200 }));
-    const deps = { env: { AI_API_KEY: 'clave-de-prueba', SITE_URL: 'https://atlas.co' }, fetchImpl, allow: () => true, allowGlobal: () => true, now: () => 0 } as unknown as ChatDeps;
+    const deps = { env: { AI_API_KEY: 'clave-de-prueba', SITE_URL: 'https://atlas.co' }, fetchImpl, verifyUser: async () => ({ ok: true as const, userId: 'u1' }), allow: () => true, allowGlobal: () => true, now: () => 0 } as unknown as ChatDeps;
     const req = new Request('https://atlas.co/api/quimica-ia', { method: 'POST', body: JSON.stringify(agua), headers: { 'Content-Type': 'application/json', Origin: 'https://atlas.co' } });
     const res = await handleChat(req, deps, QUIMICA_ROUTE);
     expect(res.status).toBe(200);

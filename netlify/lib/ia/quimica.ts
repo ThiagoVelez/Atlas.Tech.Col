@@ -89,5 +89,6 @@ export const QUIMICA_ROUTE: AIRoute = {
   maxTokens: 500,
   reasoning: false,
   timeoutMs: 26_000,
+  requireAuth: true,
   usageTool: 'quimica',
 };

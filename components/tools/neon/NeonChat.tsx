@@ -6,6 +6,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Send, Sparkles, Square } from 'lucide-react';
 import { keepMounting } from '../../../utils/neon/acrylic';
 import UsageMeter from '../../UsageMeter';
+import IALoginGate from '../../IALoginGate';
+import { useAuth } from '../../../utils/useAuth';
 import { requestNeonDrawing } from '../../../utils/neon/aiClient';
 import { isDesignEmpty } from '../../../utils/neon/colors';
 import { MAX_PROMPT_CHARS } from '../../../netlify/lib/ia/neon';
@@ -16,6 +18,7 @@ type Message = { id: number; from: 'persona' | 'ia'; text: string; error?: boole
 const EXAMPLES = ['Un hotdog con letras que digan PERRO CALIENTE', 'Una taza de café humeante con la palabra CAFÉ', 'Un corazón rosado con el texto ABIERTO'];
 
 export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
+  const { user } = useAuth();
   const hasContent = !isDesignEmpty(editor.design);
   const [messages, setMessages] = useState<Message[]>([]);
   const [prompt, setPrompt] = useState('');
@@ -72,6 +75,12 @@ export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         <p className="mt-1 text-xs text-neutral-500">Arma el cartel con íconos de neón y texto; luego lo ajustas a mano.</p>
       </div>
 
+      {!user ? (
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+          <IALoginGate purpose="diseñar tu cartel">{null}</IALoginGate>
+        </div>
+      ) : (
+      <>
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-2.5" aria-live="polite">
         {messages.length === 0 && (
           <div className="space-y-2">
@@ -164,6 +173,8 @@ export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
           {prompt.length}/{MAX_PROMPT_CHARS}
         </p>
       </form>
+      </>
+      )}
     </div>
   );
 };

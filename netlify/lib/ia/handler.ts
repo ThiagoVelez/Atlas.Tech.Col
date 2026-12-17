@@ -176,7 +176,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
     if (!auth.ok) {
       return auth.status === 503
         ? jsonError(503, 'No pudimos verificar tu sesión en este momento. Intenta de nuevo en unos minutos.')
-        : jsonError(401, 'Inicia sesión para usar Esmeralda.');
+        : jsonError(401, 'Inicia sesión o regístrate gratis para usar la IA.');
     }
     if (deps.allowUser && !deps.allowUser(auth.userId, now)) {
       return jsonError(429, 'Vas muy rápido. Espera un minuto y vuelve a escribir.');

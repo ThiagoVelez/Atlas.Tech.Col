@@ -4,6 +4,7 @@
  */
 import type { ChatEvent } from '../../netlify/lib/ia/stream';
 import { publishUsage } from './usage';
+import { sessionToken } from './session';
 import type { ChatMessage } from '../../netlify/lib/ia/validate';
 
 export type { ChatEvent, ChatMessage };
@@ -12,8 +13,8 @@ type Options = {
   signal?: AbortSignal;
   onEvent: (event: ChatEvent) => void;
   fetchImpl?: typeof fetch;
-  /** Token de la sesión de Supabase: el chat lo exige y el servidor lo verifica. */
-  accessToken?: string;
+  /** Token de la sesión de Supabase: todas las IA lo exigen y el servidor lo verifica. Si falta, se toma el de la sesión abierta. */
+  accessToken?: string | null;
 };
 
 const MAX_MESSAGES = 20;
@@ -61,7 +62,8 @@ export const streamChat = (messages: ChatMessage[], { search, ...options }: Opti
 };
 
 /** Envía `body` a una ruta de IA del sitio (/api/chat, /api/ats-ia) y entrega los eventos a medida que llegan. */
-export const streamAI = async (endpoint: string, body: unknown, { signal, onEvent, fetchImpl = fetch, accessToken }: Options): Promise<void> => {
+export const streamAI = async (endpoint: string, body: unknown, { signal, onEvent, fetchImpl = fetch, accessToken: given }: Options): Promise<void> => {
+  const accessToken = given === undefined ? await sessionToken() : given;
   let finished = false;
   const emit = (event: ChatEvent) => {
     if (finished) return;

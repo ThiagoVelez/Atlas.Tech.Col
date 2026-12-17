@@ -33,7 +33,8 @@ export const handleUsage = async (req: Request, deps: UsageDeps): Promise<Respon
   if (!deps.allow(clientIp(req), deps.now())) return json(429, { error: 'Demasiadas consultas. Espera un momento.' });
 
   let userId: string | undefined;
-  if (tool === 'chat') {
+  {
+    // Todas las IA son por cuenta: el uso que se muestra es el de la cuenta.
     const auth = await (deps.verifyUser ?? createVerifyUser(deps.env, deps.fetchImpl))(req);
     if (!auth.ok) return json(auth.status, { error: 'Inicia sesión para ver tu uso.' });
     userId = auth.userId;

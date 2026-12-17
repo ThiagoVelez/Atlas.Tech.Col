@@ -4,6 +4,7 @@
  * un perfil profesional, logros reescritos y consejos a la medida. La IA no cambia el puntaje.
  */
 import UsageMeter from '../UsageMeter';
+import IALoginGate from '../IALoginGate';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, CircleAlert, Lock, Sparkles, Square } from 'lucide-react';
 import { streamAI } from '../../utils/ia/chatClient';
@@ -118,6 +119,7 @@ export const ATSAISection: React.FC<{
       </div>
 
       {phase === 'idle' && !text && (
+        <IALoginGate purpose="mejorar tu hoja de vida" className="mt-5">
         <div className="mt-5 space-y-4">
           <details className="group rounded-2xl border border-neutral-200 bg-white">
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-neutral-800 flex items-center justify-between gap-2">
@@ -158,6 +160,7 @@ export const ATSAISection: React.FC<{
             Mejorar con Esmeralda
           </button>
         </div>
+        </IALoginGate>
       )}
 
       {(busy || text) && (

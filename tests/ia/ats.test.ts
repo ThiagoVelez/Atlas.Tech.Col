@@ -9,7 +9,7 @@ const valid = { consent: true, cv: CV, context: { country: 'Colombia', area: 'De
 
 const deps = () => {
   const fetchImpl = vi.fn(async () => new Response(streamFrom(['data: {"choices":[{"delta":{"content":"## Perfil"}}]}\n\ndata: [DONE]\n\n']), { status: 200 }));
-  return { env: { AI_API_KEY: 'clave-de-prueba', SITE_URL: ORIGIN }, fetchImpl, allow: () => true, allowGlobal: () => true, now: () => 0 } as ChatDeps & { fetchImpl: typeof fetchImpl };
+  return { env: { AI_API_KEY: 'clave-de-prueba', SITE_URL: ORIGIN }, fetchImpl, verifyUser: async () => ({ ok: true as const, userId: 'u1' }), allow: () => true, allowGlobal: () => true, now: () => 0 } as ChatDeps & { fetchImpl: typeof fetchImpl };
 };
 const post = (body: unknown) =>
   new Request(`${ORIGIN}/api/ats-ia`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', Origin: ORIGIN } });
@@ -60,6 +60,13 @@ describe('handleChat con ATS_ROUTE', () => {
     expect(sent.messages).toHaveLength(2);
     expect(sent.max_tokens).toBe(700);
     expect(sent.reasoning).toEqual({ enabled: false });
+  });
+  test('sin sesión → 401 y no llama al modelo', async () => {
+    const d = { ...deps(), verifyUser: async () => ({ ok: false as const, status: 401 as const }) };
+    const res = await handleChat(post(valid), d, ATS_ROUTE);
+    expect(res.status).toBe(401);
+    expect(((await res.json()) as { error: string }).error).toMatch(/regístrate gratis/);
+    expect(d.fetchImpl).not.toHaveBeenCalled();
   });
   test('sin autorización → 400 y no llama al modelo', async () => {
     const d = deps();
