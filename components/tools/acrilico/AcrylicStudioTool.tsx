@@ -468,7 +468,7 @@ const ImageSection: React.FC<{ sign: AcrylicSign; set: (s: AcrylicSign) => void;
           <div className="flex items-center gap-2">
             <img src={l.src} alt="" className="w-12 h-12 object-contain rounded bg-[repeating-conic-gradient(#e5e5e5_0%_25%,#fff_0%_50%)] bg-[length:12px_12px]" />
             <p className="flex-1 text-xs text-neutral-600">
-              {hasForm ? 'Ya separamos el dibujo del fondo.' : 'No se distingue un dibujo del fondo: se usa la imagen entera, en rectángulo.'} Arrástrala en el tablero; con la manija de la esquina se agranda o encoge.
+              {hasForm ? 'Ya separamos el dibujo del fondo.' : 'No se distingue un dibujo del fondo: se usa la imagen entera, en rectángulo.'} Arrástrala en el tablero; con la manija de la esquina se agranda o encoge y con la de arriba se gira.
             </p>
           </div>
           <div>
@@ -595,7 +595,7 @@ const SidePanel: React.FC<PanelProps> = ({ sign, set, fonts, selectedId, setSele
             }}
           />
         ) : (
-          <p className="text-[11px] text-neutral-500">Toca un texto (aquí o en el tablero) para cambiar la fuente, el tamaño, el giro, el color y el acabado. En el tablero se arrastra para moverlo y con la manija de la esquina se agranda o encoge.</p>
+          <p className="text-[11px] text-neutral-500">Toca un texto (aquí o en el tablero) para cambiar la fuente, el tamaño, el giro, el color y el acabado. En el tablero se arrastra para moverlo; con la manija de la esquina se agranda o encoge y con la de arriba se gira.</p>
         )}
       </Section>
 
@@ -979,6 +979,8 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   onMoveLogo={(x, y) => sign.logo && set({ ...sign, logo: { ...sign.logo, x, y } })}
                   onResizeText={(id, heightCm) => set({ ...sign, texts: sign.texts.map((t) => (t.id === id ? { ...t, heightCm: clampTextHeight(heightCm) } : t)) })}
                   onResizeLogo={(widthCm) => sign.logo && set({ ...sign, logo: { ...sign.logo, widthCm: clampLogoWidth(widthCm) } })}
+                  onRotateText={(id, deg) => set({ ...sign, texts: sign.texts.map((t) => (t.id === id ? withRotation(t, deg) : t)) })}
+                  onRotateLogo={(deg) => sign.logo && set({ ...sign, logo: withRotation(sign.logo, deg) })}
                 />
               ) : (
                 <div className="absolute inset-0 bg-neutral-950">

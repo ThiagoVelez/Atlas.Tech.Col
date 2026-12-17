@@ -1,7 +1,7 @@
 /**
  * Tablero de Acrílico Studio 3D: el cartel de frente y a escala, con la placa, las letras con su
- * acabado y las medidas. Las letras y el logo se arrastran para acomodarlos, y con la manija de la
- * esquina del elemento elegido se agrandan o encogen.
+ * acabado y las medidas. Las letras y el logo se arrastran para acomodarlos; con la manija de la
+ * esquina del elemento elegido se agrandan o encogen y con la de arriba se giran.
  */
 import React, { useMemo, useRef, useState, useDeferredValue } from 'react';
 import { materialHex, materialInfo } from '../../../utils/acrilico/catalog';
@@ -18,6 +18,49 @@ const ResizeHandle: React.FC<{ x: number; y: number; unit: number; label: string
     <path d={`M${x - unit * 0.6} ${y + unit * 0.6}L${x + unit * 0.6} ${y - unit * 0.6}`} stroke="#059669" strokeWidth={unit * 0.3} strokeLinecap="round" />
   </g>
 );
+
+/**
+ * Manija de giro: un punto con flechas curvas sobre el elemento, unido a él por una línea. Se arrastra
+ * alrededor del centro; cerca de los múltiplos de 15° se imanta, y con Shift gira de 15 en 15.
+ */
+const RotateHandle: React.FC<{ x: number; y: number; fromX: number; fromY: number; unit: number; label: string; onPointerDown: (e: React.PointerEvent) => void }> = ({
+  x,
+  y,
+  fromX,
+  fromY,
+  unit,
+  label,
+  onPointerDown,
+}) => {
+  const r = unit * 0.8;
+  return (
+    <g>
+      <line x1={fromX} y1={fromY} x2={x} y2={y} stroke="#00d26a" strokeWidth={unit * 0.25} strokeDasharray={`${unit * 0.6} ${unit * 0.4}`} pointerEvents="none" />
+      <g className="cursor-grab active:cursor-grabbing" onPointerDown={onPointerDown} role="button" aria-label={label}>
+        <title>{label}</title>
+        <circle cx={x} cy={y} r={unit * 3.2} fill="transparent" />
+        <circle cx={x} cy={y} r={unit * 1.6} fill="#ffffff" stroke="#00d26a" strokeWidth={unit * 0.45} />
+        <path
+          d={`M${x - r} ${y}A${r} ${r} 0 1 1 ${x} ${y + r}`}
+          fill="none"
+          stroke="#059669"
+          strokeWidth={unit * 0.28}
+          strokeLinecap="round"
+        />
+        <path d={`M${x - r - unit * 0.4} ${y - unit * 0.35}L${x - r} ${y + unit * 0.15}L${x - r + unit * 0.45} ${y - unit * 0.3}`} fill="none" stroke="#059669" strokeWidth={unit * 0.28} strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </g>
+  );
+};
+
+/** Ángulo (grados, horario con y hacia abajo) del punto visto desde el centro. */
+const angleFrom = (cx: number, cy: number, x: number, y: number) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+
+/** Giro final: imantado a los múltiplos de 15° si está a menos de 4°, o de 15 en 15 con Shift. */
+const snapAngle = (deg: number, shift: boolean) => {
+  const near = Math.round(deg / 15) * 15;
+  return normalizeRotation(shift || Math.abs(deg - near) < 4 ? near : deg);
+};
 
 const pathData = (polys: readonly Point[][]) =>
   polys.map((p) => `M${p.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}Z`).join('');
@@ -99,7 +142,9 @@ const LogoArt: React.FC<{ sign: AcrylicSign; unit: number; onPointerDown: (e: Re
 type Drag =
   | { kind: 'text' | 'logo'; id: string; startX: number; startY: number; dx: number; dy: number }
   /** Manija de la esquina: escala el elemento según cuánto se aleja el puntero de su centro. */
-  | { kind: 'resize'; id: string; cx: number; cy: number; startDist: number; scale: number };
+  | { kind: 'resize'; id: string; cx: number; cy: number; startDist: number; scale: number }
+  /** Manija de giro: el giro sigue al puntero alrededor del centro del elemento. */
+  | { kind: 'rotate'; id: string; cx: number; cy: number; startAngle: number; base: number; deg: number };
 
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 20;
@@ -115,15 +160,22 @@ type Props = {
   onResizeText: (id: string, heightCm: number) => void;
   /** Nuevo ancho de la imagen (cm). */
   onResizeLogo: (widthCm: number) => void;
+  /** Nuevo giro (grados) del texto o de la imagen. */
+  onRotateText: (id: string, deg: number) => void;
+  onRotateLogo: (deg: number) => void;
 };
 
-export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelect, onMoveText, onMoveLogo, onResizeText, onResizeLogo }) => {
+export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelect, onMoveText, onMoveLogo, onResizeText, onResizeLogo, onRotateText, onRotateLogo }) => {
   const svg = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
 
   // Mientras se arrastra, el cartel se dibuja con el elemento corrido (la placa a la medida lo sigue).
   const shown = useMemo<AcrylicSign>(() => {
     if (!drag) return sign;
+    if (drag.kind === 'rotate') {
+      if (drag.id === 'logo' && sign.logo) return { ...sign, logo: { ...sign.logo, rotation: drag.deg } };
+      return { ...sign, texts: sign.texts.map((t) => (t.id === drag.id ? { ...t, rotation: drag.deg } : t)) };
+    }
     if (drag.kind === 'resize') {
       if (drag.id === 'logo' && sign.logo) return { ...sign, logo: { ...sign.logo, widthCm: sign.logo.widthCm * drag.scale } };
       return { ...sign, texts: sign.texts.map((t) => (t.id === drag.id ? { ...t, heightCm: t.heightCm * drag.scale } : t)) };
@@ -170,9 +222,21 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
     const p = toCm(e);
     setDrag({ kind: 'resize', id, cx, cy, startDist: Math.max(0.5, Math.hypot(p.x - cx, p.y - cy)), scale: 1 });
   };
+  const startRotate = (id: string, cx: number, cy: number, base: number | undefined) => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    const p = toCm(e);
+    const b = normalizeRotation(base);
+    setDrag({ kind: 'rotate', id, cx, cy, startAngle: angleFrom(cx, cy, p.x, p.y), base: b, deg: b });
+  };
   const move = (e: React.PointerEvent) => {
     if (!drag) return;
     const p = toCm(e);
+    if (drag.kind === 'rotate') {
+      const deg = snapAngle(drag.base + angleFrom(drag.cx, drag.cy, p.x, p.y) - drag.startAngle, e.shiftKey);
+      if (deg !== drag.deg) setDrag({ ...drag, deg });
+      return;
+    }
     if (drag.kind === 'resize') {
       const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist));
       setDrag({ ...drag, scale });
@@ -182,6 +246,14 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
   };
   const end = () => {
     if (!drag) return;
+    if (drag.kind === 'rotate') {
+      if (drag.deg !== drag.base) {
+        if (drag.id === 'logo') onRotateLogo(drag.deg);
+        else onRotateText(drag.id, drag.deg);
+      }
+      setDrag(null);
+      return;
+    }
     if (drag.kind === 'resize') {
       if (drag.scale !== 1) {
         if (drag.id === 'logo' && sign.logo) onResizeLogo(sign.logo.widthCm * drag.scale);
@@ -259,7 +331,17 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
           // Manija en la esquina de abajo a la derecha, girada con la imagen.
           const l = shown.logo;
           const [hx, hy] = placer(l.x, l.y, l.rotation)([l.widthCm / 2 + unit, (l.widthCm * l.aspect) / 2 + unit]);
-          return <ResizeHandle x={hx} y={hy} unit={unit} label="Arrastra para agrandar o encoger la imagen" onPointerDown={startResize('logo', l.x, l.y)} />;
+          // Manija de giro arriba al centro, girada con la imagen.
+          const put = placer(l.x, l.y, l.rotation);
+          const top = -(l.widthCm * l.aspect) / 2 - unit;
+          const [sx, sy] = put([0, top]);
+          const [rx, ry] = put([0, top - unit * 6]);
+          return (
+            <>
+              <ResizeHandle x={hx} y={hy} unit={unit} label="Arrastra para agrandar o encoger la imagen" onPointerDown={startResize('logo', l.x, l.y)} />
+              <RotateHandle x={rx} y={ry} fromX={sx} fromY={sy} unit={unit} label="Arrastra para girar la imagen" onPointerDown={startRotate('logo', l.x, l.y, sign.logo?.rotation)} />
+            </>
+          );
         })()}
 
         {shown.texts.map((t) => {
@@ -301,6 +383,17 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
               )}
               {selected && (
                 <ResizeHandle x={b.x1 + unit} y={b.y1 + unit} unit={unit} label="Arrastra para agrandar o encoger el texto" onPointerDown={startResize(t.id, t.x, t.y)} />
+              )}
+              {selected && (
+                <RotateHandle
+                  x={(b.x0 + b.x1) / 2}
+                  y={b.y0 - unit * 7}
+                  fromX={(b.x0 + b.x1) / 2}
+                  fromY={b.y0 - unit}
+                  unit={unit}
+                  label="Arrastra para girar el texto"
+                  onPointerDown={startRotate(t.id, t.x, t.y, sign.texts.find((x) => x.id === t.id)?.rotation)}
+                />
               )}
             </g>
           );
