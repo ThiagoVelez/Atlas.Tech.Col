@@ -172,6 +172,8 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   // ── Curvas: el trazo elegido como vector ──
   const curveStroke = tool === 'curvas' && selectedId ? design.strokes.find((st) => st.id === selectedId) ?? null : null;
   const curvePath = useMemo(() => (curveStroke ? strokeVPath(curveStroke) : null), [curveStroke]);
+  /** Último toque sobre la línea con Curvas: dos toques seguidos en el mismo lugar agregan un nodo. */
+  const lastLineTap = useRef<{ time: number; at: Point } | null>(null);
   const commitPath = (path: VPath) => {
     if (!curveStroke) return;
     set({ ...design, strokes: design.strokes.map((st) => (st.id === curveStroke.id ? strokeFromVPath(st, path) : st)) });
@@ -332,12 +334,23 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     } else if (drag.kind === 'node' || drag.kind === 'handle' || drag.kind === 'bend') {
       const moved = drag.kind === 'handle' || Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > handle * 0.25;
       if (drag.kind === 'bend' && !moved && curvePath) {
-        // Un toque sobre la línea (sin arrastrar) agrega un nodo ahí, sin cambiar la forma.
-        const { path, index } = splitSegment(curvePath, drag.seg, drag.t);
-        commitPath(path);
-        setActiveNode(index);
-        setActiveSeg(null);
-        setAssistNote('Nodo agregado');
+        // Un toque sobre la línea solo elige ese tramo (muestra sus manijas). Para agregar un nodo hay que
+        // tocar dos veces en el mismo lugar: antes cada clic ponía un nodo nuevo y llenaba la línea de puntos.
+        const now = Date.now();
+        const last = lastLineTap.current;
+        const again = !!last && now - last.time < 450 && Math.hypot(drag.from[0] - last.at[0], drag.from[1] - last.at[1]) <= handle * 1.5;
+        if (again) {
+          const { path, index } = splitSegment(curvePath, drag.seg, drag.t);
+          commitPath(path);
+          setActiveNode(index);
+          setActiveSeg(null);
+          setAssistNote('Nodo agregado');
+          lastLineTap.current = null;
+        } else {
+          setActiveSeg(drag.seg);
+          setActiveNode(null);
+          lastLineTap.current = { time: now, at: drag.from };
+        }
       } else if (moved) {
         const next = draggedPath(drag);
         if (next) commitPath(next);

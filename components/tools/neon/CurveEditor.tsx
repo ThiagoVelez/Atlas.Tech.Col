@@ -31,8 +31,8 @@ export const CurveEditor: React.FC<{
         <p className="flex items-start gap-1.5 text-xs text-neutral-600">
           <Spline size={14} className="mt-0.5 shrink-0 text-brand-emerald" aria-hidden />
           <span>
-            <b className="text-neutral-800">Arrastra la línea</b> para curvarla (para una S, arrastra un lado hacia arriba y el otro hacia abajo). Toca la línea para agregar un
-            nodo; arrastra los nodos y sus manijas.
+            <b className="text-neutral-800">Arrastra la línea</b> para curvarla (para una S, arrastra un lado hacia arriba y el otro hacia abajo). Toca dos veces la línea para
+            agregar un nodo; arrastra los nodos y sus manijas.
           </span>
         </p>
       )}
