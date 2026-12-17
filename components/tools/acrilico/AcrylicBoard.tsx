@@ -2,7 +2,7 @@
  * Tablero de Acrílico Studio 3D: el cartel de frente y a escala, con la placa, las letras con su
  * acabado y las medidas. Las letras y el logo se arrastran para acomodarlos.
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useDeferredValue } from 'react';
 import { materialHex, materialInfo } from '../../../utils/acrilico/catalog';
 import { boxSize, logoMode, logoOutline, logoShape, placedText, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
@@ -81,10 +81,12 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
     return { ...sign, texts: sign.texts.map((t) => (t.id === drag.id ? { ...t, x: t.x + drag.dx, y: t.y + drag.dy } : t)) };
   }, [sign, drag]);
 
-  const plate = useMemo(() => plateOutlines(shown, fonts), [shown, fonts]);
+  // La placa a la medida es lo más pesado: al arrastrar sigue al elemento sin frenar el puntero.
+  const deferredShown = useDeferredValue(shown);
+  const plate = useMemo(() => plateOutlines(deferredShown, fonts), [deferredShown, fonts]);
   // El encuadre no se mueve durante el arrastre (sale del cartel sin arrastrar).
   const frameBox = useMemo(() => signBox(sign, fonts), [sign, fonts]);
-  const box = useMemo(() => signBox(shown, fonts, plate), [shown, fonts, plate]);
+  const box = useMemo(() => signBox(deferredShown, fonts, plate), [deferredShown, fonts, plate]);
   const { w, h } = boxSize(box);
   const pad = Math.max(w, h) * 0.16 + 6;
   const view = {

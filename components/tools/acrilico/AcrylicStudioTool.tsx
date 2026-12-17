@@ -736,7 +736,7 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   const panel = <SidePanel sign={sign} set={set} fonts={fonts} selectedId={selectedId} setSelectedId={setSelectedId} onError={flash} />;
-  const { w: boxW, h: boxH } = ready ? boxSize(signBox(sign, fonts)) : { w: 0, h: 0 };
+  const { w: boxW, h: boxH } = useMemo(() => (ready ? boxSize(signBox(sign, fonts)) : { w: 0, h: 0 }), [ready, sign, fonts]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-neutral-900/60">

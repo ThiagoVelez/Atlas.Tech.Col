@@ -156,8 +156,53 @@ export const silhouetteOutlines = (polys: readonly Point[][], marginCm: number):
   );
 };
 
-/** Contornos de la placa en cm (vacío si son letras sueltas). */
+// ── Caché ───────────────────────────────────────────────────────────────────
+// La silueta sale de un mapa de distancias (la parte más pesada del editor). Se guarda por cartel (el
+// tablero, la vista 3D y la barra piden el mismo) y por contenido (cambiar un color no la recalcula).
+
+const plateCache = new WeakMap<AcrylicSign, { fonts: Fonts; outlines: Point[][] }>();
+const silhouetteCache = new Map<string, Point[][]>();
+const arrayIds = new WeakMap<object, number>();
+let nextArrayId = 1;
+/** Identidad de un arreglo grande (los contornos de la imagen) sin recorrerlo. */
+const idOf = (a: object | undefined) => {
+  if (!a) return 0;
+  let id = arrayIds.get(a);
+  if (!id) arrayIds.set(a, (id = nextArrayId++));
+  return id;
+};
+
+/** Lo que define la silueta: letras, imagen, doble cara y margen (no los colores ni la luz). */
+const silhouetteKey = (sign: AcrylicSign) => {
+  const l = sign.logo;
+  return JSON.stringify([
+    sign.plate.marginCm,
+    sign.doubleSided && canBeDoubleSided(sign.mounting),
+    sign.texts.map((t) => [t.text, t.font, t.heightCm, t.x, t.y]),
+    l ? [l.x, l.y, l.widthCm, l.aspect, logoMode(sign), idOf(l.outline), idOf(l.shape)] : null,
+  ]);
+};
+
+const cachedSilhouette = (sign: AcrylicSign, fonts: Fonts): Point[][] => {
+  const key = silhouetteKey(sign);
+  const hit = silhouetteCache.get(key);
+  if (hit) return hit;
+  const out = silhouetteOutlines(contentPolys(sign, fonts), sign.plate.marginCm);
+  if (silhouetteCache.size > 24) silhouetteCache.delete(silhouetteCache.keys().next().value as string);
+  silhouetteCache.set(key, out);
+  return out;
+};
+
+/** Contornos de la placa en cm (vacío si son letras sueltas). Se calculan una sola vez por cartel. */
 export const plateOutlines = (sign: AcrylicSign, fonts: Fonts): Point[][] => {
+  const hit = plateCache.get(sign);
+  if (hit && hit.fonts === fonts) return hit.outlines;
+  const outlines = computePlateOutlines(sign, fonts);
+  plateCache.set(sign, { fonts, outlines });
+  return outlines;
+};
+
+const computePlateOutlines = (sign: AcrylicSign, fonts: Fonts): Point[][] => {
   const p = sign.plate;
   switch (p.shape) {
     case 'ninguna':
@@ -177,7 +222,7 @@ export const plateOutlines = (sign: AcrylicSign, fonts: Fonts): Point[][] => {
       return [roundedRect((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, b.maxX - b.minX + m * 2, b.maxY - b.minY + m * 2, Math.min(2, m))];
     }
     case 'silueta': {
-      const out = silhouetteOutlines(contentPolys(sign, fonts), p.marginCm);
+      const out = cachedSilhouette(sign, fonts);
       return out.length ? out : [roundedRect(0, 0, p.widthCm, p.heightCm, 1)];
     }
   }

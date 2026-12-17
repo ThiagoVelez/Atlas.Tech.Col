@@ -3,7 +3,7 @@
  * las letras en relieve (acrílico de color o espejo), los herrajes de cada montaje (separadores,
  * bandera con brazo, guayas al techo), la doble cara y la luz (halo LED o caja de luz) de día y de noche.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -264,6 +264,8 @@ const LogoPiece: React.FC<{ sign: AcrylicSign; mode: AcrylicMode; kind: 'cortado
 // ── Halo de luz detrás de las letras ────────────────────────────────────────
 
 const Halo: React.FC<{ sign: AcrylicSign; fonts: Fonts; night: boolean }> = ({ sign, fonts, night }) => {
+  // Solo depende de la forma de lo que brilla: cambiar el color del LED o de la placa no lo redibuja.
+  const shapeKey = JSON.stringify([sign.texts.map((t) => [t.text, t.font, t.heightCm, t.x, t.y]), sign.logo && [sign.logo.x, sign.logo.y, sign.logo.widthCm, logoMode(sign)]]);
   const data = useMemo(() => {
     if (typeof document === 'undefined') return null;
     const kind = logoMode(sign);
@@ -274,7 +276,8 @@ const Halo: React.FC<{ sign: AcrylicSign; fonts: Fonts; night: boolean }> = ({ s
     const pad = 10;
     const w = b.maxX - b.minX + pad * 2;
     const h = b.maxY - b.minY + pad * 2;
-    const ppc = Math.min(8, 1600 / Math.max(w, h));
+    // Un resplandor difuso no necesita detalle: ~1000 px de lado bastan y el desenfoque cuesta mucho menos.
+    const ppc = Math.min(5, 1000 / Math.max(w, h));
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(w * ppc);
     canvas.height = Math.ceil(h * ppc);
@@ -302,7 +305,8 @@ const Halo: React.FC<{ sign: AcrylicSign; fonts: Fonts; night: boolean }> = ({ s
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return { tex, w: w / 100, h: h / 100, cx: (b.minX + b.maxX) / 200, cy: -(b.minY + b.maxY) / 200 };
-  }, [sign, fonts]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shapeKey, fonts]);
   useEffect(() => () => data?.tex.dispose(), [data]);
   if (!data) return null;
   return (
@@ -419,7 +423,7 @@ const CameraRig: React.FC<{
   captureRef?: React.MutableRefObject<AcrylicCapture | null>;
   readyRef: React.MutableRefObject<boolean>;
 }> = ({ distance, signW, signH, frontAzimuth, controlsRef, captureRef, readyRef }) => {
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   useEffect(() => {
     camera.position.set(Math.sin(frontAzimuth) * distance, 0, Math.cos(frontAzimuth) * distance);
     camera.lookAt(0, 0, 0);
@@ -440,6 +444,8 @@ const CameraRig: React.FC<{
       const d = Math.max(captureDistance(signW, signH, crop.fitAspect, fill, FOV), captureDistance(0, signH / crop.fitHeight, 1, fill, FOV));
       camera.position.set(d * Math.sin(azimuth) * Math.cos(elevation), d * Math.sin(elevation), d * Math.cos(azimuth) * Math.cos(elevation));
       camera.lookAt(0, 0, 0);
+      // Con frameloop="demand" hay que pedir el cuadro antes de leer el lienzo.
+      invalidate();
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const out = document.createElement('canvas');
       out.width = crop.w;
@@ -448,12 +454,13 @@ const CameraRig: React.FC<{
       const bytes = atob(out.toDataURL('image/jpeg', 0.88).split(',')[1]);
       camera.position.copy(prev);
       camera.lookAt(0, 0, 0);
+      invalidate();
       return { bytes, width: crop.w, height: crop.h };
     };
     return () => {
       captureRef.current = null;
     };
-  }, [camera, gl, signW, signH, frontAzimuth, captureRef, readyRef]);
+  }, [camera, gl, invalidate, signW, signH, frontAzimuth, captureRef, readyRef]);
   return null;
 };
 
@@ -467,7 +474,9 @@ export type AcrylicScene3DProps = {
   resetRef?: React.MutableRefObject<(() => void) | null>;
 };
 
-export const AcrylicScene3D: React.FC<AcrylicScene3DProps> = ({ sign, fonts, mode, captureRef, resetRef }) => {
+export const AcrylicScene3D: React.FC<AcrylicScene3DProps> = ({ sign: liveSign, fonts, mode, captureRef, resetRef }) => {
+  // La escena se arma con prioridad baja: escribir o mover controles no espera a la vista 3D.
+  const sign = useDeferredValue(liveSign);
   const night = mode === 'noche';
   const wall = designWall(sign);
   const outlines = useMemo(() => plateOutlines(sign, fonts), [sign, fonts]);
@@ -511,6 +520,8 @@ export const AcrylicScene3D: React.FC<AcrylicScene3DProps> = ({ sign, fonts, mod
     <Canvas
       flat
       shadows
+      // Solo dibuja cuando algo cambia (girar, acercar, editar): quieta no gasta la batería ni traba la página.
+      frameloop="demand"
       dpr={[1, 1.5]}
       gl={{ preserveDrawingBuffer: true, antialias: true, powerPreference: 'high-performance' }}
       camera={{ fov: FOV, near: 0.01, far: 100, position: [0, 0, distance] }}
