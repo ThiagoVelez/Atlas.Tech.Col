@@ -4,6 +4,7 @@
  */
 import { clampWidth, isNeonColor } from './colors';
 import { isTextStyle } from './font';
+import { normalizeDeg } from './rotate';
 import { clampWallWidth } from './walls';
 import { isIconId } from './iconSearch';
 import type { NeonDesign, NeonIcon, NeonStroke, NeonText, Point, VectorNode } from './types';
@@ -84,6 +85,7 @@ const parseText = (raw: unknown): NeonText | null => {
     ...(charColors ? { charColors } : {}),
     ...(charStyles ? { charStyles } : {}),
     ...(num(t.arcCm) && t.arcCm !== 0 && Math.abs(t.arcCm) <= 2000 ? { arcCm: t.arcCm } : {}),
+    ...(normalizeDeg(t.rotation) ? { rotation: normalizeDeg(t.rotation) } : {}),
   };
 };
 
@@ -94,7 +96,16 @@ const parseIcon = (raw: unknown): NeonIcon | null => {
   if (!i || !id(i.id) || !isNeonColor(i.color) || !isIconId(i.icon)) return null;
   if (!num(i.x) || !num(i.y) || !num(i.sizeCm) || i.sizeCm <= 0) return null;
   const partColors = parsePerPart(i.partColors, MAX_ICON_PARTS, isNeonColor);
-  return { id: i.id, icon: i.icon, x: i.x, y: i.y, sizeCm: i.sizeCm, color: i.color, ...(partColors ? { partColors } : {}) };
+  return {
+    id: i.id,
+    icon: i.icon,
+    x: i.x,
+    y: i.y,
+    sizeCm: i.sizeCm,
+    color: i.color,
+    ...(partColors ? { partColors } : {}),
+    ...(normalizeDeg(i.rotation) ? { rotation: normalizeDeg(i.rotation) } : {}),
+  };
 };
 
 export const parseDesign = (raw: unknown): NeonDesign | null => {

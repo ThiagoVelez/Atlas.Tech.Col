@@ -3,6 +3,7 @@
  * 24 x 24; colocado en el cartel ocupa un cuadrado de sizeCm con su esquina superior izquierda en (x, y).
  */
 import { joinPaths, roundCorners } from './curves';
+import { normalizeDeg, rotatePaths } from './rotate';
 import { ICON_DATA } from './iconData';
 import { svgPathToPolylines } from './svgPath';
 import type { NeonColorId, NeonIcon, Point } from './types';
@@ -33,14 +34,19 @@ export type IconPath = { points: Point[]; color: NeonColorId; part: number };
 /** Tubos del ícono en centímetros con el color de cada parte (part = índice en iconUnitPaths). */
 export const iconColoredPaths = (icon: NeonIcon): IconPath[] => {
   const k = icon.sizeCm / ICON_GRID;
-  return iconUnitPaths(icon.icon).map((p, part) => ({
-    points: roundCorners(
+  const deg = normalizeDeg(icon.rotation);
+  // Gira alrededor del centro de su cuadrado.
+  const pivot = iconPivot(icon);
+  return iconUnitPaths(icon.icon).map((p, part) => {
+    const pts = roundCorners(
       p.map(([x, y]) => [icon.x + x * k, icon.y + y * k] as Point),
       icon.sizeCm * BEND,
-    ),
-    color: partColor(icon, part),
-    part,
-  }));
+    );
+    return { points: deg ? rotatePaths([pts], pivot, deg)[0] : pts, color: partColor(icon, part), part };
+  });
 };
+
+/** Centro sobre el que gira el ícono: el de su cuadrado. */
+export const iconPivot = (icon: NeonIcon): Point => [icon.x + icon.sizeCm / 2, icon.y + icon.sizeCm / 2];
 
 export const iconPaths = (icon: NeonIcon): Point[][] => iconColoredPaths(icon).map((p) => p.points);

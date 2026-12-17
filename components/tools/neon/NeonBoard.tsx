@@ -7,7 +7,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Loader2, Sparkles, X } from 'lucide-react';
 import { colorHex } from '../../../utils/neon/colors';
-import { elementBounds, elementParts, fitTextToBoard, hitPart, hitTest, paintElement, paintPart, pickElement, removeElement, scaleElement, translateElement, type PartHit } from '../../../utils/neon/edit';
+import {
+  elementBounds,
+  elementParts,
+  elementPivot,
+  elementRotation,
+  fitTextToBoard,
+  hitPart,
+  hitTest,
+  paintElement,
+  paintPart,
+  pickElement,
+  removeElement,
+  rotateElement,
+  scaleElement,
+  translateElement,
+  type PartHit,
+} from '../../../utils/neon/edit';
+import { angleFrom, normalizeDeg, rotatePoint, snapAngle } from '../../../utils/neon/rotate';
 import { textToColoredPaths } from '../../../utils/neon/font';
 import { iconColoredPaths } from '../../../utils/neon/icons';
 import { designPaths, smoothPath } from '../../../utils/neon/geometry';
@@ -46,7 +63,9 @@ type Drag =
   | { kind: 'bend'; id: string; seg: number; t: number; from: Point; to: Point }
   | { kind: 'line'; from: Point; to: Point }
   | { kind: 'move'; id: string; from: Point; to: Point }
-  | { kind: 'scale'; id: string; origin: Point; startDist: number; factor: number };
+  | { kind: 'scale'; id: string; origin: Point; startDist: number; factor: number }
+  // Manija de giro: `delta` grados alrededor de `pivot` (ya imantado); `at` es donde estaba la manija al empezar.
+  | { kind: 'rotate'; id: string; pivot: Point; at: Point; startAngle: number; base: number; delta: number };
 
 const toPoints = (pts: Point[]) => pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
@@ -81,6 +100,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   }, [selectedId, tool]);
   const [hoverPart, setHoverPart] = useState<PartHit | null>(null);
   const [overHandle, setOverHandle] = useState(false);
+  const [overRotate, setOverRotate] = useState(false);
   const [textAt, setTextAt] = useState<Point | null>(null);
   const [textValue, setTextValue] = useState('');
   const [wallAspect, setWallAspect] = useState(2 / 3);
@@ -168,6 +188,10 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   };
 
   const selectedBounds = selectedId ? elementBounds(design, selectedId) : null;
+  // Manija de giro: arriba al centro del recuadro del elemento elegido.
+  const rotateAt = (b: { minX: number; minY: number; maxX: number } | null): Point | null => (b ? [(b.minX + b.maxX) / 2, b.minY - 1 - handle * 2.4] : null);
+  const selectedRotateAt = rotateAt(selectedBounds);
+  const nearRotate = (p: Point, grow = 1) => !!selectedRotateAt && Math.hypot(p[0] - selectedRotateAt[0], p[1] - selectedRotateAt[1]) <= handle * 1.1 * grow;
 
   // ── Curvas: el trazo elegido como vector ──
   const curveStroke = tool === 'curvas' && selectedId ? design.strokes.find((st) => st.id === selectedId) ?? null : null;
@@ -267,6 +291,12 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     if (tool === 'lapiz') setDrag({ kind: 'draw', points: [p] });
     else if (tool === 'linea') setDrag({ kind: 'line', from: p, to: p });
     else if (tool === 'seleccionar') {
+      // La manija de arriba gira el elemento alrededor de su centro.
+      const pivot = selectedId ? elementPivot(design, selectedId) : null;
+      if (selectedId && pivot && selectedRotateAt && nearRotate(p, e.pointerType === 'touch' ? 1.6 : 1)) {
+        setDrag({ kind: 'rotate', id: selectedId, pivot, at: selectedRotateAt, startAngle: angleFrom(pivot, p), base: elementRotation(design, selectedId), delta: 0 });
+        return;
+      }
       // La esquina inferior derecha del elemento seleccionado lo escala desde su esquina superior izquierda.
       if (selectedBounds && Math.hypot(p[0] - selectedBounds.maxX, p[1] - selectedBounds.maxY) <= handle * 1.5) {
         const origin: Point = [selectedBounds.minX, selectedBounds.minY];
@@ -293,8 +323,10 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       if (tool !== 'seleccionar') return;
       const p = toCm(e);
       const onHandle = !!selectedBounds && Math.hypot(p[0] - selectedBounds.maxX, p[1] - selectedBounds.maxY) <= handle * 1.5;
+      const onRotate = nearRotate(p);
       setOverHandle(onHandle);
-      const id = onHandle ? null : pickElement(design, p, Math.max(2, view.w * 0.015));
+      setOverRotate(onRotate);
+      const id = onHandle || onRotate ? null : pickElement(design, p, Math.max(2, view.w * 0.015));
       if (id !== hoverId) setHoverId(id);
       return;
     }
@@ -304,7 +336,12 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     if (current.kind === 'draw') setDrag({ ...current, points: [...current.points, p] });
     else if (current.kind === 'line') setDrag({ ...current, to: p });
     else if (current.kind === 'move' || current.kind === 'node' || current.kind === 'handle' || current.kind === 'bend') setDrag({ ...current, to: p });
-    else setDrag({ ...current, factor: Math.hypot(p[0] - current.origin[0], p[1] - current.origin[1]) / current.startDist });
+    else if (current.kind === 'rotate') {
+      // Se imanta el giro final (el guardado más lo arrastrado), no solo lo arrastrado.
+      const final = snapAngle(current.base + angleFrom(current.pivot, p) - current.startAngle, e.shiftKey);
+      const delta = normalizeDeg(final - current.base);
+      if (delta !== current.delta) setDrag({ ...current, delta });
+    } else setDrag({ ...current, factor: Math.hypot(p[0] - current.origin[0], p[1] - current.origin[1]) / current.startDist });
   };
 
   const onPointerUp = () => {
@@ -361,6 +398,8 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       }
     } else if (drag.kind === 'scale' && Math.abs(drag.factor - 1) > 0.01) {
       set(scaleElement(design, drag.id, drag.factor, drag.origin));
+    } else if (drag.kind === 'rotate' && drag.delta) {
+      set(rotateElement(design, drag.id, drag.delta, drag.pivot));
     }
     setDrag(null);
   };
@@ -379,6 +418,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   const shown = useMemo(() => {
     if (drag?.kind === 'move') return translateElement(design, drag.id, drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]);
     if (drag?.kind === 'scale') return scaleElement(design, drag.id, drag.factor, drag.origin);
+    if (drag?.kind === 'rotate') return rotateElement(design, drag.id, drag.delta, drag.pivot);
     if (livePath && curveStroke && livePath !== curvePath) {
       return { ...design, strokes: design.strokes.map((st) => (st.id === curveStroke.id ? strokeFromVPath(st, livePath) : st)) };
     }
@@ -418,6 +458,10 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         ? 'grabbing'
         : overHandle || drag?.kind === 'scale'
           ? 'nwse-resize'
+          : drag?.kind === 'rotate'
+            ? 'grabbing'
+            : overRotate
+              ? 'grab'
           : hoverId
             ? 'grab'
             : 'default'
@@ -557,6 +601,34 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
               strokeDasharray={`${view.w * 0.008} ${view.w * 0.006}`}
             />
             <rect x={shownBounds.maxX - handle / 2} y={shownBounds.maxY - handle / 2} width={handle} height={handle} fill="#00d26a" stroke="#fff" strokeWidth={view.w * 0.002} />
+            {(() => {
+              // Manija de giro: mientras se gira, sigue al elemento alrededor de su centro.
+              const at = drag?.kind === 'rotate' ? rotatePoint(drag.at, drag.pivot, drag.delta) : rotateAt(shownBounds);
+              if (!at) return null;
+              const from: Point = drag?.kind === 'rotate' ? drag.pivot : [at[0], shownBounds.minY - 1];
+              const r = handle * 0.62;
+              const a = handle * 0.36;
+              return (
+                <g>
+                  <line x1={from[0]} y1={from[1]} x2={at[0]} y2={at[1]} stroke="#00d26a" strokeWidth={view.w * 0.002} strokeDasharray={`${view.w * 0.006} ${view.w * 0.004}`} />
+                  <circle cx={at[0]} cy={at[1]} r={handle * 0.9} fill="#ffffff" stroke="#00d26a" strokeWidth={view.w * 0.0028} />
+                  <path d={`M${at[0] - r} ${at[1]}A${r} ${r} 0 1 1 ${at[0]} ${at[1] + r}`} fill="none" stroke="#059669" strokeWidth={view.w * 0.0024} strokeLinecap="round" />
+                  <path
+                    d={`M${at[0] - r - a} ${at[1] - a * 0.8}L${at[0] - r} ${at[1] + a * 0.3}L${at[0] - r + a} ${at[1] - a * 0.7}`}
+                    fill="none"
+                    stroke="#059669"
+                    strokeWidth={view.w * 0.0024}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {drag?.kind === 'rotate' && (
+                    <text x={at[0]} y={at[1] - handle * 1.4} textAnchor="middle" fontSize={handle * 1.1} fontWeight={700} fill="#ffffff" stroke="#0a0a0a" strokeWidth={handle * 0.18} paintOrder="stroke">
+                      {`${normalizeDeg(drag.base + drag.delta)}°`}
+                    </text>
+                  )}
+                </g>
+              );
+            })()}
           </g>
         )}
         {tool === 'curvas' && livePath && (

@@ -5,6 +5,7 @@
  */
 import fonts from './hersheyFonts.json';
 import { joinPaths, roundCorners } from './curves';
+import { normalizeDeg, pathsCenter, rotatePaths } from './rotate';
 import type { NeonColorId, NeonText, Point, TextStyle } from './types';
 
 type Glyph = { d: string; o: number };
@@ -133,12 +134,24 @@ const layoutStraight = (text: NeonText): { raw: TextPath[]; width: number } => {
   return { raw, width: last * scale };
 };
 
-export const textToColoredPaths = (text: NeonText): TextPath[] => {
+const unrotatedTextPaths = (text: NeonText): TextPath[] => {
   const { raw, width } = layoutStraight(text);
   const bend = (pts: Point[]) => roundCorners(pts, text.sizeCm * BEND_RADIUS);
   const arc = textArc(text);
   if (!arc) return raw.map((p) => ({ ...p, points: bend(p.points) }));
   return raw.map((p) => ({ ...p, points: bend(arcWarp(densify(p.points, text.sizeCm / 8), text, width, arc)) }));
+};
+
+/** Centro sobre el que gira el texto: el de su recuadro sin girar. */
+export const textPivot = (text: NeonText): Point | null => pathsCenter(unrotatedTextPaths(text).map((p) => p.points));
+
+/** Tubos del texto (girado si tiene `rotation`), con el color y la letra de cada uno. */
+export const textToColoredPaths = (text: NeonText): TextPath[] => {
+  const paths = unrotatedTextPaths(text);
+  const deg = normalizeDeg(text.rotation);
+  const pivot = deg ? pathsCenter(paths.map((p) => p.points)) : null;
+  if (!pivot) return paths;
+  return paths.map((p) => ({ ...p, points: rotatePaths([p.points], pivot, deg)[0] }));
 };
 
 /**

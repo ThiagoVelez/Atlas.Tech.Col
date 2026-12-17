@@ -50,6 +50,8 @@ export type NeonText = {
    * En arco, (x, y) sigue siendo el inicio y la parte de arriba de la letra del medio.
    */
   arcCm?: number;
+  /** Giro en grados alrededor del centro del texto (positivo = horario). Ausente = recto. */
+  rotation?: number;
 };
 
 /** Ícono de línea del catálogo: (x, y) es la esquina superior izquierda de un cuadrado de sizeCm. */
@@ -62,6 +64,8 @@ export type NeonIcon = {
   color: NeonColorId;
   /** Color de cada parte del ícono (índice de su tubo, ver iconUnitPaths); null o ausente = el color del ícono. */
   partColors?: (NeonColorId | null)[];
+  /** Giro en grados alrededor del centro del ícono (positivo = horario). Ausente = recto. */
+  rotation?: number;
 };
 
 export type NeonDesign = {

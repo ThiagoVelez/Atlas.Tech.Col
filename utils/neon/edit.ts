@@ -1,6 +1,7 @@
 /** Operaciones del tablero sobre un elemento (trazo, texto o ícono) identificado por su id. */
-import { textToColoredPaths, textToPaths } from './font';
-import { iconColoredPaths, iconPaths } from './icons';
+import { textPivot, textToColoredPaths, textToPaths } from './font';
+import { iconColoredPaths, iconPaths, iconPivot } from './icons';
+import { normalizeDeg, pathsCenter, rotatePoint } from './rotate';
 import type { NeonColorId, NeonDesign, NeonStroke, NeonText, Point, TextStyle } from './types';
 import { strokeFromVPath, strokeVPath } from './vector';
 
@@ -87,6 +88,52 @@ export const scaleElement = (design: NeonDesign, id: string, factor: number, ori
             if (i.id !== id) return i;
             const [x, y] = sc([i.x, i.y]);
             return { ...i, x, y, sizeCm: Math.max(MIN_TEXT_CM, i.sizeCm * f) };
+          }),
+        }
+      : {}),
+  };
+};
+
+/** Giro guardado del elemento (los trazos no lo guardan: sus puntos se giran de una vez). */
+export const elementRotation = (design: NeonDesign, id: string): number =>
+  normalizeDeg(design.texts.find((t) => t.id === id)?.rotation ?? design.icons?.find((i) => i.id === id)?.rotation ?? 0);
+
+/** Centro sobre el que gira el elemento: el del texto o ícono sin girar, o el del recuadro del trazo. */
+export const elementPivot = (design: NeonDesign, id: string): Point | null => {
+  const t = design.texts.find((x) => x.id === id);
+  if (t) return textPivot(t);
+  const i = design.icons?.find((x) => x.id === id);
+  if (i) return iconPivot(i);
+  const s = design.strokes.find((x) => x.id === id);
+  return s ? pathsCenter([s.points]) : null;
+};
+
+/**
+ * Gira el elemento `delta` grados. Textos e íconos guardan su giro (se puede volver a recto); los trazos
+ * giran sus puntos (y nodos) alrededor de `pivot`, o del centro de su recuadro.
+ */
+export const rotateElement = (design: NeonDesign, id: string, delta: number, pivot?: Point | null): NeonDesign => {
+  const d = normalizeDeg(delta);
+  if (!d) return design;
+  const turn = (old: number | undefined) => {
+    const r = normalizeDeg((old ?? 0) + d);
+    return r ? { rotation: r } : {};
+  };
+  const strokePivot = pivot ?? elementPivot(design, id);
+  return {
+    ...design,
+    strokes: design.strokes.map((s) => (s.id === id && strokePivot ? mapStroke(s, (p) => rotatePoint(p, strokePivot, d)) : s)),
+    texts: design.texts.map((t) => {
+      if (t.id !== id) return t;
+      const { rotation, ...rest } = t;
+      return { ...rest, ...turn(rotation) };
+    }),
+    ...(design.icons
+      ? {
+          icons: design.icons.map((i) => {
+            if (i.id !== id) return i;
+            const { rotation, ...rest } = i;
+            return { ...rest, ...turn(rotation) };
           }),
         }
       : {}),
