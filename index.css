@@ -507,7 +507,7 @@ section {
 .signature-glass-panel {
   background:
     radial-gradient(120% 60% at 10% 0%, rgba(255, 255, 255, 0.85), transparent 55%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.9));
+    linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 255, 255, 0.96));
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),

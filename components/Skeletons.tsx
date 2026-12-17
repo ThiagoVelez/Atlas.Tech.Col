@@ -7,8 +7,8 @@ export const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) =
 
 /** Barra superior estática: la página no salta cuando aparece la barra real. */
 const NavbarShell: React.FC = () => (
-  <div className="sticky top-0 z-50 h-16 sm:h-20 bg-white/90 border-b border-brand-border">
-    <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+  <div className="sticky top-0 z-50 px-2 sm:px-4 pt-2 sm:pt-3">
+    <div className="max-w-7xl mx-auto h-16 sm:h-[4.5rem] px-3 sm:px-5 lg:px-6 rounded-2xl sm:rounded-3xl signature-glass-bar border border-white/80 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <Skeleton className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl" />
         <Skeleton className="w-36 h-6 hidden sm:block" />

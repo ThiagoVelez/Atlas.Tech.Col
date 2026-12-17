@@ -161,9 +161,18 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
 
   return (
     <>
-      <header className={`sticky top-0 z-50 ${isMenuOpen ? 'bg-white' : 'signature-glass-bar'} border-b border-white/80 transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
-        <div className="pixel-strip absolute inset-x-0 bottom-0 opacity-70 pointer-events-none" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      {/* Barra flotante: una cápsula de vidrio con bordes redondeados, separada del borde de la pantalla. */}
+      <header className={`sticky top-0 z-50 px-2 sm:px-4 pt-2 sm:pt-3 ${hideOnMobile ? 'hidden md:block' : ''}`}>
+        <div
+          className={`relative max-w-7xl mx-auto rounded-2xl sm:rounded-3xl border border-white/80 transition-all duration-300 ${
+            isMenuOpen ? 'bg-white shadow-xl' : 'signature-glass-bar'
+          }`}
+        >
+        {/* La franja de píxeles se recorta con las esquinas (sin recortar los menús desplegables). */}
+        <div className="absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none" aria-hidden="true">
+          <div className="pixel-strip absolute inset-x-0 bottom-0 opacity-70" />
+        </div>
+        <div className="px-3 sm:px-5 lg:px-6 h-16 sm:h-[4.5rem] flex items-center justify-between gap-3">
           {/* Logo y marca */}
           <div className="flex items-center gap-4 min-w-0 xl:shrink-0">
             <a
@@ -248,7 +257,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
           <nav
             id="menu-movil"
             ref={mobileMenuRef}
-            className="xl:hidden absolute inset-x-0 top-full h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white border-t border-brand-border px-4 py-4 space-y-1.5 shadow-xl"
+            className="xl:hidden absolute inset-x-0 top-full mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-3xl bg-white border border-brand-border px-4 py-4 space-y-1.5 shadow-xl"
             aria-label="Principal móvil"
           >
             {NAV_LINKS.map(mobileLink)}
@@ -276,6 +285,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
             )}
           </nav>
         )}
+        </div>
       </header>
     </>
   );
