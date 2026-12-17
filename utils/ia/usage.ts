@@ -67,27 +67,47 @@ export const usageSummary = (s: UsageSnapshot) => {
 };
 
 /** Uso de una herramienta: lo pide al abrir y lo actualiza con cada respuesta. null = sin contador. */
+/** Por qué no hay contador, cuando hay sesión: falta configuración, falta la migración o Supabase falló. */
+export type UsageOff = 'config' | 'migracion' | 'supabase' | 'red';
+
 export const useUsage = (tool: UsageTool, accessToken?: string | null, enabled = true) => {
   const [usage, setUsage] = useState<UsageSnapshot | null>(() => latest.get(tool) ?? null);
+  const [off, setOff] = useState<UsageOff | null>(null);
 
   const refresh = useCallback(async () => {
     if (!enabled) return;
     try {
       // Cada cuenta tiene su propio uso: sin sesión no hay contador.
       const token = accessToken ?? (await sessionToken());
-      if (!token) return setUsage(null);
+      if (!token) {
+        setOff(null);
+        return setUsage(null);
+      }
       const res = await fetch(`/api/uso?h=${tool}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) return;
-      const data = (await res.json()) as { usage?: unknown };
-      if (data.usage === null) return setUsage(null);
+      const data = (await res.json().catch(() => ({}))) as { usage?: unknown; reason?: unknown };
+      if (res.status === 401) {
+        setOff(null);
+        return setUsage(null);
+      }
+      if (!res.ok || !data.usage) {
+        const reason = data.reason === 'config' || data.reason === 'migracion' || data.reason === 'supabase' ? data.reason : 'supabase';
+        setOff(reason);
+        return setUsage(null);
+      }
+      setOff(null);
       publishUsage(data.usage);
     } catch {
-      /* sin conexión: el contador se queda como estaba */
+      // Sin conexión: el contador se queda como estaba.
+      if (!latest.get(tool)) setOff('red');
     }
   }, [tool, accessToken, enabled]);
 
   useEffect(() => {
-    const onUsage = (s: UsageSnapshot) => s.tool === tool && setUsage(s);
+    const onUsage = (s: UsageSnapshot) => {
+      if (s.tool !== tool) return;
+      setOff(null);
+      setUsage(s);
+    };
     listeners.add(onUsage);
     void refresh();
     return () => {
@@ -95,5 +115,5 @@ export const useUsage = (tool: UsageTool, accessToken?: string | null, enabled =
     };
   }, [tool, refresh]);
 
-  return { usage, refresh };
+  return { usage, off, refresh };
 };

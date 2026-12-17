@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Gauge, RefreshCw, X } from 'lucide-react';
-import { formatTokens, percent, resetLabel, usageSummary, useUsage, worstPercent, type UsageTool, type UsageWindow } from '../utils/ia/usage';
+import { formatTokens, percent, resetLabel, usageSummary, useUsage, worstPercent, type UsageOff, type UsageTool, type UsageWindow } from '../utils/ia/usage';
 
 /** Verde normal, ámbar cuando queda poco, rojo al llegar al tope. */
 const tone = (p: number) => (p >= 100 ? '#e11d48' : p >= 80 ? '#d97706' : '#00b85c');
@@ -52,6 +52,13 @@ const Bar: React.FC<{ title: string; w: UsageWindow }> = ({ title, w }) => {
   );
 };
 
+const OFF_TEXT: Record<UsageOff, string> = {
+  config: 'El contador todavía no está activo en este sitio: falta conectar el servidor con la base de datos.',
+  migracion: 'El contador todavía no está activo: falta preparar la base de datos.',
+  supabase: 'No pudimos leer tu uso en este momento. Toca actualizar en un rato.',
+  red: 'Sin conexión: no pudimos leer tu uso. Revisa tu internet y toca actualizar.',
+};
+
 type Props = {
   tool: UsageTool;
   /** Token de la sesión (obligatorio en Esmeralda). */
@@ -62,7 +69,7 @@ type Props = {
 };
 
 export const UsageMeter: React.FC<Props> = ({ tool, accessToken, align = 'right', className = '' }) => {
-  const { usage, refresh } = useUsage(tool, accessToken);
+  const { usage, off, refresh } = useUsage(tool, accessToken);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -79,9 +86,9 @@ export const UsageMeter: React.FC<Props> = ({ tool, accessToken, align = 'right'
     };
   }, [open]);
 
-  // Sin contador (sin Supabase configurado o sin sesión): no se muestra nada.
-  if (!usage) return null;
-  const p = worstPercent(usage);
+  // Sin sesión no se muestra nada. Con sesión pero sin datos, un círculo gris que explica por qué.
+  if (!usage && !off) return null;
+  const p = usage ? worstPercent(usage) : 0;
 
   return (
     <div ref={box} className={`relative ${className}`}>
@@ -90,12 +97,12 @@ export const UsageMeter: React.FC<Props> = ({ tool, accessToken, align = 'right'
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Uso de la IA: ${p}% usado. Ver detalle`}
+        aria-label={usage ? `Uso de la IA: ${p}% usado. Ver detalle` : 'Contador de uso no disponible. Ver detalle'}
         title="Uso de la IA"
         className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/80 shadow-sm ring-1 ring-neutral-200 transition hover:ring-brand-emerald focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald"
       >
         <UsageRing value={p} />
-        <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-neutral-900">{p}</span>
+        <span className={`absolute inset-0 flex items-center justify-center text-[11px] font-bold ${usage ? 'text-neutral-900' : 'text-neutral-400'}`}>{usage ? p : '–'}</span>
       </button>
 
       {open && (
@@ -118,9 +125,15 @@ export const UsageMeter: React.FC<Props> = ({ tool, accessToken, align = 'right'
               </button>
             </div>
           </div>
-          <p className="rounded-xl bg-white p-3 text-sm text-neutral-700 ring-1 ring-neutral-200">{usageSummary(usage)}</p>
-          <Bar title="Hoy" w={usage.day} />
-          {usage.week && (
+          {!usage && (
+            <div className="space-y-2 rounded-xl bg-white p-3 text-sm text-neutral-700 ring-1 ring-neutral-200">
+              <p>{OFF_TEXT[off ?? 'supabase']}</p>
+              <p className="text-[11px] text-neutral-500">Código: uso-{off}</p>
+            </div>
+          )}
+          {usage && <p className="rounded-xl bg-white p-3 text-sm text-neutral-700 ring-1 ring-neutral-200">{usageSummary(usage)}</p>}
+          {usage && <Bar title="Hoy" w={usage.day} />}
+          {usage?.week && (
             <>
               <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">Límite semanal</p>
               <Bar title="Esta semana" w={usage.week} />

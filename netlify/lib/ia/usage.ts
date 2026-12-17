@@ -40,11 +40,11 @@ export const handleUsage = async (req: Request, deps: UsageDeps): Promise<Respon
     userId = auth.userId;
   }
   // Sin Supabase configurado (o sin la migración) no hay contador: la página lo oculta.
-  if (!deps.tokenQuota) return json(200, { usage: null });
+  if (!deps.tokenQuota) return json(200, { usage: null, reason: 'config' });
   try {
     const snap = await deps.tokenQuota.snapshot(tool, await deps.tokenQuota.bucket(tool, { userId, ip: clientIp(req) }));
-    return json(200, { usage: snap === 'missing' ? null : snap });
+    return json(200, snap === 'missing' ? { usage: null, reason: 'migracion' } : { usage: snap });
   } catch {
-    return json(503, { error: 'No pudimos leer tu uso en este momento.' });
+    return json(503, { error: 'No pudimos leer tu uso en este momento.', reason: 'supabase' });
   }
 };

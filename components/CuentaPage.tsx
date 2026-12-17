@@ -282,8 +282,10 @@ export const CuentaPage: React.FC = () => {
 
         {/* Formulario */}
         <div className="relative flex min-h-0 flex-1">
-        <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
-          <section className={`liquid-glass w-full rounded-3xl p-5 sm:p-8 space-y-6`}>
+        {/* Centrado con márgenes automáticos (no items-center): si el formulario es más alto que la
+            pantalla, empieza arriba y se desplaza completo, sin cortar el título. */}
+        <main className="relative flex min-h-0 flex-1 items-start justify-center overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
+          <section className={`liquid-glass my-auto w-full rounded-3xl p-5 sm:p-8 space-y-6`}>
             {twoStep && wide && (
               <div className="relative -mx-2 -mt-2 overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-b from-[#e9f7ef]/80 to-white/30">
                 <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
