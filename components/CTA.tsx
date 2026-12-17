@@ -6,7 +6,7 @@ export const CTA: React.FC = () => {
   return (
     <section className="py-24 bg-gradient-to-b from-slate-50 to-emerald-50/40 relative light-dot-grid border-t border-b border-brand-border overflow-hidden">
       {/* Glow central decorativo */}
-      <div className="absolute inset-0 bg-gradient-to-r from-emerald-100/40 via-cyan-100/30 to-emerald-100/40 pointer-events-none"></div>
+      <div className="absolute inset-0 bg-gradient-to-r from-emerald-100/40 via-green-100/30 to-emerald-100/40 pointer-events-none"></div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 space-y-8">
         {/* Tag de Alianza */}

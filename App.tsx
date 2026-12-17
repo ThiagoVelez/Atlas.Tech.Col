@@ -10,6 +10,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { PageSkeleton } from './components/Skeletons';
 import { AgroTechBand, CaseStudies, LatestPosts, Packages, ServicesGrid } from './components/HomeSections';
 import OfferMarquee from './components/OfferMarquee';
+import SiteBackground from './components/SiteBackground';
 import { findService } from './content/servicios';
 import { findPost } from './content/blog';
 import { isInternalRoute, useCurrentPath, useInternalLinkInterceptor } from './utils/router';
@@ -131,8 +132,12 @@ const App: React.FC = () => {
   usePrefetchOnIntent();
   usePageMeta(currentPath);
 
+  // Cuenta y Perfil traen su propio fondo de píxeles animado; el resto comparte el de la firma.
+  const ownBackground = currentPath === '/cuenta' || currentPath === '/perfil';
+
   return (
     <>
+      {!ownBackground && <SiteBackground />}
       <ErrorBoundary key={currentPath} label="No pudimos cargar esta página">
         <Suspense fallback={<PageSkeleton />}>{renderPage(currentPath)}</Suspense>
       </ErrorBoundary>
@@ -144,7 +149,7 @@ const HomePage: React.FC = () => {
   const [hasActiveModal] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-700 relative overflow-x-clip font-sans">
+    <div className="min-h-screen flex flex-col text-slate-700 relative overflow-x-clip font-sans">
       <Navbar hideOnMobile={hasActiveModal} />
       
       <main className="flex-grow relative z-10">
@@ -204,23 +209,23 @@ const HomePage: React.FC = () => {
               {/* Tarjeta Portal Qué hacemos */}
               <a
                 href="/que-hacemos"
-                className="bg-white rounded-3xl p-8 border border-brand-border hover:border-violet-400 shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
+                className="bg-white rounded-3xl p-8 border border-brand-border hover:border-teal-400 shadow-card-soft hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1.5 group flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-14 h-14 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-violet-100">
+                  <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-teal-100">
                     <Code size={28} />
                   </div>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-xl font-bold font-display text-slate-900 group-hover:text-violet-600 transition-colors">
+                    <h3 className="text-xl font-bold font-display text-slate-900 group-hover:text-teal-600 transition-colors">
                       Qué Hacemos
                     </h3>
-                    <ArrowUpRight size={18} className="text-slate-400 group-hover:text-violet-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                    <ArrowUpRight size={18} className="text-slate-400 group-hover:text-teal-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
                     Portafolio: páginas web, apps de escritorio en Kotlin y Rust, inteligencia artificial y los proyectos que puedes probar en vivo.
                   </p>
                 </div>
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-violet-700">
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
                   <span>Ver sección</span>
                   <ArrowUpRight size={14} />
                 </div>

@@ -65,10 +65,10 @@ const MissionVision: React.FC = () => {
           <div className="grid md:grid-cols-3 gap-8">
             {/* Short Term Objectives */}
             <div className="relative group">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-blue-500/5 rounded-3xl blur-lg group-hover:blur-xl transition-all"></div>
-              <div className="relative bg-white border border-blue-200/50 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 h-full">
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 rounded-3xl blur-lg group-hover:blur-xl transition-all"></div>
+              <div className="relative bg-white border border-emerald-200/50 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 h-full">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
+                  <div className="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center">
                     <Zap size={24} className="text-emerald-700" aria-hidden="true" />
                   </div>
                   <div>
@@ -99,10 +99,10 @@ const MissionVision: React.FC = () => {
 
             {/* Medium Term Objectives */}
             <div className="relative group">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-purple-500/5 rounded-3xl blur-lg group-hover:blur-xl transition-all"></div>
-              <div className="relative bg-white border border-purple-200/50 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 h-full">
+              <div className="absolute inset-0 bg-gradient-to-br from-teal-500/10 to-teal-500/5 rounded-3xl blur-lg group-hover:blur-xl transition-all"></div>
+              <div className="relative bg-white border border-teal-200/50 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 h-full">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center">
+                  <div className="w-12 h-12 bg-teal-500/10 rounded-xl flex items-center justify-center">
                     <TrendingUp size={24} className="text-emerald-700" aria-hidden="true" />
                   </div>
                   <div>

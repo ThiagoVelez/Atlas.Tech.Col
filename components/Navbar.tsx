@@ -71,7 +71,7 @@ const MoreMenu: React.FC<{ currentPath: string; isActive: (href: string) => bool
       {open && (
         <div
           id="menu-mas"
-          className="absolute right-0 top-full mt-2 w-80 rounded-2xl bg-white border border-brand-border shadow-card-hover p-2"
+          className="absolute right-0 top-full mt-2 w-80 rounded-2xl signature-glass-panel p-2"
         >
           {MORE_LINKS.map((link) => (
             <a
@@ -160,7 +160,8 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
 
   return (
     <>
-      <header className={`sticky top-0 z-50 backdrop-blur-xl ${isMenuOpen ? 'bg-white' : 'bg-white/90'} border-b border-brand-border/90 shadow-sm transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
+      <header className={`sticky top-0 z-50 ${isMenuOpen ? 'bg-white' : 'signature-glass-bar'} border-b border-white/80 transition-all duration-300 ${hideOnMobile ? 'hidden md:block' : ''}`}>
+        <div className="pixel-strip absolute inset-x-0 bottom-0 opacity-70 pointer-events-none" aria-hidden="true" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
           {/* Logo y marca */}
           <div className="flex items-center gap-4 min-w-0 xl:shrink-0">
@@ -169,7 +170,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
               className="flex items-center gap-2.5 sm:gap-3.5 group focus:outline-none min-w-0"
               href="/"
             >
-              <div className="w-10 h-10 sm:w-14 sm:h-14 xl:w-12 xl:h-12 shrink-0 rounded-2xl bg-white border border-brand-border flex items-center justify-center p-1.5 sm:p-2 shadow-sm group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
+              <div className="w-10 h-10 sm:w-14 sm:h-14 xl:w-12 xl:h-12 shrink-0 rounded-2xl liquid-glass flex items-center justify-center p-1.5 sm:p-2 group-hover:border-brand-emerald group-hover:scale-105 transition-all duration-300">
                 <Picture
                   src="/logo-simbolo.png"
                   sizes="56px"
@@ -183,7 +184,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
               </span>
             </a>
 
-            <div className="hidden md:flex xl:hidden items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 tracking-wider">
+            <div className="hidden md:flex xl:hidden items-center gap-2 px-3 py-1 rounded-full liquid-glass text-xs font-semibold text-slate-600 tracking-wider">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-emerald opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-emerald"></span>

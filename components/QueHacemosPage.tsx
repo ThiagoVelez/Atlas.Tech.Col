@@ -56,7 +56,7 @@ const AREAS: { icon: IconType; title: string; description: string; tags: string[
     description:
       'Integración de modelos de IA en productos reales: asistentes, automatización de tareas y procesamiento de texto y documentos.',
     tags: ['Modelos de lenguaje', 'APIs de IA', 'Automatización'],
-    tone: 'bg-violet-50 text-violet-600 border-violet-200',
+    tone: 'bg-teal-50 text-teal-600 border-teal-200',
   },
   {
     icon: Database,
@@ -64,7 +64,7 @@ const AREAS: { icon: IconType; title: string; description: string; tags: string[
     description:
       'Limpieza, transformación y visualización de datos para tomar decisiones: de un Excel desordenado a un tablero claro.',
     tags: ['ETL', 'CSV · Excel · JSON', 'Gráficos'],
-    tone: 'bg-blue-50 text-blue-600 border-blue-200',
+    tone: 'bg-emerald-50 text-emerald-600 border-emerald-200',
   },
 ];
 
@@ -98,7 +98,7 @@ const PROJECTS: { icon: IconType; title: string; description: string; stack: str
     description: 'Simulador de algoritmos FCFS, SJF, Round Robin y Prioridad con diagrama de Gantt.',
     stack: ['Algoritmos', 'Exportación Excel'],
     app: 'calculator',
-    tone: 'bg-cyan-50 text-cyan-600 border-cyan-200',
+    tone: 'bg-green-50 text-green-700 border-green-200',
   },
   {
     icon: Database,
@@ -106,7 +106,7 @@ const PROJECTS: { icon: IconType; title: string; description: string; stack: str
     description: 'Carga, perfilado y transformación de datos CSV, Excel o JSON con gráficos interactivos.',
     stack: ['Análisis de datos', 'Visualización'],
     app: 'etl',
-    tone: 'bg-blue-50 text-blue-600 border-blue-200',
+    tone: 'bg-emerald-50 text-emerald-600 border-emerald-200',
   },
   {
     icon: Briefcase,
@@ -114,7 +114,7 @@ const PROJECTS: { icon: IconType; title: string; description: string; stack: str
     description: 'Control de gastos, órdenes de compra con IVA y tablero de indicadores financieros.',
     stack: ['Dashboards', 'Reportes XLSX'],
     app: 'admin',
-    tone: 'bg-indigo-50 text-indigo-600 border-indigo-200',
+    tone: 'bg-green-50 text-green-600 border-green-200',
   },
   {
     icon: Calculator,
@@ -154,7 +154,7 @@ const PROJECTS: { icon: IconType; title: string; description: string; stack: str
     description: 'Reduce el peso de tus fotos dentro del navegador, sin subirlas a ningún servidor.',
     stack: ['Canvas', 'WebP'],
     app: 'webp',
-    tone: 'bg-sky-50 text-sky-600 border-sky-200',
+    tone: 'bg-emerald-50 text-emerald-600 border-emerald-200',
   },
   {
     icon: FileText,
@@ -162,7 +162,7 @@ const PROJECTS: { icon: IconType; title: string; description: string; stack: str
     description: 'Cotizaciones con logo, productos, IVA y totales, listas para guardar en PDF.',
     stack: ['React', 'Impresión'],
     app: 'cotizacion',
-    tone: 'bg-violet-50 text-violet-600 border-violet-200',
+    tone: 'bg-teal-50 text-teal-600 border-teal-200',
   },
 ];
 
@@ -230,18 +230,18 @@ export const QueHacemosPage: React.FC = () => {
               </div>
               <pre className="p-4 sm:p-6 text-[12px] sm:text-sm leading-relaxed font-mono text-slate-300 overflow-x-auto">
                 <code>
-                  <span className="text-violet-300">data class</span> <span className="text-amber-200">Perfil</span>(
-                  {'\n'}  <span className="text-sky-300">nombre</span> = <span className="text-emerald-300">"Santiago"</span>,
-                  {'\n'}  <span className="text-sky-300">formacion</span> = <span className="text-emerald-300">"Ing. de Sistemas"</span>,
-                  {'\n'}  <span className="text-sky-300">base</span> = <span className="text-emerald-300">"La Unión, Valle"</span>,
-                  {'\n'}  <span className="text-sky-300">lenguajes</span> = <span className="text-violet-300">listOf</span>(
+                  <span className="text-teal-300">data class</span> <span className="text-amber-200">Perfil</span>(
+                  {'\n'}  <span className="text-emerald-300">nombre</span> = <span className="text-emerald-300">"Santiago"</span>,
+                  {'\n'}  <span className="text-emerald-300">formacion</span> = <span className="text-emerald-300">"Ing. de Sistemas"</span>,
+                  {'\n'}  <span className="text-emerald-300">base</span> = <span className="text-emerald-300">"La Unión, Valle"</span>,
+                  {'\n'}  <span className="text-emerald-300">lenguajes</span> = <span className="text-teal-300">listOf</span>(
                   {'\n'}    <span className="text-emerald-300">"Kotlin"</span>, <span className="text-emerald-300">"Rust"</span>,
                   {'\n'}    <span className="text-emerald-300">"TypeScript"</span>, <span className="text-emerald-300">"Python"</span>
                   {'\n'}  ),
-                  {'\n'}  <span className="text-sky-300">hace</span> = <span className="text-violet-300">listOf</span>(
+                  {'\n'}  <span className="text-emerald-300">hace</span> = <span className="text-teal-300">listOf</span>(
                   {'\n'}    <span className="text-emerald-300">"Web"</span>, <span className="text-emerald-300">"Escritorio"</span>, <span className="text-emerald-300">"IA"</span>
                   {'\n'}  ),
-                  {'\n'}  <span className="text-sky-300">disponible</span> = <span className="text-orange-300">true</span>
+                  {'\n'}  <span className="text-emerald-300">disponible</span> = <span className="text-orange-300">true</span>
                   {'\n'})
                 </code>
               </pre>

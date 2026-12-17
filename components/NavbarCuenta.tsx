@@ -126,7 +126,7 @@ export const NavbarCuenta: React.FC<{ variant: 'desktop' | 'mobile'; currentPath
         <ChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <div id="menu-cuenta" className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-brand-border bg-white p-2 shadow-card-hover">
+        <div id="menu-cuenta" className="absolute right-0 top-full mt-2 w-64 rounded-2xl signature-glass-panel p-2">
           <a href="/perfil" className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-50">
             <ProfileAvatar profile={profile} size={40} />
             <span className="min-w-0">

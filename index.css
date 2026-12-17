@@ -422,3 +422,127 @@ section {
     break-inside: avoid;
   }
 }
+
+/* ══ Firma de Atlas Tech Col: vidrio líquido sobre pixel art ═══════════════════════════════════
+   La clase "signature" va en <html>. El fondo (components/SiteBackground.tsx) queda fijo detrás de
+   todo; las páginas se vuelven transparentes y las tarjetas blancas pasan a vidrio translúcido.
+   Sin backdrop-filter en las tarjetas a propósito: es costoso cuando hay decenas y además convierte
+   a la tarjeta en contenedor de cualquier "fixed" interno (modales), que quedarían atrapados. */
+.signature body {
+  background:
+    radial-gradient(90% 60% at 0% 0%, rgba(0, 210, 106, 0.07), transparent 60%),
+    radial-gradient(80% 60% at 100% 100%, rgba(5, 150, 105, 0.06), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f4fbf7 100%);
+  background-attachment: fixed;
+}
+
+/* Cuadrícula de píxeles del fondo: celdas cuadradas, con un píxel encendido de vez en cuando. */
+.site-pixel-grid {
+  background-image:
+    linear-gradient(rgba(5, 150, 105, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(5, 150, 105, 0.055) 1px, transparent 1px),
+    linear-gradient(rgba(0, 210, 106, 0.10), rgba(0, 210, 106, 0.10));
+  background-size: 24px 24px, 24px 24px, 24px 24px;
+  background-position: 0 0, 0 0, 0 0;
+  background-repeat: repeat, repeat, no-repeat;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 100%);
+}
+
+/* Las páginas dejan ver el fondo de firma. */
+.signature .min-h-screen.bg-white {
+  background-color: transparent;
+}
+
+/* Tarjetas blancas: vidrio líquido (translúcido, con brillo arriba). Borde y sombra se respetan
+   para que el hover y los bordes de color sigan funcionando. */
+/* Quedan fuera los menús flotantes, los modales y las herramientas (todo lo que va dentro de una
+   capa "fixed" o un diálogo): ahí el blanco sólido se lee mejor sobre lo que haya detrás. */
+.signature :is(.bg-white.shadow-card-soft, .bg-white.shadow-card-hover, .bg-white.shadow-sm.rounded-3xl, .bg-white.shadow-sm.rounded-2xl):not(input, textarea, select, button, .no-glass, .absolute, .fixed, .fixed *, [role='dialog'] *) {
+  background-color: rgba(255, 255, 255, 0.72);
+  background-image:
+    radial-gradient(120% 50% at 0% 0%, rgba(255, 255, 255, 0.85), transparent 60%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.15));
+}
+
+/* Puntos decorativos de las secciones: pasan a píxeles cuadrados. */
+.signature .light-dot-grid {
+  background-color: rgba(255, 255, 255, 0.35);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='10' y='10' width='3' height='3' fill='%2300d26a' fill-opacity='0.28'/%3E%3C/svg%3E");
+  background-size: 24px 24px;
+}
+.signature .light-tech-grid {
+  background-size: 24px 24px;
+  background-image:
+    linear-gradient(to right, rgba(5, 150, 105, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(5, 150, 105, 0.06) 1px, transparent 1px);
+}
+
+/* Franja de píxeles verdes: el acento de la firma (barra de navegación, pie, ventanas). */
+.pixel-strip {
+  height: 4px;
+  background-image:
+    linear-gradient(90deg, #00d26a 0 8px, #059669 8px 16px, transparent 16px 20px, #34d399 20px 28px, transparent 28px 36px, #a7f3d0 36px 40px, transparent 40px 48px);
+  background-size: 48px 4px;
+  image-rendering: pixelated;
+}
+
+/* Pie de página: vidrio sin desenfoque (el pie tiene modales "fixed" adentro y el desenfoque los
+   dejaría encerrados en él). */
+.signature-glass-surface {
+  background:
+    radial-gradient(80% 120% at 0% 0%, rgba(255, 255, 255, 0.85), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(244, 251, 247, 0.85));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Barra de navegación en vidrio líquido. */
+.signature-glass-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.6));
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px -18px rgba(5, 150, 105, 0.35);
+}
+.signature-glass-panel {
+  background:
+    radial-gradient(120% 60% at 10% 0%, rgba(255, 255, 255, 0.85), transparent 55%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(5, 150, 105, 0.08),
+    0 24px 50px -22px rgba(5, 150, 105, 0.4);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+/* Ventana de aplicación: barra de título de vidrio con la franja de píxeles. */
+.signature .app-window {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 30px 70px -30px rgba(5, 150, 105, 0.45), 0 0 0 1px rgba(5, 150, 105, 0.1);
+}
+.signature .app-window-titlebar {
+  background:
+    radial-gradient(100% 140% at 0% 0%, rgba(255, 255, 255, 0.95), transparent 60%),
+    linear-gradient(180deg, rgba(240, 250, 245, 0.95), rgba(226, 244, 235, 0.95));
+  position: relative;
+}
+.signature .app-window-titlebar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background-image:
+    linear-gradient(90deg, #00d26a 0 6px, #059669 6px 12px, transparent 12px 15px, #34d399 15px 21px, transparent 21px 27px, #a7f3d0 27px 30px, transparent 30px 36px);
+  background-size: 36px 3px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* Tarjetas de vidrio que se levantan un poco al pasar el cursor, como bloques de píxeles. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .signature :is(.bg-white.shadow-card-soft):is(a, button):hover {
+    transform: translateY(-2px);
+  }
+}

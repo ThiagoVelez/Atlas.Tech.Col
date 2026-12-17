@@ -317,7 +317,7 @@ const GopherQueueMockup: React.FC = () => (
 
 const CobrosMockup: React.FC = () => (
   <div className="h-full flex flex-col bg-[#f8f7fc] text-slate-800">
-    <div className="flex items-center gap-[0.5em] px-[0.9em] py-[0.6em] bg-white border-b border-violet-100">
+    <div className="flex items-center gap-[0.5em] px-[0.9em] py-[0.6em] bg-white border-b border-teal-100">
       <span className="rounded-[0.35em] bg-amber-100 text-amber-700 text-[0.62em] font-bold px-[0.5em] py-[0.15em]">POST</span>
       <span className="flex-1 min-w-0 rounded-[0.4em] bg-slate-50 border border-slate-200 px-[0.6em] py-[0.25em] text-[0.68em] font-mono truncate">/api/cobros</span>
       <span className="rounded-[0.4em] bg-[#6d28d9] text-white text-[0.62em] font-bold px-[0.7em] py-[0.3em]">Enviar</span>
@@ -326,15 +326,15 @@ const CobrosMockup: React.FC = () => (
       <div className="rounded-[0.6em] bg-white border border-slate-200 p-[0.7em] font-mono text-[0.6em] leading-relaxed overflow-hidden">
         <p className="font-sans font-bold text-slate-500 mb-[0.4em]">Body</p>
         <p>{'{'}</p>
-        <p className="pl-[1em]"><span className="text-violet-700">"idAlquiler"</span>: 1024,</p>
-        <p className="pl-[1em]"><span className="text-violet-700">"montoPenalidad"</span>: 5000</p>
+        <p className="pl-[1em]"><span className="text-teal-700">"idAlquiler"</span>: 1024,</p>
+        <p className="pl-[1em]"><span className="text-teal-700">"montoPenalidad"</span>: 5000</p>
         <p>{'}'}</p>
       </div>
       <div className="rounded-[0.6em] bg-white border border-slate-200 p-[0.7em] font-mono text-[0.6em] leading-relaxed overflow-hidden">
         <p className="font-sans font-bold text-emerald-600 mb-[0.4em]">201 Created</p>
-        <p><span className="text-violet-700">"success"</span>: true,</p>
-        <p><span className="text-violet-700">"estado"</span>: "PENDIENTE",</p>
-        <p className="truncate"><span className="text-violet-700">"montoTotal"</span>: …</p>
+        <p><span className="text-teal-700">"success"</span>: true,</p>
+        <p><span className="text-teal-700">"estado"</span>: "PENDIENTE",</p>
+        <p className="truncate"><span className="text-teal-700">"montoTotal"</span>: …</p>
       </div>
     </div>
     <div className="mx-[0.9em] mb-[0.9em] rounded-[0.6em] bg-[#1e1b4b] text-white px-[0.8em] py-[0.6em] flex items-center justify-between gap-[0.5em] text-[0.62em] font-semibold">

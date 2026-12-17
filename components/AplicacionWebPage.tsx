@@ -144,7 +144,7 @@ const SERVICES_DATA: ServiceItem[] = [
     description: 'Simulador algorítmico de planificación de procesos con ejecución interactiva de algoritmos FCFS, SJF, Round Robin y Prioridad con diagrama de Gantt.',
     features: ['Métricas de espera y retorno', 'Diagrama interactivo de Gantt', 'Comparativa multialgoritmo', 'Exportación a Excel'],
     icon: Cpu,
-    color: 'bg-cyan-50 text-cyan-600 border-cyan-200',
+    color: 'bg-green-50 text-green-700 border-green-200',
     action: 'calculator'
   },
   {
@@ -157,7 +157,7 @@ const SERVICES_DATA: ServiceItem[] = [
     description: 'Carga, perfilado estadístico, transformaciones avanzadas, limpieza de nulos y visualización interactiva de conjuntos de datos en CSV, Excel o JSON.',
     features: ['Diagnóstico de calidad automático', 'Transformación sin código', 'Gráficos dinámicos', 'Exportación multiformato'],
     icon: Database,
-    color: 'bg-blue-50 text-blue-600 border-blue-200',
+    color: 'bg-emerald-50 text-emerald-600 border-emerald-200',
     action: 'etl'
   },
   {
@@ -169,7 +169,7 @@ const SERVICES_DATA: ServiceItem[] = [
     description: 'Sistema administrativo integral: control de gastos categorizados, órdenes de compra con cálculo automatizado de IVA y tablero de KPIs en tiempo real.',
     features: ['Control de presupuestos', 'Órdenes de compra comerciales', 'KPIs financieros', 'Generación de reportes XLSX'],
     icon: Briefcase,
-    color: 'bg-indigo-50 text-indigo-600 border-indigo-200',
+    color: 'bg-green-50 text-green-600 border-green-200',
     action: 'admin'
   },
   {
@@ -221,7 +221,7 @@ const SERVICES_DATA: ServiceItem[] = [
     description: 'Reduce el peso de tus fotos para tu página o tus redes. Las imágenes se procesan en tu propio navegador: no se suben a ningún servidor.',
     features: ['Varias imágenes a la vez', 'Calidad y tamaño ajustables', 'Compara el peso antes y después', 'Descarga individual'],
     icon: ImageDown,
-    color: 'bg-sky-50 text-sky-600 border-sky-200',
+    color: 'bg-emerald-50 text-emerald-600 border-emerald-200',
     action: 'webp'
   },
   {
@@ -247,7 +247,7 @@ const SERVICES_DATA: ServiceItem[] = [
     description: 'Arma la cotización de tu negocio con tus datos, los productos, el IVA y el total, y guárdala en PDF para enviarla a tu cliente.',
     features: ['Productos y cantidades', 'IVA por producto', 'Totales automáticos', 'Guardar como PDF o imprimir'],
     icon: FileText,
-    color: 'bg-violet-50 text-violet-600 border-violet-200',
+    color: 'bg-teal-50 text-teal-600 border-teal-200',
     action: 'cotizacion'
   }
 ];

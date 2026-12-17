@@ -22,7 +22,8 @@ export const Footer: React.FC = () => {
   const [isTermsOpen, setIsTermsOpen] = useState(false);
 
   return (
-    <footer className="bg-white text-slate-500 py-16 text-sm relative border-t border-brand-border font-sans">
+    <footer className="signature-glass-surface text-slate-500 py-16 text-sm relative border-t border-white/80 font-sans">
+      <div className="pixel-strip absolute inset-x-0 top-0 opacity-70 pointer-events-none" aria-hidden="true" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-brand-border">
           {/* Columna Marca y Bio */}
