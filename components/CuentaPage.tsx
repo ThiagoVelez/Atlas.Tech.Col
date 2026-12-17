@@ -151,7 +151,7 @@ export const CuentaPage: React.FC = () => {
         if (err && !/already|registered|exists/i.test(err.message)) throw err;
         setPassword('');
         if (data?.session) return;
-        setNotice('Revisa tu correo: si podemos crear la cuenta, te llegará un enlace para confirmarla. Luego inicia sesión.');
+        setNotice('Revisa tu correo: si podemos crear la cuenta, te llegará un enlace para confirmarla. Luego inicia sesión: te mostraremos el QR para vincular tu app y te pediremos su código.');
       } else if (mode === 'forgot') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
         if (err) throw err;
@@ -421,6 +421,28 @@ export const CuentaPage: React.FC = () => {
                       </div>
                     )}
                     {mode !== 'login' && <p className="text-xs text-slate-500">Mínimo {MIN_PASSWORD} caracteres. Mejor una frase larga.</p>}
+                  </div>
+                )}
+
+                {mode === 'register' && (
+                  <div className="space-y-2 rounded-xl border border-emerald-100 bg-white/70 p-3">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                      <ShieldCheck size={15} className="text-brand-emeraldDark" aria-hidden="true" />
+                      Verificación en dos pasos obligatoria
+                    </p>
+                    <ol className="space-y-1.5 text-xs text-slate-600">
+                      {[
+                        'Crea tu cuenta con tu correo y contraseña.',
+                        'Escanea el QR con Google o Microsoft Authenticator.',
+                        'Escribe el código de 6 dígitos que te muestre la app.',
+                      ].map((text, i) => (
+                        <li key={text} className="flex items-start gap-2">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#d9e8dd] text-[11px] font-bold text-emerald-900">{i + 1}</span>
+                          <span className="pt-0.5">{text}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="text-[11px] text-slate-500">El QR y el código aparecen apenas se crea la cuenta: sin ellos no se puede entrar.</p>
                   </div>
                 )}
 
