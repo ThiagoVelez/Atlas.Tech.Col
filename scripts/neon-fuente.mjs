@@ -2,7 +2,9 @@
  * Extrae del paquete hersheytext (MIT, Copyright (c) 2014 James T) las fuentes de trazo
  * que usa el Simulador de Neón Flex y las guarda en utils/neon/hersheyFonts.json. Así el navegador
  * carga ~30 KB en lugar del paquete entero (que además depende de módulos de Node).
- * Uso: node scripts/neon-fuente.mjs
+ * El paquete no es dependencia del proyecto (arrastra cheerio, con vulnerabilidades conocidas): el JSON
+ * ya está guardado. Solo para regenerarlo, se instala aparte y se borra después:
+ *   npm install --no-save --ignore-scripts hersheytext && node scripts/neon-fuente.mjs
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
