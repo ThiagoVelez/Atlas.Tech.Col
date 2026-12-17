@@ -154,10 +154,12 @@ const PixelGlassBackground: React.FC<{ className?: string }> = ({ className = ''
   return (
     <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`} aria-hidden="true">
       <div className="absolute inset-0 bg-gradient-to-br from-white via-[#f2faf5] to-[#e3f3e9]" />
+      {/* Unión suave con el panel de la mascota (mismo verde claro), sin línea que corte. */}
+      <div className="absolute inset-y-0 left-0 hidden w-40 bg-gradient-to-r from-[#eef4ef] to-transparent md:block" />
       {/* Manchas de luz verde que se mueven despacio: el vidrio las deforma y les da brillo. */}
       <div className="glass-blob absolute -left-16 top-[12%] h-72 w-72 rounded-full bg-[#00d26a]/25 blur-3xl" />
       <div className="glass-blob glass-blob-slow absolute bottom-[8%] right-[-4rem] h-80 w-80 rounded-full bg-[#059669]/20 blur-3xl" />
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full [image-rendering:pixelated]" />
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full [image-rendering:pixelated] md:[mask-image:linear-gradient(to_right,transparent,black_10rem)]" />
     </div>
   );
 };

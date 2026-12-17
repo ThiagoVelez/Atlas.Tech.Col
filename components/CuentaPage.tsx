@@ -192,7 +192,7 @@ export const CuentaPage: React.FC = () => {
     <div className="flex h-dvh overflow-hidden bg-white font-sans text-slate-700">
       {/* Panel de la marca y la mascota. En celular queda como una franja compacta arriba. */}
       <div className="flex h-full w-full flex-col md:flex-row">
-        <aside className="flex shrink-0 flex-row items-center justify-between border-b border-emerald-100 bg-[#eef4ef] px-5 py-4 md:h-full md:w-[42%] md:flex-col md:items-stretch md:justify-start md:overflow-y-auto md:border-b-0 md:border-r md:px-10 md:py-8 lg:px-12">
+        <aside className="flex shrink-0 flex-row items-center justify-between border-b border-emerald-100 bg-[#eef4ef] px-5 py-4 md:h-full md:w-[42%] md:flex-col md:items-stretch md:justify-start md:overflow-y-auto md:border-b-0 md:px-10 md:py-8 lg:px-12">
           <a href="/" aria-label="Atlas Tech Col: ir al inicio" className="flex w-fit items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-emerald-100">
               <Picture src="/logo-simbolo.png" sizes="40px" priority alt="" className="h-full w-full object-contain" />
