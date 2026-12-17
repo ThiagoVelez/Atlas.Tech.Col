@@ -101,6 +101,7 @@ export const SiteBackground: React.FC = () => {
       <div className="site-pixel-grid absolute inset-0" />
       <div className="glass-blob absolute -left-24 top-[8%] h-[28rem] w-[28rem] rounded-full bg-[#00d26a]/[0.13] blur-3xl" />
       <div className="glass-blob glass-blob-slow absolute -right-24 top-[45%] h-[32rem] w-[32rem] rounded-full bg-[#059669]/[0.11] blur-3xl" />
+      <div className="glass-blob glass-blob-slow absolute left-[35%] top-[25%] h-[22rem] w-[22rem] rounded-full bg-[#a7f3d0]/[0.18] blur-3xl" />
       <div className="glass-blob absolute bottom-[-10rem] left-[30%] h-[26rem] w-[26rem] rounded-full bg-[#34d399]/[0.10] blur-3xl" />
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full [image-rendering:pixelated]" />
     </div>

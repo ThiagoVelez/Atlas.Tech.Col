@@ -4,7 +4,7 @@ import ScheduleCallButton from './ScheduleCallButton';
 
 export const CTA: React.FC = () => {
   return (
-    <section className="py-24 bg-gradient-to-b from-slate-50 to-emerald-50/40 relative light-dot-grid border-t border-b border-brand-border overflow-hidden">
+    <section className="py-24 bg-gradient-to-b from-white/30 to-emerald-50/40 relative border-t border-b border-white/80 overflow-hidden">
       {/* Glow central decorativo */}
       <div className="absolute inset-0 bg-gradient-to-r from-emerald-100/40 via-green-100/30 to-emerald-100/40 pointer-events-none"></div>
 

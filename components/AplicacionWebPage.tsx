@@ -332,11 +332,11 @@ export const AplicacionWebPage: React.FC = () => {
           </p>
           <div className="max-w-2xl mx-auto grid sm:grid-cols-2 gap-2.5 text-left text-sm">
             <p className="flex items-start gap-2.5 rounded-xl border-2 border-brand-emerald bg-white px-4 py-3 text-neutral-700">
-              <span className="shrink-0 px-2 py-0.5 rounded-md bg-brand-emerald text-white text-[11px] font-bold uppercase tracking-wider">En Línea</span>
+              <span className="pixel-badge shrink-0 px-2 py-0.5 bg-brand-emerald text-white text-[11px] font-bold uppercase tracking-wider">En Línea</span>
               <span>App completa y funcionando de verdad, gratis.</span>
             </p>
             <p className="flex items-start gap-2.5 rounded-xl border border-brand-border bg-white px-4 py-3 text-neutral-700">
-              <span className="shrink-0 px-2 py-0.5 rounded-md bg-neutral-100 border border-neutral-200 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">Demo</span>
+              <span className="pixel-badge shrink-0 px-2 py-0.5 bg-neutral-100 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">Demo</span>
               <span>
                 Versión de muestra. ¿La quieres completa para tu empresa? Mira nuestros{' '}
                 <a href="/servicios" className="font-bold text-emerald-700 underline underline-offset-2">servicios</a>.
@@ -459,12 +459,12 @@ export const AplicacionWebPage: React.FC = () => {
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
                         {service.product ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-emerald text-white text-[11px] font-bold uppercase tracking-wider">
-                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                          <span className="pixel-badge inline-flex items-center gap-1.5 px-2.5 py-1 bg-brand-emerald text-white text-[11px] font-bold uppercase tracking-wider">
+                            <span className="w-1.5 h-1.5 bg-white animate-pulse motion-reduce:animate-none" aria-hidden="true" />
                             En Línea
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 rounded-md bg-neutral-100 border border-neutral-200 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">
+                          <span className="pixel-badge px-2.5 py-1 bg-neutral-100 text-neutral-700 text-[11px] font-bold uppercase tracking-wider">
                             Demo
                           </span>
                         )}

@@ -138,7 +138,7 @@ export const ImageCompressorTool: React.FC<{ onClose: () => void }> = ({ onClose
       title="Compresor de imágenes a WebP"
       subtitle="Tus fotos se procesan en este navegador: no se suben a ningún servidor"
       icon={ImageDown}
-      tone="bg-sky-50 text-sky-600 border-sky-200"
+      tone="bg-emerald-50 text-emerald-600 border-emerald-200"
       onClose={onClose}
     >
       <div className="p-4 sm:p-7 space-y-5">

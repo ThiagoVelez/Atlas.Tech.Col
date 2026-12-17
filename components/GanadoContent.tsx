@@ -197,7 +197,7 @@ const GanadoContent: React.FC = () => {
 
   const eficienciaColor: Record<string, string> = {
     'Muy Buena': 'text-emerald-600 bg-emerald-50',
-    'Buena': 'text-blue-600 bg-blue-50',
+    'Buena': 'text-emerald-600 bg-emerald-50',
     'Regular': 'text-amber-600 bg-amber-50',
     'Mejorable': 'text-red-600 bg-red-50',
   };
@@ -232,8 +232,8 @@ const GanadoContent: React.FC = () => {
             { label: 'Total Animales', value: totalAnimales.toLocaleString('es-CO'), unit: 'cabezas', icon: PawPrint, color: 'bg-amber-50 border-amber-200 text-amber-800' },
             { label: 'Consumo Alimento', value: totalConsumo.toFixed(1), unit: 'kg/día', icon: Wheat, color: 'bg-green-50 border-green-200 text-green-800' },
             { label: 'Costo Diario', value: `$${totalCostoDiario.toLocaleString('es-CO', { minimumFractionDigits: 2 })}`, unit: '/día', icon: Banknote, color: 'bg-rose-50 border-rose-200 text-rose-800' },
-            { label: 'Costo Mensual', value: `$${totalCostoMensual.toLocaleString('es-CO', { minimumFractionDigits: 0 })}`, unit: 'estimado', icon: CalendarDays, color: 'bg-purple-50 border-purple-200 text-purple-800' },
-            { label: 'Ganancia Semanal', value: totalBiomasaSemanal.toFixed(1), unit: 'kg biomasa', icon: TrendingUp, color: 'bg-blue-50 border-blue-200 text-blue-800' },
+            { label: 'Costo Mensual', value: `$${totalCostoMensual.toLocaleString('es-CO', { minimumFractionDigits: 0 })}`, unit: 'estimado', icon: CalendarDays, color: 'bg-teal-50 border-teal-200 text-teal-800' },
+            { label: 'Ganancia Semanal', value: totalBiomasaSemanal.toFixed(1), unit: 'kg biomasa', icon: TrendingUp, color: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
           ].map(k => (
             <div key={k.label} className={`${k.color} border rounded-2xl p-3 text-center`}>
               <k.icon size={24} className="mb-1" aria-hidden="true" />
@@ -350,16 +350,16 @@ const GanadoContent: React.FC = () => {
                     { label: 'Consumo', value: c.consumoTotal > 0 ? `${c.consumoTotal} kg` : '—', tone: 'bg-emerald-50 text-emerald-700' },
                     { label: 'Costo/día', value: c.costoTotal > 0 ? `$${c.costoTotal.toLocaleString('es-CO')}` : '—', tone: 'bg-emerald-50 text-emerald-700' },
                     { label: 'Costo/mes', value: c.costoMensual > 0 ? `$${c.costoMensual.toLocaleString('es-CO')}` : '—', tone: 'bg-emerald-50 text-emerald-700' },
-                    { label: 'Gan. diaria', value: hasData ? `+${c.gananciaDiaria} kg` : '—', tone: 'bg-blue-50 text-blue-700' },
-                    { label: 'ICA', value: hasData ? String(c.icaReal) : '—', tone: 'bg-blue-50 text-blue-700' },
+                    { label: 'Gan. diaria', value: hasData ? `+${c.gananciaDiaria} kg` : '—', tone: 'bg-emerald-50 text-emerald-700' },
+                    { label: 'ICA', value: hasData ? String(c.icaReal) : '—', tone: 'bg-emerald-50 text-emerald-700' },
                   ].map(m => (
                     <div key={m.label} className={`rounded-lg px-2 py-2 ${m.tone}`}>
                       <p className="text-[10px] font-semibold opacity-80">{m.label}</p>
                       <p className="text-xs font-bold break-words">{m.value}</p>
                     </div>
                   ))}
-                  <div className="rounded-lg px-2 py-2 bg-blue-50 flex flex-col items-center justify-center">
-                    <p className="text-[10px] font-semibold text-blue-700 opacity-80">Eficiencia</p>
+                  <div className="rounded-lg px-2 py-2 bg-emerald-50 flex flex-col items-center justify-center">
+                    <p className="text-[10px] font-semibold text-emerald-700 opacity-80">Eficiencia</p>
                     {hasData ? (
                       <span className={`mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${eficienciaColor[c.eficiencia]}`}>{c.eficiencia}</span>
                     ) : <span className="text-xs text-gray-300">—</span>}
@@ -395,9 +395,9 @@ const GanadoContent: React.FC = () => {
                 <th className="px-3 py-3 text-left font-bold text-emerald-600 whitespace-nowrap bg-emerald-50">Consumo Total (kg/día)</th>
                 <th className="px-3 py-3 text-left font-bold text-emerald-600 whitespace-nowrap bg-emerald-50">Costo Diario ($)</th>
                 <th className="px-3 py-3 text-left font-bold text-emerald-600 whitespace-nowrap bg-emerald-50">Costo Mensual ($)</th>
-                <th className="px-3 py-3 text-left font-bold text-blue-600 whitespace-nowrap bg-blue-50">Gan. Diaria (kg)</th>
-                <th className="px-3 py-3 text-left font-bold text-blue-600 whitespace-nowrap bg-blue-50">ICA</th>
-                <th className="px-3 py-3 text-left font-bold text-blue-600 whitespace-nowrap bg-blue-50">Eficiencia</th>
+                <th className="px-3 py-3 text-left font-bold text-emerald-600 whitespace-nowrap bg-emerald-50">Gan. Diaria (kg)</th>
+                <th className="px-3 py-3 text-left font-bold text-emerald-600 whitespace-nowrap bg-emerald-50">ICA</th>
+                <th className="px-3 py-3 text-left font-bold text-emerald-600 whitespace-nowrap bg-emerald-50">Eficiencia</th>
                 <th className="px-3 py-3 text-left font-bold text-gray-500 whitespace-nowrap">Observaciones</th>
                 <th className="px-3 py-3 text-left font-bold text-gray-500 whitespace-nowrap">–</th>
               </tr>
@@ -472,13 +472,13 @@ const GanadoContent: React.FC = () => {
                     <td className="px-3 py-2 bg-emerald-50/50">
                       <span className="font-bold text-emerald-700">{c.costoMensual > 0 ? `$${c.costoMensual.toLocaleString('es-CO')}` : '—'}</span>
                     </td>
-                    <td className="px-3 py-2 bg-blue-50/50">
-                      <span className="font-bold text-blue-700">{safeNum(row.cantidad) > 0 ? `+${c.gananciaDiaria}` : '—'}</span>
+                    <td className="px-3 py-2 bg-emerald-50/50">
+                      <span className="font-bold text-emerald-700">{safeNum(row.cantidad) > 0 ? `+${c.gananciaDiaria}` : '—'}</span>
                     </td>
-                    <td className="px-3 py-2 bg-blue-50/50">
-                      <span className="font-bold text-blue-700">{safeNum(row.cantidad) > 0 ? c.icaReal : '—'}</span>
+                    <td className="px-3 py-2 bg-emerald-50/50">
+                      <span className="font-bold text-emerald-700">{safeNum(row.cantidad) > 0 ? c.icaReal : '—'}</span>
                     </td>
-                    <td className="px-3 py-2 bg-blue-50/50">
+                    <td className="px-3 py-2 bg-emerald-50/50">
                       {safeNum(row.cantidad) > 0 ? (
                         <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${eficienciaColor[c.eficiencia]}`}>
                           {c.eficiencia}

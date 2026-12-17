@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { AppWindow, ArrowRight, Check, ClipboardList, Code2, MessageSquare, Rocket, Sparkles } from 'lucide-react';
+import { AppWindow, ArrowRight, BarChart3, Check, ClipboardList, Code2, Clock, MessageSquare, Palette, Rocket, Sparkles, Sprout, Users } from 'lucide-react';
 import { OFFER } from '../content/oferta';
 import { GENERAL_MESSAGE } from '../content/mensaje';
 import { Packages, ServicesGrid } from './HomeSections';
@@ -12,6 +12,77 @@ const useLegacyAppRedirect = () => {
     if (app && /^[a-z]{2,20}$/.test(app)) window.location.replace(`/aplicacion-web?app=${app}`);
   }, []);
 };
+
+/** Llegar desde otra página a /servicios#trabaja-con-nosotros: la página se carga después del clic. */
+const useScrollToHash = () => {
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id || id.startsWith('/')) return;
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 120);
+    return () => window.clearTimeout(t);
+  }, []);
+};
+
+/** Áreas en las que buscaremos gente cuando abramos convocatorias. */
+const ROLES = [
+  { icon: Code2, title: 'Desarrollo web y apps', text: 'React, TypeScript, Kotlin y bases de datos.' },
+  { icon: BarChart3, title: 'Datos y tableros', text: 'Power BI, Excel avanzado, SQL y limpieza de datos.' },
+  { icon: Palette, title: 'Diseño y contenido', text: 'Interfaces, pixel art, redes y material para clientes.' },
+  { icon: Sprout, title: 'AgroTech en campo', text: 'Acompañar fincas y asociaciones del Valle del Cauca.' },
+];
+
+/** Trabaja con nosotros: aún sin convocatorias abiertas, con cartel de "Próximamente". */
+const WorkWithUs: React.FC = () => (
+  <section id="trabaja-con-nosotros" className="py-16 md:py-20 scroll-mt-24" aria-labelledby="trabaja-titulo">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative overflow-hidden rounded-[2rem] liquid-glass p-7 sm:p-10 lg:p-12">
+        <div className="pixel-strip absolute inset-x-0 top-0 opacity-80" aria-hidden="true" />
+        <div className="grid lg:grid-cols-5 gap-10 items-start">
+          <div className="lg:col-span-2 space-y-5">
+            <span className="pixel-badge inline-flex items-center gap-2 px-3 py-1.5 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider">
+              <Clock size={14} className="text-brand-emerald" aria-hidden="true" />
+              Próximamente
+            </span>
+            <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Trabaja con nosotros</p>
+            <h2 id="trabaja-titulo" className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">
+              Construye tecnología desde el Valle
+            </h2>
+            <p className="text-slate-600 leading-relaxed">
+              Estamos preparando nuestras primeras convocatorias para practicantes y freelancers. Muy pronto podrás postularte
+              desde aquí.
+            </p>
+            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3">
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-slate-200 text-slate-500 cursor-not-allowed whitespace-nowrap"
+              >
+                <Users size={16} aria-hidden="true" />
+                Postulaciones muy pronto
+              </button>
+              <a href="/contacto" className={`${SECONDARY_BUTTON} gap-2 whitespace-nowrap`}>
+                Avísame cuando abran
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <ul className="lg:col-span-3 grid sm:grid-cols-2 gap-4" aria-label="Áreas en las que buscaremos personas">
+            {ROLES.map((role) => (
+              <li key={role.title} className="relative rounded-2xl border border-white/90 bg-white/60 p-5">
+                <span className="absolute right-4 top-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">Pronto</span>
+                <span className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-brand-emerald flex items-center justify-center mb-4">
+                  <role.icon size={18} aria-hidden="true" />
+                </span>
+                <h3 className="font-display font-bold text-slate-900 mb-1">{role.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{role.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+);
 
 const PROCESS = [
   { icon: MessageSquare, title: 'Conversamos', text: 'Una llamada corta para entender tu negocio, qué necesitas y para cuándo.' },
@@ -82,13 +153,14 @@ const FeaturedMessage: React.FC = () => (
 
 export const ServiciosPage: React.FC = () => {
   useLegacyAppRedirect();
+  useScrollToHash();
 
   return (
     <PageLayout>
       {/* Encabezado */}
-      <section className="pt-14 pb-20 lg:pt-20 lg:pb-24 bg-gradient-to-b from-slate-50 via-white to-white light-tech-grid border-b border-brand-border">
+      <section className="pt-14 pb-20 lg:pt-20 lg:pb-24 bg-gradient-to-b from-white/30 via-white/10 to-transparent light-tech-grid border-b border-white/80">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
-          <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Servicios</p>
+          <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Servicios</p>
           <h1 className="text-3xl sm:text-5xl font-extrabold font-display text-slate-900 tracking-tight">
             Tecnología a la medida de{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-brand-emerald to-teal-500">tu negocio</span>
@@ -117,7 +189,7 @@ export const ServiciosPage: React.FC = () => {
       <section className="py-16 md:py-20 border-t border-brand-border" aria-labelledby="proceso-titulo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mx-auto mb-12 space-y-3 text-center">
-            <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Cómo trabajamos</p>
+            <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Cómo trabajamos</p>
             <h2 id="proceso-titulo" className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">
               Claro desde el primer día
             </h2>
@@ -154,7 +226,7 @@ export const ServiciosPage: React.FC = () => {
               <div className="space-y-1.5">
                 <h2 className="text-xl sm:text-2xl font-extrabold font-display text-slate-900">Prueba antes de decidir</h2>
                 <p className="text-slate-600 leading-relaxed">
-                  En Aplicación Web tienes once apps demo que funcionan en tu navegador: cotizaciones en PDF, códigos QR, precios e
+                  En Aplicación Web tienes apps que funcionan en tu navegador: cotizaciones en PDF, códigos QR, precios e
                   IVA, datos, AgroTech y más.
                 </p>
               </div>
@@ -166,6 +238,8 @@ export const ServiciosPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <WorkWithUs />
     </PageLayout>
   );
 };

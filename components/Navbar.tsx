@@ -24,6 +24,7 @@ const MORE_LINKS: NavLink[] = [
   { name: 'Descarga nuestras apps para PC', href: '/descargas', description: 'CoffeeWorks para Windows y Linux' },
   { name: 'Esmeralda, la IA', href: '/ia', description: 'Chatea con la IA de AtlasTechCol · En prueba' },
   { name: 'Noticias', href: '/noticias', description: 'Novedades, lanzamientos y mensajes' },
+  { name: 'Trabaja con nosotros', href: '/servicios#trabaja-con-nosotros', description: 'Convocatorias para practicantes y freelancers · Próximamente' },
 ];
 
 /** Menú desplegable "Más" (escritorio): se cierra con Escape, al hacer clic fuera o al cambiar de página. */

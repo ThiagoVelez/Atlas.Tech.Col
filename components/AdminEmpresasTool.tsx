@@ -68,8 +68,8 @@ const SidebarItem: React.FC<{
     onClick={onClick}
     className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${
       active
-        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
-        : 'text-gray-600 hover:bg-indigo-50 hover:text-indigo-700'
+        ? 'bg-green-600 text-white shadow-md shadow-green-500/20'
+        : 'text-gray-600 hover:bg-green-50 hover:text-green-700'
     }`}
   >
     <span className={active ? 'text-white' : 'text-gray-400'}>{icon}</span>
@@ -147,7 +147,7 @@ const GastosModule: React.FC = () => {
         </h2>
         <button
           onClick={exportExcel}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium text-sm transition-colors shadow-md shadow-indigo-600/20"
+          className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium text-sm transition-colors shadow-md shadow-green-600/20"
         >
           <Download size={16} /> Exportar Excel
         </button>
@@ -189,8 +189,8 @@ const GastosModule: React.FC = () => {
             onClick={() => setFilterCat(c)}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
               filterCat === c
-                ? 'bg-indigo-600 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-indigo-50 hover:text-indigo-600'
+                ? 'bg-green-600 text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-green-50 hover:text-green-600'
             }`}
           >
             {c}
@@ -200,7 +200,7 @@ const GastosModule: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-r from-indigo-700 to-purple-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+        <div className="bg-gradient-to-r from-green-700 to-teal-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
           <h3 className="text-white font-bold text-sm">Gastos Registrados ({visibleRows.length})</h3>
           <button
             onClick={addRow}
@@ -221,29 +221,29 @@ const GastosModule: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="col-span-2 space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Descripción</span>
-                  <input value={row.descripcion} onChange={e => update(row.id, 'descripcion', e.target.value)} placeholder="Descripción del gasto" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                  <input value={row.descripcion} onChange={e => update(row.id, 'descripcion', e.target.value)} placeholder="Descripción del gasto" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500" /></label>
                 <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Fecha</span>
-                  <input type="date" value={row.fecha} onChange={e => update(row.id, 'fecha', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                  <input type="date" value={row.fecha} onChange={e => update(row.id, 'fecha', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500" /></label>
                 <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Monto ($)</span>
-                  <input type="number" inputMode="decimal" min="0" value={row.monto} onChange={e => update(row.id, 'monto', e.target.value)} placeholder="0.00" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm font-bold focus:border-indigo-500" /></label>
+                  <input type="number" inputMode="decimal" min="0" value={row.monto} onChange={e => update(row.id, 'monto', e.target.value)} placeholder="0.00" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm font-bold focus:border-green-500" /></label>
                 <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Categoría</span>
-                  <select value={row.categoria} onChange={e => update(row.id, 'categoria', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500">
+                  <select value={row.categoria} onChange={e => update(row.id, 'categoria', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500">
                     {CATEGORIAS_GASTO.map(c => <option key={c} value={c}>{c}</option>)}
                   </select></label>
                 <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Método de pago</span>
-                  <select value={row.metodoPago} onChange={e => update(row.id, 'metodoPago', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500">
+                  <select value={row.metodoPago} onChange={e => update(row.id, 'metodoPago', e.target.value)} className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500">
                     {METODOS_PAGO.map(m => <option key={m} value={m}>{m}</option>)}
                   </select></label>
                 <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Responsable</span>
-                  <input value={row.responsable} onChange={e => update(row.id, 'responsable', e.target.value)} placeholder="Nombre" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                  <input value={row.responsable} onChange={e => update(row.id, 'responsable', e.target.value)} placeholder="Nombre" className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500" /></label>
                 <label className="space-y-1"><span className="block text-[11px] font-semibold text-gray-500">N° factura</span>
-                  <input value={row.factura} onChange={e => update(row.id, 'factura', e.target.value)} placeholder="N°..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                  <input value={row.factura} onChange={e => update(row.id, 'factura', e.target.value)} placeholder="N°..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500" /></label>
                 <label className="col-span-2 space-y-1"><span className="block text-[11px] font-semibold text-gray-500">Observación</span>
-                  <input value={row.observacion} onChange={e => update(row.id, 'observacion', e.target.value)} placeholder="Notas..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" /></label>
+                  <input value={row.observacion} onChange={e => update(row.id, 'observacion', e.target.value)} placeholder="Notas..." className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500" /></label>
               </div>
             </div>
           ))}
-          <div className="p-4 bg-gradient-to-r from-indigo-50 to-purple-50 flex items-center justify-between font-black text-indigo-800">
+          <div className="p-4 bg-gradient-to-r from-green-50 to-teal-50 flex items-center justify-between font-black text-green-800">
             <span className="text-sm">TOTAL</span>
             <span className="text-sm text-red-600">${totalGastos.toLocaleString('es-CO', { minimumFractionDigits: 2 })}</span>
           </div>
@@ -259,48 +259,48 @@ const GastosModule: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-gray-50">
               {visibleRows.map((row, idx) => (
-                <tr key={row.id} className="hover:bg-indigo-50/30 transition-colors">
+                <tr key={row.id} className="hover:bg-green-50/30 transition-colors">
                   <td className="px-3 py-2 font-bold text-gray-400">{idx + 1}</td>
                   <td className="px-3 py-2">
                     <input type="date" value={row.fecha} onChange={e => update(row.id, 'fecha', e.target.value)}
-                      className="w-32 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs" />
+                      className="w-32 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs" />
                   </td>
                   <td className="px-3 py-2">
                     <input value={row.descripcion} onChange={e => update(row.id, 'descripcion', e.target.value)}
                       placeholder="Descripción del gasto"
-                      className="w-44 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs" />
+                      className="w-44 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs" />
                   </td>
                   <td className="px-3 py-2">
                     <select value={row.categoria} onChange={e => update(row.id, 'categoria', e.target.value)}
-                      className="w-36 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs">
+                      className="w-36 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs">
                       {CATEGORIAS_GASTO.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </td>
                   <td className="px-3 py-2">
                     <input type="number" min="0" value={row.monto} onChange={e => update(row.id, 'monto', e.target.value)}
                       placeholder="0.00"
-                      className="w-24 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs font-bold" />
+                      className="w-24 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs font-bold" />
                   </td>
                   <td className="px-3 py-2">
                     <select value={row.metodoPago} onChange={e => update(row.id, 'metodoPago', e.target.value)}
-                      className="w-32 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs">
+                      className="w-32 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs">
                       {METODOS_PAGO.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </td>
                   <td className="px-3 py-2">
                     <input value={row.responsable} onChange={e => update(row.id, 'responsable', e.target.value)}
                       placeholder="Nombre"
-                      className="w-28 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs" />
+                      className="w-28 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs" />
                   </td>
                   <td className="px-3 py-2">
                     <input value={row.factura} onChange={e => update(row.id, 'factura', e.target.value)}
                       placeholder="N°..."
-                      className="w-24 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs" />
+                      className="w-24 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs" />
                   </td>
                   <td className="px-3 py-2">
                     <input value={row.observacion} onChange={e => update(row.id, 'observacion', e.target.value)}
                       placeholder="Notas..."
-                      className="w-36 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-xs" />
+                      className="w-36 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 text-xs" />
                   </td>
                   <td className="px-3 py-2">
                     <button onClick={() => removeRow(row.id)} className="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
@@ -311,7 +311,7 @@ const GastosModule: React.FC = () => {
               ))}
             </tbody>
             <tfoot>
-              <tr className="bg-gradient-to-r from-indigo-50 to-purple-50 border-t-2 border-indigo-200 font-black text-indigo-800">
+              <tr className="bg-gradient-to-r from-green-50 to-teal-50 border-t-2 border-green-200 font-black text-green-800">
                 <td colSpan={4} className="px-3 py-3 text-sm font-bold">TOTAL</td>
                 <td className="px-3 py-3 text-sm text-red-600">${totalGastos.toLocaleString('es-CO', { minimumFractionDigits: 2 })}</td>
                 <td colSpan={5} className="px-3 py-3 text-xs text-gray-500">{rows.length} registros</td>
@@ -320,7 +320,7 @@ const GastosModule: React.FC = () => {
           </table>
         </div>
         <div className="px-4 sm:px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center gap-3 flex-wrap">
-          <button onClick={addRow} className="flex items-center gap-2 text-indigo-600 hover:text-indigo-800 text-sm font-medium">
+          <button onClick={addRow} className="flex items-center gap-2 text-green-600 hover:text-green-800 text-sm font-medium">
             <Plus size={16} /> Agregar fila
           </button>
           <span className="text-xs text-gray-400">{rows.length} gastos · Total: ${totalGastos.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
@@ -331,7 +331,7 @@ const GastosModule: React.FC = () => {
       {totalPorCategoria.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <h4 className="font-bold text-sm text-gray-700 mb-4 flex items-center gap-2">
-            <BarChart4 size={16} className="text-indigo-500" /> Distribución por Categoría
+            <BarChart4 size={16} className="text-green-500" /> Distribución por Categoría
           </h4>
           <div className="space-y-2">
             {totalPorCategoria.slice(0, 8).map(([cat, val]) => (
@@ -339,7 +339,7 @@ const GastosModule: React.FC = () => {
                 <span className="text-xs font-medium text-gray-600 w-20 sm:w-36 truncate shrink-0">{cat}</span>
                 <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-green-500 to-teal-500 rounded-full transition-all duration-500"
                     style={{ width: totalGastos > 0 ? `${(val / totalGastos) * 100}%` : '0%' }}
                   />
                 </div>
@@ -387,9 +387,9 @@ const ComprasModule: React.FC = () => {
   const estadoColor: Record<string, string> = {
     'Pendiente': 'text-amber-700 bg-amber-50 border-amber-200',
     'Recibido': 'text-emerald-700 bg-emerald-50 border-emerald-200',
-    'Parcial': 'text-blue-700 bg-blue-50 border-blue-200',
+    'Parcial': 'text-emerald-700 bg-emerald-50 border-emerald-200',
     'Cancelado': 'text-red-700 bg-red-50 border-red-200',
-    'En tránsito': 'text-purple-700 bg-purple-50 border-purple-200',
+    'En tránsito': 'text-teal-700 bg-teal-50 border-teal-200',
   };
 
   const exportExcel = () => {
@@ -427,7 +427,7 @@ const ComprasModule: React.FC = () => {
         </h2>
         <button
           onClick={exportExcel}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium text-sm transition-colors shadow-md shadow-indigo-600/20"
+          className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium text-sm transition-colors shadow-md shadow-green-600/20"
         >
           <Download size={16} /> Exportar Excel
         </button>
@@ -622,9 +622,9 @@ const ComprasModule: React.FC = () => {
 /* ─────────── DASHBOARD ─────────── */
 const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange }) => (
   <div className="animate-in fade-in duration-500 space-y-6">
-    <div className="bg-gradient-to-br from-indigo-800 via-purple-800 to-blue-900 rounded-3xl p-5 sm:p-8 text-white shadow-xl relative overflow-hidden">
+    <div className="bg-gradient-to-br from-green-800 via-teal-800 to-emerald-900 rounded-3xl p-5 sm:p-8 text-white shadow-xl relative overflow-hidden">
       <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20" />
-      <div className="absolute bottom-0 left-0 w-48 h-48 bg-indigo-400/20 rounded-full blur-2xl -ml-10 -mb-10" />
+      <div className="absolute bottom-0 left-0 w-48 h-48 bg-green-400/20 rounded-full blur-2xl -ml-10 -mb-10" />
       <div className="relative z-10">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
@@ -632,10 +632,10 @@ const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange
           </div>
           <div>
             <h2 className="text-2xl sm:text-3xl font-black break-words">Administración de Empresas</h2>
-            <p className="text-indigo-200 text-sm">Gestión financiera y contable — Atlas Tech Col</p>
+            <p className="text-green-200 text-sm">Gestión financiera y contable — Atlas Tech Col</p>
           </div>
         </div>
-        <p className="text-indigo-100 max-w-2xl">
+        <p className="text-green-100 max-w-2xl">
           Plataforma para el control financiero de tu empresa: registro de gastos, gestión de compras, análisis de flujo y exportación a Excel para reportes contables.
         </p>
       </div>
@@ -665,7 +665,7 @@ const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange
         <div
           key={mod.tab}
           onClick={() => onTabChange(mod.tab)}
-          className="bg-white rounded-2xl p-6 border border-gray-100 hover:border-indigo-200 hover:shadow-xl transition-all cursor-pointer group"
+          className="bg-white rounded-2xl p-6 border border-gray-100 hover:border-green-200 hover:shadow-xl transition-all cursor-pointer group"
         >
           <div className="flex items-start justify-between mb-4">
             <div className={`w-14 h-14 ${mod.color} rounded-2xl flex items-center justify-center text-white group-hover:scale-110 transition-transform shadow-lg`}>
@@ -675,7 +675,7 @@ const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange
           </div>
           <h3 className="text-lg font-bold text-gray-900 mb-2">{mod.title}</h3>
           <p className="text-sm text-gray-500 mb-4">{mod.desc}</p>
-          <div className="text-indigo-600 font-bold flex items-center text-sm gap-1 group-hover:gap-2 transition-all">
+          <div className="text-green-600 font-bold flex items-center text-sm gap-1 group-hover:gap-2 transition-all">
             Abrir módulo <span>→</span>
           </div>
         </div>
@@ -683,7 +683,7 @@ const Dashboard: React.FC<{ onTabChange: (t: string) => void }> = ({ onTabChange
     </div>
 
     {/* Features */}
-    <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-6 border border-indigo-100">
+    <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-2xl p-6 border border-green-100">
       <h3 className="font-bold text-gray-800 mb-4">Funcionalidades Disponibles</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         {[
@@ -719,11 +719,11 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
 
         {/* Mobile header */}
         <div className="sm:hidden flex items-center justify-between bg-white px-5 py-4 border-b border-gray-100">
-          <div className="font-black text-xl text-indigo-800 flex items-center gap-2">
-            <BarChart4 size={22} className="text-indigo-500" /> Admin. Empresas
+          <div className="font-black text-xl text-green-800 flex items-center gap-2">
+            <BarChart4 size={22} className="text-green-500" /> Admin. Empresas
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setShowInstructions(true)} className="p-2 bg-indigo-100 text-indigo-600 rounded-lg">
+            <button onClick={() => setShowInstructions(true)} className="p-2 bg-green-100 text-green-600 rounded-lg">
               <HelpCircle size={20} />
             </button>
             <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 bg-gray-100 rounded-lg">
@@ -738,8 +738,8 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
         {/* Sidebar */}
         <div className={`${mobileMenuOpen ? 'block' : 'hidden'} sm:flex flex-col w-full sm:w-72 bg-white border-r border-gray-100 shrink-0`}>
           <div className="hidden sm:flex items-center gap-3 p-6 pb-2">
-            <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center">
-              <BarChart4 size={22} className="text-indigo-600" />
+            <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center">
+              <BarChart4 size={22} className="text-green-600" />
             </div>
             <div>
               <h1 className="font-black text-lg text-gray-900 tracking-tight leading-tight">Adm. Empresas</h1>
@@ -761,7 +761,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
 
           {/* Sidebar footer */}
           <div className="p-4 border-t border-gray-100">
-            <div className="bg-indigo-50 rounded-xl p-3 text-xs text-indigo-700">
+            <div className="bg-green-50 rounded-xl p-3 text-xs text-green-700">
               <div className="font-bold mb-1">Tip</div>
               <div className="opacity-80">Haz clic en "Exportar Excel" para descargar todos tus datos en un archivo .xlsx.</div>
             </div>
@@ -773,7 +773,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
           <div className="hidden sm:flex absolute top-6 right-6 gap-2 z-10">
             <button
               onClick={() => setShowInstructions(true)}
-              className="w-10 h-10 bg-white border border-gray-200 rounded-full flex items-center justify-center text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors shadow-sm"
+              className="w-10 h-10 bg-white border border-gray-200 rounded-full flex items-center justify-center text-green-500 hover:text-green-700 hover:bg-green-50 transition-colors shadow-sm"
               title="Instrucciones de Uso"
             >
               <HelpCircle size={20} />
@@ -798,7 +798,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
       {showInstructions && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-gradient-to-r from-indigo-700 to-indigo-800 text-white p-6 flex justify-between items-center rounded-t-2xl">
+            <div className="sticky top-0 bg-gradient-to-r from-green-700 to-green-800 text-white p-6 flex justify-between items-center rounded-t-2xl">
               <h3 className="text-2xl font-black">Guía de Uso - Administración de Empresas</h3>
               <button
                 onClick={() => setShowInstructions(false)}
@@ -809,12 +809,12 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
             </div>
             
             <div className="p-6 space-y-6">
-              <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 p-5 rounded-xl border border-indigo-200">
-                <h4 className="text-lg font-bold text-indigo-900 mb-3 flex items-center gap-2">
-                  <span className="bg-indigo-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">1</span>
+              <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-xl border border-green-200">
+                <h4 className="text-lg font-bold text-green-900 mb-3 flex items-center gap-2">
+                  <span className="bg-green-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">1</span>
                   Dashboard Principal
                 </h4>
-                <ul className="space-y-2 text-sm text-indigo-900 ml-9">
+                <ul className="space-y-2 text-sm text-green-900 ml-9">
                   <li>• Selecciona los diferentes módulos desde el panel lateral izquierdo.</li>
                   <li>• Revisa un resumen rápido de las herramientas disponibles.</li>
                 </ul>
@@ -860,7 +860,7 @@ const AdminEmpresasTool: React.FC<AdminEmpresasProps> = ({ isOpen, onClose, onMo
 
               <button
                 onClick={() => setShowInstructions(false)}
-                className="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl hover:bg-indigo-700 transition-colors"
+                className="w-full bg-green-600 text-white font-bold py-3 rounded-xl hover:bg-green-700 transition-colors"
               >
                 Entendido
               </button>

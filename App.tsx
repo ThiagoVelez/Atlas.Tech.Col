@@ -165,7 +165,7 @@ const HomePage: React.FC = () => {
         <AgroTechBand />
 
         {/* Secciones de Acceso Rápido a Portales Dedicados con estilo Stitch */}
-        <section className="py-16 md:py-24 bg-slate-50/70 border-y border-brand-border light-dot-grid relative">
+        <section className="py-16 md:py-24 bg-white/20 border-y border-white/80 light-dot-grid relative">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm font-display">

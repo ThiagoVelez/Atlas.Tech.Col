@@ -108,6 +108,11 @@ export const Footer: React.FC = () => {
                   Blog
                 </a>
               </li>
+              <li>
+                <a className="hover:text-brand-emeraldDark transition-colors" href="/servicios#trabaja-con-nosotros">
+                  Trabaja con nosotros
+                </a>
+              </li>
             </ul>
           </div>
 

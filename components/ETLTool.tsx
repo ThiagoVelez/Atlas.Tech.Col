@@ -344,17 +344,17 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                 <div className="space-y-6">
                   {/* Stats */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-xl">
-                      <p className="text-sm text-blue-600 font-semibold">Filas</p>
-                      <p className="text-3xl font-bold text-blue-900">{transformedData.length}</p>
+                    <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-xl">
+                      <p className="text-sm text-emerald-600 font-semibold">Filas</p>
+                      <p className="text-3xl font-bold text-emerald-900">{transformedData.length}</p>
                     </div>
                     <div className="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-xl">
                       <p className="text-sm text-green-600 font-semibold">Columnas</p>
                       <p className="text-3xl font-bold text-green-900">{columns.length}</p>
                     </div>
-                    <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-xl">
-                      <p className="text-sm text-purple-600 font-semibold">Archivo</p>
-                      <p className="text-lg font-bold text-purple-900 truncate">{fileName}</p>
+                    <div className="bg-gradient-to-br from-teal-50 to-teal-100 p-4 rounded-xl">
+                      <p className="text-sm text-teal-600 font-semibold">Archivo</p>
+                      <p className="text-lg font-bold text-teal-900 truncate">{fileName}</p>
                     </div>
                     <div className="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-xl">
                       <p className="text-sm text-orange-600 font-semibold truncate">Transformaciones</p>
@@ -463,7 +463,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                       )}
                       <button
                         onClick={handleNullValues}
-                        className="w-full bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                        className="w-full bg-emerald-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-emerald-600 transition-colors"
                       >
                         Aplicar
                       </button>
@@ -472,7 +472,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                     {/* Rename Column */}
                     <div className="bg-gray-50 p-6 rounded-xl border border-gray-200">
                       <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                        <Edit className="w-5 h-5 text-purple-500" />
+                        <Edit className="w-5 h-5 text-teal-500" />
                         Renombrar Columna
                       </h3>
                       <select
@@ -494,7 +494,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                       />
                       <button
                         onClick={handleRenameColumn}
-                        className="w-full bg-purple-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-purple-600 transition-colors"
+                        className="w-full bg-teal-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-teal-600 transition-colors"
                       >
                         Renombrar
                       </button>
@@ -645,12 +645,12 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
               {activeTab === 'visualize' && (
                 <div className="space-y-6">
                   {/* Info Note */}
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
                     <div className="flex items-start gap-3">
-                      <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                      <div className="text-sm text-blue-900">
+                      <TrendingUp className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                      <div className="text-sm text-emerald-900">
                         <p className="font-semibold mb-1">Consejos para gráficos:</p>
-                        <ul className="list-disc list-inside space-y-1 text-blue-800">
+                        <ul className="list-disc list-inside space-y-1 text-emerald-800">
                           <li><strong>Barras/Líneas/Área:</strong> Eje Y debe ser numérico (ej: VALOR). Eje X puede ser texto o fechas.</li>
                           <li><strong>Dispersión:</strong> Ambos ejes deben ser numéricos.</li>
                           <li>Los valores con formato de moneda ($1,234.56) se convierten automáticamente.</li>
@@ -852,7 +852,7 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
                       </button>
                       <button
                         onClick={() => handleExport('json')}
-                        className="bg-white border-2 border-blue-500 text-blue-600 px-6 py-4 rounded-xl font-semibold hover:bg-blue-500 hover:text-white transition-all transform hover:scale-105 flex items-center justify-center gap-2"
+                        className="bg-white border-2 border-emerald-500 text-emerald-600 px-6 py-4 rounded-xl font-semibold hover:bg-emerald-500 hover:text-white transition-all transform hover:scale-105 flex items-center justify-center gap-2"
                       >
                         <Download className="w-5 h-5" />
                         Exportar JSON
@@ -898,12 +898,12 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
             
             <div className="p-6 space-y-6">
               {/* Paso 1 */}
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-xl border border-blue-200">
-                <h4 className="text-lg font-bold text-blue-900 mb-3 flex items-center gap-2">
-                  <span className="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">1</span>
+              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-5 rounded-xl border border-emerald-200">
+                <h4 className="text-lg font-bold text-emerald-900 mb-3 flex items-center gap-2">
+                  <span className="bg-emerald-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">1</span>
                   Cargar Datos
                 </h4>
-                <ul className="space-y-2 text-sm text-blue-900 ml-9">
+                <ul className="space-y-2 text-sm text-emerald-900 ml-9">
                   <li>• <strong>Formatos soportados:</strong> CSV, Excel (.xlsx, .xls), JSON</li>
                   <li>• Haz clic en "Seleccionar Archivo" o arrastra el archivo</li>
                   <li>• Los datos se cargarán automáticamente y verás una vista previa</li>
@@ -924,12 +924,12 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
               </div>
 
               {/* Paso 3 */}
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-xl border border-purple-200">
-                <h4 className="text-lg font-bold text-purple-900 mb-3 flex items-center gap-2">
-                  <span className="bg-purple-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">3</span>
+              <div className="bg-gradient-to-br from-teal-50 to-teal-100 p-5 rounded-xl border border-teal-200">
+                <h4 className="text-lg font-bold text-teal-900 mb-3 flex items-center gap-2">
+                  <span className="bg-teal-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">3</span>
                   Transformar Datos (Tab: Transformar)
                 </h4>
-                <div className="space-y-3 text-sm text-purple-900 ml-9">
+                <div className="space-y-3 text-sm text-teal-900 ml-9">
                   <div>
                     <p className="font-semibold">Transformaciones disponibles:</p>
                     <ul className="mt-1 space-y-1">
@@ -978,12 +978,12 @@ const ETLTool: React.FC<ETLToolProps> = ({ isOpen, onClose, onModalStateChange }
               </div>
 
               {/* Paso 5 */}
-              <div className="bg-gradient-to-br from-pink-50 to-pink-100 p-5 rounded-xl border border-pink-200">
-                <h4 className="text-lg font-bold text-pink-900 mb-3 flex items-center gap-2">
-                  <span className="bg-pink-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">5</span>
+              <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-xl border border-green-200">
+                <h4 className="text-lg font-bold text-green-900 mb-3 flex items-center gap-2">
+                  <span className="bg-green-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">5</span>
                   Exportar (Tab: Exportar)
                 </h4>
-                <ul className="space-y-2 text-sm text-pink-900 ml-9">
+                <ul className="space-y-2 text-sm text-green-900 ml-9">
                   <li>• <strong>CSV:</strong> Compatible con Excel y otras herramientas</li>
                   <li>• <strong>Excel:</strong> Archivo .xlsx nativo</li>
                   <li>• <strong>JSON:</strong> Para integración con APIs</li>

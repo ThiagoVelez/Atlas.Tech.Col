@@ -10,7 +10,7 @@ import { ContactAboutLink, PRIMARY_BUTTON, SECONDARY_BUTTON, SERVICE_ICONS, SERV
 
 const SectionHeader: React.FC<{ eyebrow: string; title: string; text?: string; center?: boolean }> = ({ eyebrow, title, text, center = true }) => (
   <div className={`max-w-2xl mb-12 space-y-3 ${center ? 'mx-auto text-center' : ''}`}>
-    <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">{eyebrow}</p>
+    <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">{eyebrow}</p>
     <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">{title}</h2>
     {text && <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{text}</p>}
   </div>
@@ -21,7 +21,7 @@ export const ServicesGrid: React.FC = () => (
   <section className="py-16 md:py-24" aria-labelledby="servicios-titulo">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="max-w-2xl mx-auto mb-12 space-y-3 text-center">
-        <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Servicios</p>
+        <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Servicios</p>
         <h2 id="servicios-titulo" className="scroll-mt-28 text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">
           Lo que podemos construir para ti
         </h2>
@@ -54,11 +54,11 @@ export const ServicesGrid: React.FC = () => (
 
 /** Casos de proyectos reales y, si existen, testimonios reales de clientes. */
 export const CaseStudies: React.FC = () => (
-  <section className="py-16 md:py-24 bg-white relative overflow-hidden border-y border-brand-border">
+  <section className="py-16 md:py-24 bg-white/30 relative overflow-hidden border-y border-white/80">
     <div className="absolute -top-24 right-0 w-[420px] h-[420px] bg-emerald-100/60 rounded-full blur-[110px] pointer-events-none" aria-hidden="true"></div>
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
       <div className="max-w-2xl mb-12 space-y-3">
-        <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Casos</p>
+        <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Casos</p>
         <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">Problemas reales, software que funciona</h2>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
           Tres proyectos con su código publicado: qué problema resuelven y qué hace el sistema.
@@ -131,7 +131,7 @@ export const CaseStudies: React.FC = () => (
 
 /** Paquetes de referencia. Muestran "Desde $X" solo cuando hay precios configurados. */
 export const Packages: React.FC = () => (
-  <section className="py-16 md:py-24 bg-slate-50/70 border-y border-brand-border light-dot-grid" id="paquetes">
+  <section className="py-16 md:py-24 bg-white/25 border-y border-white/80" id="paquetes">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeader
         eyebrow="Paquetes"
@@ -197,7 +197,7 @@ const AGRO_POINTS = [
 
 /** Franja de la línea AgroTech Valle. */
 export const AgroTechBand: React.FC = () => (
-  <section className="py-16 md:py-24 bg-gradient-to-br from-lime-50 via-white to-emerald-50 border-b border-brand-border overflow-hidden">
+  <section className="py-16 md:py-24 bg-gradient-to-br from-lime-50/70 via-white/30 to-emerald-50/70 border-b border-white/80 overflow-hidden">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
       <div className="space-y-5">
         <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lime-100 border border-lime-300 text-xs font-bold text-lime-800 tracking-wide">
@@ -242,7 +242,7 @@ export const LatestPosts: React.FC = () => (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
         <div className="space-y-3 max-w-2xl">
-          <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Blog</p>
+          <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Blog</p>
           <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">Guías para decidir mejor</h2>
         </div>
         <a href="/blog" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-emeraldDark hover:underline underline-offset-4">

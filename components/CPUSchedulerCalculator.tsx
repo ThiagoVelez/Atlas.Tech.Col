@@ -40,7 +40,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
   const [results, setResults] = useState<Results[]>([]);
   const [showInstructions, setShowInstructions] = useState(false);
 
-  const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+  const colors = ['#00d26a', '#065f46', '#34d399', '#111827', '#059669', '#6b7280', '#a7f3d0', '#047857'];
 
   const ganttChartRef = useRef<HTMLDivElement>(null);
 
@@ -654,7 +654,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                     />
                     <button
                       onClick={() => setQuantum(quantum + 1)}
-                      className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl transition-colors flex items-center gap-1"
+                      className="px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors flex items-center gap-1"
                       title="Incrementar Quantum"
                     >
                       <IconPlus className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -664,7 +664,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                         if (quantum > 1) setQuantum(quantum - 1);
                       }}
                       disabled={quantum <= 1}
-                      className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                       title="Decrementar Quantum"
                     >
                       <IconMinus className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -833,17 +833,17 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
 
               {/* Metrics */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
-                <div className="bg-blue-50 p-4 sm:p-6 rounded-2xl border border-blue-200 flex sm:block items-center justify-between gap-3">
-                  <p className="text-sm font-bold text-blue-600 sm:mb-2">Tiempo Retorno Promedio</p>
-                  <p className="text-2xl sm:text-3xl font-black text-blue-900 whitespace-nowrap">{avgTurnaround} <span className="text-lg">ms</span></p>
+                <div className="bg-emerald-50 p-4 sm:p-6 rounded-2xl border border-emerald-200 flex sm:block items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-emerald-600 sm:mb-2">Tiempo Retorno Promedio</p>
+                  <p className="text-2xl sm:text-3xl font-black text-emerald-900 whitespace-nowrap">{avgTurnaround} <span className="text-lg">ms</span></p>
                 </div>
                 <div className="bg-green-50 p-4 sm:p-6 rounded-2xl border border-green-200 flex sm:block items-center justify-between gap-3">
                   <p className="text-sm font-bold text-green-600 sm:mb-2">Tiempo Espera Promedio</p>
                   <p className="text-2xl sm:text-3xl font-black text-green-900 whitespace-nowrap">{avgWaiting} <span className="text-lg">ms</span></p>
                 </div>
-                <div className="bg-purple-50 p-4 sm:p-6 rounded-2xl border border-purple-200 flex sm:block items-center justify-between gap-3">
-                  <p className="text-sm font-bold text-purple-600 sm:mb-2">Tiempo Respuesta Promedio</p>
-                  <p className="text-2xl sm:text-3xl font-black text-purple-900 whitespace-nowrap">{avgResponse} <span className="text-lg">ms</span></p>
+                <div className="bg-teal-50 p-4 sm:p-6 rounded-2xl border border-teal-200 flex sm:block items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-teal-600 sm:mb-2">Tiempo Respuesta Promedio</p>
+                  <p className="text-2xl sm:text-3xl font-black text-teal-900 whitespace-nowrap">{avgResponse} <span className="text-lg">ms</span></p>
                 </div>
               </div>
 
@@ -870,9 +870,9 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                           <td className="px-2 sm:px-4 py-2 sm:py-3">{result.arrivalTime}</td>
                           <td className="px-2 sm:px-4 py-2 sm:py-3">{result.burstTime}</td>
                           <td className="px-2 sm:px-4 py-2 sm:py-3">{result.completionTime}</td>
-                          <td className="px-2 sm:px-4 py-2 sm:py-3 text-blue-600 font-bold">{result.turnaroundTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3 text-emerald-600 font-bold">{result.turnaroundTime}</td>
                           <td className="px-2 sm:px-4 py-2 sm:py-3 text-green-600 font-bold">{result.waitingTime}</td>
-                          <td className="px-2 sm:px-4 py-2 sm:py-3 text-purple-600 font-bold">{result.responseTime}</td>
+                          <td className="px-2 sm:px-4 py-2 sm:py-3 text-teal-600 font-bold">{result.responseTime}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -883,22 +883,22 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
               {/* Formulas and Summations Section */}
               <div className="mt-8 grid md:grid-cols-2 gap-6">
                 {/* Formulas */}
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-2xl border border-blue-200">
+                <div className="bg-gradient-to-br from-emerald-50 to-green-50 p-6 rounded-2xl border border-emerald-200">
                   <h4 className="text-lg font-black text-gray-900 mb-4 flex items-center gap-2">
-                    <IconSigma className="w-6 h-6 text-blue-600 shrink-0" aria-hidden="true" />
+                    <IconSigma className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden="true" />
                     Fórmulas de Cálculo
                   </h4>
                   <div className="space-y-3 text-sm">
-                    <div className="bg-white p-3 rounded-lg border border-blue-100">
-                      <p className="font-bold text-blue-900">Tiempo de Retorno (Turnaround Time)</p>
+                    <div className="bg-white p-3 rounded-lg border border-emerald-100">
+                      <p className="font-bold text-emerald-900">Tiempo de Retorno (Turnaround Time)</p>
                       <p className="text-gray-700 mt-1">= Tiempo Completado - Tiempo Llegada</p>
                     </div>
-                    <div className="bg-white p-3 rounded-lg border border-blue-100">
+                    <div className="bg-white p-3 rounded-lg border border-emerald-100">
                       <p className="font-bold text-green-900">Tiempo de Espera (Waiting Time)</p>
                       <p className="text-gray-700 mt-1">= Tiempo Retorno - Tiempo Ráfaga</p>
                     </div>
-                    <div className="bg-white p-3 rounded-lg border border-blue-100">
-                      <p className="font-bold text-purple-900">Tiempo de Respuesta (Response Time)</p>
+                    <div className="bg-white p-3 rounded-lg border border-emerald-100">
+                      <p className="font-bold text-teal-900">Tiempo de Respuesta (Response Time)</p>
                       <p className="text-gray-700 mt-1">= Tiempo Primera Ejecución - Tiempo Llegada</p>
                     </div>
                   </div>
@@ -912,7 +912,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                   </h4>
                   <div className="space-y-3 text-sm">
                     <div className="bg-white p-3 rounded-lg border border-green-100">
-                      <p className="font-bold text-blue-900">Σ Tiempo Retorno</p>
+                      <p className="font-bold text-emerald-900">Σ Tiempo Retorno</p>
                       <p className="text-gray-700 mt-1 flex flex-wrap gap-1 items-center">
                         <span>=</span>
                         {results.map((r, i) => {
@@ -926,7 +926,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                           );
                         })}
                       </p>
-                      <p className="text-blue-600 font-black text-lg mt-1">
+                      <p className="text-emerald-600 font-black text-lg mt-1">
                         = {results.reduce((sum, r) => sum + r.turnaroundTime, 0)} ms
                       </p>
                     </div>
@@ -950,7 +950,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                       </p>
                     </div>
                     <div className="bg-white p-3 rounded-lg border border-green-100">
-                      <p className="font-bold text-purple-900">Σ Tiempo Respuesta</p>
+                      <p className="font-bold text-teal-900">Σ Tiempo Respuesta</p>
                       <p className="text-gray-700 mt-1 flex flex-wrap gap-1 items-center">
                         <span>=</span>
                         {results.map((r, i) => {
@@ -964,7 +964,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                           );
                         })}
                       </p>
-                      <p className="text-purple-600 font-black text-lg mt-1">
+                      <p className="text-teal-600 font-black text-lg mt-1">
                         = {results.reduce((sum, r) => sum + r.responseTime, 0)} ms
                       </p>
                     </div>
@@ -1045,9 +1045,9 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                 <h4 className="text-lg font-black text-gray-900">Algoritmos de Planificación</h4>
 
                 {/* FCFS */}
-                <div className="bg-blue-50 p-5 rounded-2xl border border-blue-200">
-                  <h5 className="font-black text-blue-900 mb-2 flex items-center gap-2">
-                    <span className="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+                <div className="bg-emerald-50 p-5 rounded-2xl border border-emerald-200">
+                  <h5 className="font-black text-emerald-900 mb-2 flex items-center gap-2">
+                    <span className="bg-emerald-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
                     FCFS (First Come First Served)
                   </h5>
                   <p className="text-sm text-gray-700 mb-2">
@@ -1099,9 +1099,9 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                 </div>
 
                 {/* Priority */}
-                <div className="bg-purple-50 p-5 rounded-2xl border border-purple-200">
-                  <h5 className="font-black text-purple-900 mb-2 flex items-center gap-2">
-                    <span className="bg-purple-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
+                <div className="bg-teal-50 p-5 rounded-2xl border border-teal-200">
+                  <h5 className="font-black text-teal-900 mb-2 flex items-center gap-2">
+                    <span className="bg-teal-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
                     Priority (Por Prioridad)
                   </h5>
                   <p className="text-sm text-gray-700 mb-2">
@@ -1113,7 +1113,7 @@ const CPUSchedulerCalculator: React.FC<{ onClose: () => void; onModalStateChange
                   <p className="text-sm text-gray-700 mb-2">
                     <strong>Campos necesarios:</strong> Tiempo de Llegada, Tiempo de Ráfaga, <strong>Prioridad</strong>
                   </p>
-                  <p className="text-sm text-purple-700 font-bold">
+                  <p className="text-sm text-teal-700 font-bold">
                     Ejemplo: Prioridad 1 {">"} Prioridad 2 {">"} Prioridad 3
                   </p>
                 </div>

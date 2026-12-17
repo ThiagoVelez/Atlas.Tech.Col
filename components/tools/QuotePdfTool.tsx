@@ -186,7 +186,7 @@ export const QuotePdfTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
       title="Generador de cotizaciones"
       subtitle="Arma la cotización de tu negocio y guárdala en PDF"
       icon={FileText}
-      tone="bg-violet-50 text-violet-600 border-violet-200"
+      tone="bg-teal-50 text-teal-600 border-teal-200"
       onClose={onClose}
       width="sm:max-w-6xl"
     >

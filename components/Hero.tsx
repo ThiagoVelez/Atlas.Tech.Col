@@ -80,14 +80,14 @@ const Hero: React.FC = () => {
 
                 <a
                   href="/que-hacemos"
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-semibold text-sm bg-white border border-brand-border hover:border-brand-emerald hover:bg-emerald-50/40 text-slate-800 transition-all duration-300 shadow-sm"
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-semibold text-sm glass-button text-slate-800 transition-all duration-300 shadow-sm"
                 >
                   <span>Ver proyectos</span>
                 </a>
 
                 <button
                   onClick={() => setShowSocialModal(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-3.5 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all duration-300 shadow-sm"
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-3.5 rounded-xl font-semibold text-sm glass-button text-slate-700 transition-all duration-300"
                   title="Ver red social oficial"
                 >
                   <Share2 className="w-4 h-4 mr-2 text-slate-600" />

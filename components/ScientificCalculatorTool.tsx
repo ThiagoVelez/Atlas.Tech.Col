@@ -15,7 +15,7 @@ interface ScientificCalculatorProps {
 type TabType = 'calculator' | 'grapher' | 'geometry' | 'tools' | 'table';
 type ToolMode = 'none' | 'point' | 'intersect' | 'roots' | 'extremes' | 'linear_fit';
 
-const COLORS = ['#4f46e5', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+const COLORS = ['#059669', '#111827', '#00d26a', '#6b7280', '#047857', '#34d399', '#374151'];
 
 interface Equation { id: string; eq: string; color: string; }
 interface Slider { id: string; value: number; min: number; max: number; step: number; }
@@ -373,7 +373,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
           id: String.fromCharCode(nextPointCode), 
           x: logicalX, 
           y: logicalY, 
-          color: '#2563eb' 
+          color: '#059669' 
        }]);
        setNextPointCode(prev => prev >= 90 ? 65 : prev + 1);
        setActiveToolMode('none');
@@ -501,7 +501,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
      if (isNaN(m) || isNaN(b)) return;
      
      const eqStr = `${m.toFixed(2)}*x ${b >= 0 ? '+' : '-'} ${Math.abs(b).toFixed(2)}`;
-     setGeometricLines([{ id: 'Ajuste', eq: eqStr, color: '#ec4899' }]);
+     setGeometricLines([{ id: 'Ajuste', eq: eqStr, color: '#111827' }]);
      setActiveToolMode('none');
   };
 
@@ -548,7 +548,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
 
         {/* Top Right Controls — inside the modal to avoid overlapping the display */}
         <div className="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-2 z-50">
-          <button onClick={() => setShowInstructions(true)} className="w-9 h-9 sm:w-10 sm:h-10 bg-white/90 rounded-full flex items-center justify-center text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 shadow-md transition-all hover:scale-110" title="Guía de Uso">
+          <button onClick={() => setShowInstructions(true)} className="w-9 h-9 sm:w-10 sm:h-10 bg-white/90 rounded-full flex items-center justify-center text-green-500 hover:text-green-600 hover:bg-green-50 shadow-md transition-all hover:scale-110" title="Guía de Uso">
             <HelpCircle size={18} />
           </button>
           <button data-tool-close onClick={onClose} className="w-9 h-9 sm:w-10 sm:h-10 bg-white/90 rounded-full flex items-center justify-center text-gray-500 hover:text-rose-500 hover:bg-rose-50 shadow-md transition-all hover:scale-110" title="Cerrar">
@@ -558,23 +558,23 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
         
         {/* SIDEBAR NAVIGATION */}
         <div className="w-14 sm:w-[72px] bg-gray-50 border-r border-gray-200 flex flex-col items-center py-2 sm:py-4 z-30 shrink-0">
-           <button onClick={() => handleTabChange('calculator')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'calculator' ? 'bg-indigo-100 text-indigo-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
+           <button onClick={() => handleTabChange('calculator')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'calculator' ? 'bg-green-100 text-green-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
               <Calculator size={20} className="mb-0.5" />
               <span className="text-[8px] sm:text-[9px] font-bold">Calc</span>
            </button>
-           <button onClick={() => handleTabChange('grapher')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'grapher' && isPanelOpen ? 'bg-indigo-100 text-indigo-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
+           <button onClick={() => handleTabChange('grapher')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'grapher' && isPanelOpen ? 'bg-green-100 text-green-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
               <LineChart size={20} className="mb-0.5" />
               <span className="text-[8px] sm:text-[9px] font-bold">Gráfico</span>
            </button>
-           <button onClick={() => handleTabChange('geometry')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'geometry' && isPanelOpen ? 'bg-indigo-100 text-indigo-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
+           <button onClick={() => handleTabChange('geometry')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'geometry' && isPanelOpen ? 'bg-green-100 text-green-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
               <Target size={20} className="mb-0.5" />
               <span className="text-[8px] sm:text-[10px] font-bold">Geo</span>
            </button>
-           <button onClick={() => handleTabChange('tools')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'tools' && isPanelOpen ? 'bg-indigo-100 text-indigo-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
+           <button onClick={() => handleTabChange('tools')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-1 sm:mb-2 transition-all ${activeTab === 'tools' && isPanelOpen ? 'bg-green-100 text-green-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
               <Settings size={20} className="mb-0.5" />
               <span className="text-[8px] sm:text-[10px] font-bold">Ajustes</span>
            </button>
-           <button onClick={() => handleTabChange('table')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-auto transition-all ${activeTab === 'table' && isPanelOpen ? 'bg-indigo-100 text-indigo-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
+           <button onClick={() => handleTabChange('table')} className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center mb-auto transition-all ${activeTab === 'table' && isPanelOpen ? 'bg-green-100 text-green-700 shadow-inner' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
               <TableIcon size={20} className="mb-0.5" />
               <span className="text-[8px] sm:text-[10px] font-bold">Tabla</span>
            </button>
@@ -598,12 +598,12 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
            
            <div className={`flex-1 overflow-y-auto p-4 sm:p-5 ${isKeyboardOpen ? 'pb-[440px] sm:pb-32' : 'pb-32'}`}>
               {isMobile && (
-                <div className="mb-4 flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2.5">
-                  <Monitor size={18} className="text-indigo-600 shrink-0" />
-                  <p className="text-[11px] leading-snug text-indigo-800 flex-1">
+                <div className="mb-4 flex items-center gap-3 rounded-2xl bg-green-50 border border-green-100 px-3 py-2.5">
+                  <Monitor size={18} className="text-green-600 shrink-0" />
+                  <p className="text-[11px] leading-snug text-green-800 flex-1">
                     <strong>Consejo:</strong> la graficadora se disfruta más en computador.
                   </p>
-                  <button onClick={() => handleTabChange('calculator')} className="shrink-0 text-[11px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg">
+                  <button onClick={() => handleTabChange('calculator')} className="shrink-0 text-[11px] font-bold text-green-700 bg-white border border-green-200 px-2.5 py-1 rounded-lg">
                     Usar Calc
                   </button>
                 </div>
@@ -613,7 +613,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
               {activeTab === 'grapher' && (
                  <div className="space-y-4">
                     {equations.map((eqObj, idx) => (
-                       <div key={eqObj.id} onClick={() => setActiveEqIndex(idx)} className={`p-4 rounded-2xl border-2 transition-all cursor-text flex gap-3 relative group ${activeEqIndex === idx ? 'border-indigo-400 bg-indigo-50/30 shadow-md' : 'border-gray-100 bg-gray-50 hover:border-gray-200'}`}>
+                       <div key={eqObj.id} onClick={() => setActiveEqIndex(idx)} className={`p-4 rounded-2xl border-2 transition-all cursor-text flex gap-3 relative group ${activeEqIndex === idx ? 'border-green-400 bg-green-50/30 shadow-md' : 'border-gray-100 bg-gray-50 hover:border-gray-200'}`}>
                           <div className="flex flex-col items-center gap-2">
                              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold shadow-sm" style={{backgroundColor: eqObj.color}}>
                                 {eqObj.id}
@@ -625,7 +625,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                                 {eqObj.eq ? <PrettyMath expr={eqObj.eq} /> : <span className="text-gray-300">Entrada...</span>}
                              </div>
                              {activeEqIndex === idx && error && <div className="text-rose-500 text-xs mt-2 font-medium bg-rose-50 p-1.5 rounded-md inline-block">{error}</div>}
-                             {activeEqIndex === idx && !error && result && <div className="text-indigo-600 text-xs mt-2 font-medium bg-indigo-50 p-1.5 rounded-md inline-block">= {result}</div>}
+                             {activeEqIndex === idx && !error && result && <div className="text-green-600 text-xs mt-2 font-medium bg-green-50 p-1.5 rounded-md inline-block">= {result}</div>}
                           </div>
                           
                           {equations.length > 1 && (
@@ -635,7 +635,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                           )}
                        </div>
                     ))}
-                    <button onClick={addEquation} className="w-full py-4 border-2 border-dashed border-gray-200 rounded-2xl text-gray-500 font-bold hover:bg-gray-50 hover:text-indigo-600 hover:border-indigo-300 transition-colors flex items-center justify-center gap-2">
+                    <button onClick={addEquation} className="w-full py-4 border-2 border-dashed border-gray-200 rounded-2xl text-gray-500 font-bold hover:bg-gray-50 hover:text-green-600 hover:border-green-300 transition-colors flex items-center justify-center gap-2">
                        <Plus size={20} /> Agregar Entrada
                     </button>
                  </div>
@@ -647,7 +647,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                     <div>
                        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Herramientas Básicas</h3>
                        <div className="grid grid-cols-2 gap-3">
-                          <button onClick={() => setActiveToolMode('point')} className={`p-4 rounded-2xl flex flex-col items-center gap-2 border-2 transition-all ${activeToolMode === 'point' ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-md' : 'border-gray-100 bg-gray-50 text-gray-600 hover:bg-white hover:border-gray-200 hover:shadow-sm'}`}>
+                          <button onClick={() => setActiveToolMode('point')} className={`p-4 rounded-2xl flex flex-col items-center gap-2 border-2 transition-all ${activeToolMode === 'point' ? 'border-green-500 bg-green-50 text-green-700 shadow-md' : 'border-gray-100 bg-gray-50 text-gray-600 hover:bg-white hover:border-gray-200 hover:shadow-sm'}`}>
                              <Crosshair size={24} /> <span className="font-bold text-sm">Punto</span>
                           </button>
                           <button onClick={addSlider} className="p-4 rounded-2xl flex flex-col items-center gap-2 border-2 border-gray-100 bg-gray-50 text-gray-600 hover:bg-white hover:border-gray-200 hover:shadow-sm transition-all active:scale-95">
@@ -675,10 +675,10 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                              {sliders.map(s => (
                                 <div key={s.id} className="p-4 rounded-xl bg-gray-50 border border-gray-200 relative group">
                                    <div className="flex justify-between items-center mb-2">
-                                      <span className="font-black text-indigo-700 font-mono">{s.id} = {s.value.toFixed(1)}</span>
+                                      <span className="font-black text-green-700 font-mono">{s.id} = {s.value.toFixed(1)}</span>
                                       <button onClick={() => removeSlider(s.id)} className="text-gray-400 hover:text-rose-500"><Trash2 size={16} /></button>
                                    </div>
-                                   <input type="range" min={s.min} max={s.max} step={s.step} value={s.value} onChange={(e) => updateSlider(s.id, parseFloat(e.target.value))} className="w-full accent-indigo-600" />
+                                   <input type="range" min={s.min} max={s.max} step={s.step} value={s.value} onChange={(e) => updateSlider(s.id, parseFloat(e.target.value))} className="w-full accent-green-600" />
                                 </div>
                              ))}
                           </div>
@@ -705,23 +705,23 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
               {activeTab === 'tools' && (
                  <div className="space-y-6">
                     <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100">
-                       <h3 className="text-gray-800 font-bold mb-4 flex items-center gap-2"><Move size={18} className="text-indigo-600"/> Ajustes de Ventana</h3>
+                       <h3 className="text-gray-800 font-bold mb-4 flex items-center gap-2"><Move size={18} className="text-green-600"/> Ajustes de Ventana</h3>
                        <div className="grid grid-cols-2 gap-4">
                           <div>
                              <label className="text-xs text-gray-500 font-bold uppercase mb-1 block">X Mínimo</label>
-                             <input type="number" value={bounds.xMin} onChange={(e) => setBounds({...bounds, xMin: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all shadow-sm" />
+                             <input type="number" value={bounds.xMin} onChange={(e) => setBounds({...bounds, xMin: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all shadow-sm" />
                           </div>
                           <div>
                              <label className="text-xs text-gray-500 font-bold uppercase mb-1 block">X Máximo</label>
-                             <input type="number" value={bounds.xMax} onChange={(e) => setBounds({...bounds, xMax: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all shadow-sm" />
+                             <input type="number" value={bounds.xMax} onChange={(e) => setBounds({...bounds, xMax: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all shadow-sm" />
                           </div>
                           <div>
                              <label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Y Mínimo</label>
-                             <input type="number" value={bounds.yMin} onChange={(e) => setBounds({...bounds, yMin: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all shadow-sm" />
+                             <input type="number" value={bounds.yMin} onChange={(e) => setBounds({...bounds, yMin: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all shadow-sm" />
                           </div>
                           <div>
                              <label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Y Máximo</label>
-                             <input type="number" value={bounds.yMax} onChange={(e) => setBounds({...bounds, yMax: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all shadow-sm" />
+                             <input type="number" value={bounds.yMax} onChange={(e) => setBounds({...bounds, yMax: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono text-gray-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all shadow-sm" />
                           </div>
                        </div>
                     </div>
@@ -732,15 +732,15 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
               {activeTab === 'table' && (
                  <div className="space-y-6">
                     <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100">
-                       <h3 className="text-gray-800 font-bold mb-4 flex items-center gap-2"><LayoutGrid size={18} className="text-indigo-600"/> Configuración de Tabla</h3>
+                       <h3 className="text-gray-800 font-bold mb-4 flex items-center gap-2"><LayoutGrid size={18} className="text-green-600"/> Configuración de Tabla</h3>
                        <div className="flex gap-4">
                           <div className="flex-1">
                              <label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Inicio (X)</label>
-                             <input type="number" value={tableConfig.start} onChange={(e) => setTableConfig({...tableConfig, start: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono outline-none focus:border-indigo-500 shadow-sm" />
+                             <input type="number" value={tableConfig.start} onChange={(e) => setTableConfig({...tableConfig, start: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono outline-none focus:border-green-500 shadow-sm" />
                           </div>
                           <div className="flex-1">
                              <label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Paso (ΔX)</label>
-                             <input type="number" value={tableConfig.step} onChange={(e) => setTableConfig({...tableConfig, step: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono outline-none focus:border-indigo-500 shadow-sm" />
+                             <input type="number" value={tableConfig.step} onChange={(e) => setTableConfig({...tableConfig, step: Number(e.target.value)})} className="w-full bg-white border border-gray-200 rounded-xl p-2.5 font-mono outline-none focus:border-green-500 shadow-sm" />
                           </div>
                        </div>
                     </div>
@@ -757,7 +757,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                            {Array.from({length: 50}).map((_, i) => {
                               const x = tableConfig.start + i * Math.max(0.001, tableConfig.step);
                               return (
-                                <tr key={i} className="hover:bg-indigo-50/50 transition-colors">
+                                <tr key={i} className="hover:bg-green-50/50 transition-colors">
                                   <td className="py-2.5 font-bold bg-gray-50/30 border-r border-gray-100 text-gray-600">{parseFloat(x.toFixed(4))}</td>
                                   {equations.map(eqObj => {
                                      if (!eqObj.eq.includes('x')) return null;
@@ -781,7 +781,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
 
         {/* Restore Panel Button */}
         {!isPanelOpen && activeTab !== 'calculator' && (
-           <button onClick={() => setIsPanelOpen(true)} className="absolute left-14 sm:left-[72px] top-4 sm:top-6 bg-white border border-gray-200 border-l-0 p-2 rounded-r-xl shadow-md z-20 text-gray-500 hover:text-indigo-600 transition-colors">
+           <button onClick={() => setIsPanelOpen(true)} className="absolute left-14 sm:left-[72px] top-4 sm:top-6 bg-white border border-gray-200 border-l-0 p-2 rounded-r-xl shadow-md z-20 text-gray-500 hover:text-green-600 transition-colors">
               <ChevronRight size={20} />
            </button>
         )}
@@ -796,7 +796,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                     {calcHistory.map((item, idx) => (
                        <div key={idx} className="flex flex-col items-end gap-1.5 mb-3 animate-in fade-in slide-in-from-bottom-2">
                           <div className="text-gray-500 font-mono text-base sm:text-xl md:text-2xl"><PrettyMath expr={item.expr} /></div>
-                          <div className="text-indigo-700 font-bold text-2xl sm:text-3xl md:text-5xl">= {item.res}</div>
+                          <div className="text-green-700 font-bold text-2xl sm:text-3xl md:text-5xl">= {item.res}</div>
                        </div>
                     ))}
                     <div className="flex flex-col items-end gap-2 mt-auto border-t border-gray-200 pt-4">
@@ -846,9 +846,9 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                  {/* Zoom Controls — always visible, positioned relative to keyboard */}
                  <div className={`absolute right-3 flex flex-col bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-gray-200 overflow-hidden z-10 transition-all duration-300
                    ${isKeyboardOpen ? 'bottom-[220px] sm:bottom-[300px]' : 'bottom-14 sm:bottom-16'}`}>
-                    <button onClick={zoomIn} className="p-2.5 sm:p-3 text-gray-600 hover:bg-gray-100 hover:text-indigo-600 border-b border-gray-200 transition-colors"><ZoomIn size={18} className="sm:w-[22px] sm:h-[22px]"/></button>
-                    <button onClick={resetZoom} className="p-2.5 sm:p-3 text-gray-600 hover:bg-gray-100 hover:text-indigo-600 border-b border-gray-200 transition-colors"><Home size={18} className="sm:w-[22px] sm:h-[22px]"/></button>
-                    <button onClick={zoomOut} className="p-2.5 sm:p-3 text-gray-600 hover:bg-gray-100 hover:text-indigo-600 transition-colors"><ZoomOut size={18} className="sm:w-[22px] sm:h-[22px]"/></button>
+                    <button onClick={zoomIn} className="p-2.5 sm:p-3 text-gray-600 hover:bg-gray-100 hover:text-green-600 border-b border-gray-200 transition-colors"><ZoomIn size={18} className="sm:w-[22px] sm:h-[22px]"/></button>
+                    <button onClick={resetZoom} className="p-2.5 sm:p-3 text-gray-600 hover:bg-gray-100 hover:text-green-600 border-b border-gray-200 transition-colors"><Home size={18} className="sm:w-[22px] sm:h-[22px]"/></button>
+                    <button onClick={zoomOut} className="p-2.5 sm:p-3 text-gray-600 hover:bg-gray-100 hover:text-green-600 transition-colors"><ZoomOut size={18} className="sm:w-[22px] sm:h-[22px]"/></button>
                  </div>
               </div>
            )}
@@ -856,7 +856,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
            {/* VIRTUAL KEYBOARD CONTAINER */}
            <div className={`absolute bottom-0 left-0 w-full bg-gray-100/98 backdrop-blur-md border-t border-gray-300 shadow-[0_-8px_30px_rgba(0,0,0,0.1)] transition-transform duration-300 ease-in-out z-20 ${isKeyboardOpen ? 'translate-y-0' : 'translate-y-full'}`}>
 
-              <button onClick={() => setIsKeyboardOpen(!isKeyboardOpen)} className={`absolute right-4 sm:right-6 bg-gray-100/98 backdrop-blur-md border border-gray-300 border-b-0 px-4 sm:px-6 py-1.5 sm:py-2 rounded-t-2xl text-gray-600 font-bold flex items-center gap-2 hover:bg-white transition-colors shadow-[0_-5px_10px_rgba(0,0,0,0.05)] ${isKeyboardOpen ? '-top-9 sm:-top-10' : '-top-9 sm:-top-[42px] bg-white text-indigo-700'}`}>
+              <button onClick={() => setIsKeyboardOpen(!isKeyboardOpen)} className={`absolute right-4 sm:right-6 bg-gray-100/98 backdrop-blur-md border border-gray-300 border-b-0 px-4 sm:px-6 py-1.5 sm:py-2 rounded-t-2xl text-gray-600 font-bold flex items-center gap-2 hover:bg-white transition-colors shadow-[0_-5px_10px_rgba(0,0,0,0.05)] ${isKeyboardOpen ? '-top-9 sm:-top-10' : '-top-9 sm:-top-[42px] bg-white text-green-700'}`}>
                  <Keyboard size={16} className="sm:w-5 sm:h-5" />
                  {isKeyboardOpen ? <ChevronDown size={16} className="sm:w-5 sm:h-5"/> : <span className="uppercase text-[10px] sm:text-xs tracking-wider">Teclado</span>}
               </button>
@@ -872,7 +872,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                        <button key={k}
                          onClick={() => insert(k === 'abs(' ? '|' : k)}
                          className={`border rounded-xl font-mono font-bold transition-all shadow-sm active:scale-95 text-sm sm:text-base
-                           ${k === 'x' ? 'col-span-4 bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700 shadow-md shadow-indigo-600/20 py-2' : 'bg-white border-gray-200 hover:bg-indigo-50 py-2.5 sm:py-3.5 text-gray-700'}`}>
+                           ${k === 'x' ? 'col-span-4 bg-green-600 border-green-600 text-white hover:bg-green-700 shadow-md shadow-green-600/20 py-2' : 'bg-white border-gray-200 hover:bg-green-50 py-2.5 sm:py-3.5 text-gray-700'}`}>
                           {k === 'abs(' ? '|x|' : k === 'sqrt(' ? '√' : k === '^2' ? 'x²' : k === '^' ? 'xⁿ' : k}
                        </button>
                     ))}
@@ -882,10 +882,10 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
                     {['7','8','9','/','DEL','4','5','6','*','AC','1','2','3','-','=','0','.','+'].map((k) => {
                        if (k === 'DEL') return <button key={k} onClick={backspace} aria-label="Borrar" className="bg-white border border-rose-200 hover:bg-rose-50 active:scale-95 text-rose-500 rounded-xl flex items-center justify-center transition-all shadow-sm py-2.5 sm:py-3.5"><Trash2 size={18} className="sm:w-6 sm:h-6"/></button>;
                        if (k === 'AC') return <button key={k} onClick={clear} className="bg-rose-500 hover:bg-rose-600 active:scale-95 text-white rounded-xl font-black shadow-md shadow-rose-500/20 transition-all text-base sm:text-lg py-2.5 sm:py-3.5">AC</button>;
-                       if (k === '=') return <button key={k} onClick={activeTab === 'calculator' ? calculateResult : () => {}} disabled={activeTab !== 'calculator'} className={`rounded-xl row-span-2 font-black shadow-md transition-all text-xl sm:text-2xl active:scale-95 ${activeTab === 'calculator' ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/30' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>=</button>;
+                       if (k === '=') return <button key={k} onClick={activeTab === 'calculator' ? calculateResult : () => {}} disabled={activeTab !== 'calculator'} className={`rounded-xl row-span-2 font-black shadow-md transition-all text-xl sm:text-2xl active:scale-95 ${activeTab === 'calculator' ? 'bg-green-600 hover:bg-green-700 text-white shadow-green-600/30' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>=</button>;
                        const isOp = ['*','/','+','-'].includes(k);
                        return (
-                         <button key={k} onClick={() => insert(k)} className={`border rounded-xl py-2.5 sm:py-3.5 text-base sm:text-xl font-bold transition-all active:scale-95 shadow-sm ${k === '0' ? 'col-span-2' : ''} ${isOp ? 'text-indigo-600 bg-indigo-50/50 border-indigo-100 hover:bg-indigo-100' : 'bg-white text-gray-800 border-gray-200 hover:bg-gray-50'}`}>
+                         <button key={k} onClick={() => insert(k)} className={`border rounded-xl py-2.5 sm:py-3.5 text-base sm:text-xl font-bold transition-all active:scale-95 shadow-sm ${k === '0' ? 'col-span-2' : ''} ${isOp ? 'text-green-600 bg-green-50/50 border-green-100 hover:bg-green-100' : 'bg-white text-gray-800 border-gray-200 hover:bg-gray-50'}`}>
                             {k === '*' ? '×' : k === '/' ? '÷' : k === '-' ? '−' : k}
                          </button>
                        );
@@ -903,15 +903,15 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
       {showInstructions && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="sticky top-0 bg-gradient-to-r from-indigo-600 to-indigo-800 text-white p-6 flex justify-between items-center shadow-md z-10">
+            <div className="sticky top-0 bg-gradient-to-r from-green-600 to-green-800 text-white p-6 flex justify-between items-center shadow-md z-10">
               <h3 className="text-2xl font-black flex items-center gap-3"><FunctionSquare /> Cómo usar la Calculadora</h3>
               <button onClick={() => setShowInstructions(false)} className="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors"><X size={20}/></button>
             </div>
             <div className="p-8 space-y-6">
-              <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-5">
-                <h4 className="font-bold text-indigo-800 mb-2 flex items-center gap-2"><Calculator size={18}/> Expresiones Matemáticas</h4>
+              <div className="bg-green-50 border border-green-100 rounded-2xl p-5">
+                <h4 className="font-bold text-green-800 mb-2 flex items-center gap-2"><Calculator size={18}/> Expresiones Matemáticas</h4>
                 <p className="text-gray-600 text-sm leading-relaxed">
-                  Para graficar una función, utiliza la variable <span className="font-mono bg-white px-1.5 py-0.5 rounded text-indigo-600 shadow-sm border border-indigo-100 border-b-2">x</span>. 
+                  Para graficar una función, utiliza la variable <span className="font-mono bg-white px-1.5 py-0.5 rounded text-green-600 shadow-sm border border-green-100 border-b-2">x</span>. 
                   El gráfico se actualizará automáticamente. Puedes agregar nuevas ecuaciones haciendo clic en <b>"Agregar Entrada"</b>.
                 </p>
               </div>
@@ -933,7 +933,7 @@ const ScientificCalculatorTool: React.FC<ScientificCalculatorProps> = ({ isOpen,
               </div>
             </div>
             <div className="p-6 bg-gray-50 border-t border-gray-100">
-               <button onClick={() => setShowInstructions(false)} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition-all hover:scale-[1.02] active:scale-95">¡Entendido!</button>
+               <button onClick={() => setShowInstructions(false)} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-green-600/30 transition-all hover:scale-[1.02] active:scale-95">¡Entendido!</button>
             </div>
           </div>
         </div>

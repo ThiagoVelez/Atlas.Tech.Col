@@ -546,3 +546,64 @@ section {
     transform: translateY(-2px);
   }
 }
+
+/* ── Detalles pixelados de la firma ───────────────────────────────────────────────────────── */
+/* Etiquetas con esquinas escalonadas de un píxel (En Línea, Demo). */
+.pixel-badge {
+  border-radius: 0;
+  clip-path: polygon(
+    0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%,
+    2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px)
+  );
+}
+
+/* Rótulo de sección con dos píxeles delante, como un cursor de bloque. */
+.pixel-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 16px;
+  vertical-align: 1px;
+  background: #00d26a;
+  box-shadow: 8px 0 0 #a7f3d0;
+}
+
+/* Botones secundarios en vidrio. */
+.glass-button {
+  background:
+    radial-gradient(120% 80% at 10% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(5, 150, 105, 0.12),
+    0 8px 20px -12px rgba(5, 150, 105, 0.45);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+}
+.glass-button:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(0, 210, 106, 0.45),
+    0 10px 24px -12px rgba(5, 150, 105, 0.55);
+}
+
+/* Botones principales: sombra dura de un píxel en verde oscuro, como un bloque de pixel art. */
+.signature .bg-brand-emerald.shadow-glow-emerald {
+  box-shadow: 3px 3px 0 #065f46, 0 12px 26px -14px rgba(0, 210, 106, 0.7) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signature .bg-brand-emerald.shadow-glow-emerald {
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+  }
+  .signature .bg-brand-emerald.shadow-glow-emerald:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 #065f46, 0 14px 30px -14px rgba(0, 210, 106, 0.8) !important;
+  }
+  .signature .bg-brand-emerald.shadow-glow-emerald:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #065f46 !important;
+  }
+}

@@ -127,7 +127,7 @@ export const OfertaPage: React.FC = () => {
       <section id="incluye" className="py-16 md:py-24 scroll-mt-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mx-auto mb-12 space-y-3 text-center">
-            <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Qué incluye</p>
+            <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Qué incluye</p>
             <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">
               Todo lo que necesitas para que te encuentren
             </h2>
@@ -170,7 +170,7 @@ export const OfertaPage: React.FC = () => {
       <section className="py-16 md:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mx-auto mb-12 space-y-3 text-center">
-            <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Cómo funciona</p>
+            <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Cómo funciona</p>
             <h2 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 tracking-tight">De la conversación a publicada en {OFFER.days} días</h2>
           </div>
           <ol className="grid md:grid-cols-4 gap-5 relative">

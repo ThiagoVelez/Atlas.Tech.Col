@@ -88,7 +88,7 @@ const MathContent = () => {
   return (
     <div className="animate-in fade-in duration-300 space-y-8">
       <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-        <Calculator className="text-blue-500" /> Modelación Matemática
+        <Calculator className="text-emerald-500" /> Modelación Matemática
       </h2>
 
       {/* Gompertz */}
@@ -101,21 +101,21 @@ const MathContent = () => {
           <div>
             <label className="block text-xs font-semibold text-gray-500 mb-1">Peso Asintótico A (kg)</label>
             <input type="number" value={gA} onChange={e => setGA(e.target.value)}
-              placeholder="Ej: 2.5" className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-blue-500" />
+              placeholder="Ej: 2.5" className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-500 mb-1">Tasa de Crecimiento K</label>
             <input type="number" value={gK} onChange={e => setGK(e.target.value)}
-              placeholder="Ej: 0.15" className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-blue-500" />
+              placeholder="Ej: 0.15" className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-emerald-500" />
           </div>
         </div>
         <button onClick={simulateGompertz}
-          className="mt-4 w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors">
+          className="mt-4 w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium transition-colors">
           Simular Crecimiento
         </button>
         {gResult && (
           <ResultBox>
-            <p className="font-semibold text-blue-700 mb-2">Proyección de peso por semana:</p>
+            <p className="font-semibold text-emerald-700 mb-2">Proyección de peso por semana:</p>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-center">
                 <thead><tr className="text-gray-500"><th className="py-1">Semana</th>{gResult.map(r => <th key={r.age}>{r.age}</th>)}</tr></thead>
@@ -129,7 +129,7 @@ const MathContent = () => {
       {/* Raciones Mínimo Costo */}
       <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
         <h3 className="font-bold text-lg mb-1 text-gray-800 flex items-center gap-2">
-          <TestTube className="text-purple-500" size={20} /> Raciones de Mínimo Costo
+          <TestTube className="text-teal-500" size={20} /> Raciones de Mínimo Costo
         </h3>
         <p className="text-sm text-gray-500 mb-4">Programación Lineal para dietas balanceadas.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
@@ -137,13 +137,13 @@ const MathContent = () => {
             <label className="block text-xs font-semibold text-gray-500 mb-1">Proteína requerida (%)</label>
             <input type="number" value={proteinReq} onChange={e => setProteinReq(e.target.value)}
               placeholder="Ej: 18"
-              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-purple-500" />
+              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-teal-500" />
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-500 mb-1">Energía requerida (kcal/kg)</label>
             <input type="number" value={energyReq} onChange={e => setEnergyReq(e.target.value)}
               placeholder="Ej: 2900"
-              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-purple-500" />
+              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-teal-500" />
           </div>
         </div>
         <div className="space-y-2 mb-3">
@@ -161,16 +161,16 @@ const MathContent = () => {
           ))}
         </div>
         <div className="flex gap-2">
-          <button onClick={addIngredient} className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 font-medium px-3 py-2 border border-purple-200 rounded-lg">
+          <button onClick={addIngredient} className="flex items-center gap-1 text-xs text-teal-600 hover:text-teal-800 font-medium px-3 py-2 border border-teal-200 rounded-lg">
             <Plus size={14} /> Ingrediente
           </button>
-          <button onClick={calcDiet} className="flex-1 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium text-sm transition-colors">
+          <button onClick={calcDiet} className="flex-1 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium text-sm transition-colors">
             Calcular Dieta Óptima
           </button>
         </div>
         {dietResult && (
           <ResultBox>
-            <p className="font-semibold text-purple-700 mb-2">Fórmula Óptima:</p>
+            <p className="font-semibold text-teal-700 mb-2">Fórmula Óptima:</p>
             <Row label={ingredients[0]?.name ?? 'Ing. 1'} value={`${dietResult.maiz}%`} />
             <Row label={ingredients[1]?.name ?? 'Ing. 2'} value={`${dietResult.soya}%`} />
             <div className="border-t border-emerald-200 mt-2 pt-2">
@@ -183,7 +183,7 @@ const MathContent = () => {
       {/* Capacidad Hídrica */}
       <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
         <h3 className="font-bold text-lg mb-1 text-gray-800 flex items-center gap-2">
-          <Droplets className="text-cyan-500" size={20} /> Capacidad Hídrica (Piscicultura)
+          <Droplets className="text-green-500" size={20} /> Capacidad Hídrica (Piscicultura)
         </h3>
         <p className="text-sm text-gray-500 mb-4">Calcula la carga máxima para cuerpos de agua.</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -195,17 +195,17 @@ const MathContent = () => {
             <div key={label}>
               <label className="block text-xs font-semibold text-gray-500 mb-1">{label}</label>
               <input type="number" value={val} onChange={e => set(e.target.value)} placeholder={ph}
-                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-cyan-500" />
+                className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500" />
             </div>
           ))}
         </div>
         <button onClick={calcCarry}
-          className="mt-4 w-full py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl font-medium transition-colors">
+          className="mt-4 w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-colors">
           Calcular Capacidad de Carga
         </button>
         {carryResult && (
           <ResultBox>
-            <p className="font-bold text-cyan-700">{carryResult}</p>
+            <p className="font-bold text-green-700">{carryResult}</p>
           </ResultBox>
         )}
       </div>
@@ -347,10 +347,10 @@ const AgricultureContent = () => {
           {soilData ? (
             <div className="grid grid-cols-4 gap-3 p-4 w-full">
               {[
-                { label: 'pH', value: soilData.ph, color: 'bg-blue-100 text-blue-800' },
+                { label: 'pH', value: soilData.ph, color: 'bg-emerald-100 text-emerald-800' },
                 { label: 'N (mg/kg)', value: soilData.n, color: 'bg-green-100 text-green-800' },
                 { label: 'P (mg/kg)', value: soilData.p, color: 'bg-amber-100 text-amber-800' },
-                { label: 'K (mg/kg)', value: soilData.k, color: 'bg-purple-100 text-purple-800' },
+                { label: 'K (mg/kg)', value: soilData.k, color: 'bg-teal-100 text-teal-800' },
               ].map(item => (
                 <div key={item.label} className={`${item.color} rounded-xl p-3 text-center`}>
                   <div className="text-xs font-semibold opacity-70">{item.label}</div>
@@ -542,14 +542,14 @@ const LivestockContent = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-sm">
           <div className="bg-rose-50 px-4 py-2 rounded-lg text-rose-800 font-medium">Mortalidad: 2.1%</div>
           <div className="bg-green-50 px-4 py-2 rounded-lg text-green-800 font-medium">Conversión: 1.5</div>
-          <div className="bg-blue-50 px-4 py-2 rounded-lg text-blue-800 font-medium">Uniformidad: 82%</div>
+          <div className="bg-emerald-50 px-4 py-2 rounded-lg text-emerald-800 font-medium">Uniformidad: 82%</div>
         </div>
       </div>
 
       {/* Bioseguridad */}
       <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
         <h3 className="font-bold text-lg mb-1 text-gray-800 flex items-center gap-2">
-          <TreePine className="text-sky-500" size={20} /> Protocolos de Bioseguridad
+          <TreePine className="text-emerald-500" size={20} /> Protocolos de Bioseguridad
         </h3>
         <p className="text-sm text-gray-500 mb-4">Marca las tareas completadas en tu granja hoy.</p>
         {alerts.map((a, i) => (
@@ -558,7 +558,7 @@ const LivestockContent = () => {
         <div className="space-y-2">
           {checklist.map((item, i) => (
             <button key={i} onClick={() => toggleCheck(i)}
-              className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${item.done ? 'bg-green-50 border-green-200 text-green-800' : 'bg-gray-50 border-gray-200 text-gray-700 hover:border-sky-300'}`}>
+              className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${item.done ? 'bg-green-50 border-green-200 text-green-800' : 'bg-gray-50 border-gray-200 text-gray-700 hover:border-emerald-300'}`}>
               <CheckCircle size={18} className={item.done ? 'text-green-500' : 'text-gray-300'} />
               <span className={`font-medium text-sm ${item.done ? 'line-through opacity-60' : ''}`}>{item.label}</span>
             </button>
@@ -572,28 +572,28 @@ const LivestockContent = () => {
       {/* Integrado Acuapónico */}
       <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
         <h3 className="font-bold text-lg mb-1 text-gray-800 flex items-center gap-2">
-          <Droplets className="text-blue-500" size={20} /> Gestión Integrada (Acuapónica)
+          <Droplets className="text-emerald-500" size={20} /> Gestión Integrada (Acuapónica)
         </h3>
         <p className="text-sm text-gray-500 mb-4">Acople piscicultura y avicultura para sistemas circulares. Evalúa el balance de nitrógeno.</p>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-gray-500 mb-1">N° de aves</label>
             <input type="number" value={aves} onChange={e => setAves(e.target.value)} placeholder="Ej: 500"
-              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-blue-500" />
+              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-500 mb-1">N° de peces</label>
             <input type="number" value={peces} onChange={e => setPeces(e.target.value)} placeholder="Ej: 1000"
-              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-blue-500" />
+              className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-emerald-500" />
           </div>
         </div>
         <button onClick={calcIntegrated}
-          className="mt-4 w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors">
+          className="mt-4 w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium transition-colors">
           Calcular Balance
         </button>
         {integratedResult && (
           <ResultBox>
-            <p className="font-medium text-blue-800">{integratedResult}</p>
+            <p className="font-medium text-emerald-800">{integratedResult}</p>
           </ResultBox>
         )}
       </div>
@@ -680,7 +680,7 @@ const TrazabilidadPanel: React.FC = () => {
 
   const estadoColor: Record<string, string> = {
     'En tránsito': 'bg-amber-100 text-amber-800',
-    'Procesando': 'bg-blue-100 text-blue-800',
+    'Procesando': 'bg-emerald-100 text-emerald-800',
     'Almacenado': 'bg-gray-100 text-gray-700',
     'Entregado': 'bg-emerald-100 text-emerald-800',
     'Devuelto': 'bg-red-100 text-red-800',
@@ -692,47 +692,47 @@ const TrazabilidadPanel: React.FC = () => {
       <div className="flex items-center justify-between sm:pr-10">
         <h3 className="font-bold text-lg text-gray-800">Trazabilidad de la Cadena</h3>
         <button onClick={() => setShowForm(v => !v)}
-          className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors">
+          className="flex items-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold transition-colors">
           <Plus size={14} /> Nuevo Lote
         </button>
       </div>
 
       {/* Formulario nuevo lote */}
       {showForm && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-3 animate-in fade-in duration-200">
-          <p className="font-bold text-indigo-700 text-sm">Registrar nuevo lote</p>
+        <div className="bg-green-50 border border-green-200 rounded-2xl p-4 space-y-3 animate-in fade-in duration-200">
+          <p className="font-bold text-green-700 text-sm">Registrar nuevo lote</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-500 mb-1">Producto *</label>
               <input value={fProd} onChange={e => setFProd(e.target.value)} placeholder="Ej: Leche cruda, Queso..."
-                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-sm" />
+                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-green-500 text-sm" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-500 mb-1">Responsable</label>
               <input value={fResp} onChange={e => setFResp(e.target.value)} placeholder="Nombre"
-                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-sm" />
+                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-green-500 text-sm" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-500 mb-1">Temperatura (°C)</label>
               <input type="number" value={fTemp} onChange={e => setFTemp(e.target.value)} placeholder="Ej: 4.0"
-                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-sm" />
+                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-green-500 text-sm" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-500 mb-1">Estado inicial</label>
               <select value={fEst} onChange={e => setFEst(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-sm">
+                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-green-500 text-sm">
                 {ESTADOS_TRAZ.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-gray-500 mb-1">Observación</label>
               <input value={fObs} onChange={e => setFObs(e.target.value)} placeholder="Notas iniciales del lote"
-                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-500 text-sm" />
+                className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg outline-none focus:border-green-500 text-sm" />
             </div>
           </div>
           <div className="flex gap-2 pt-1">
             <button onClick={addLote}
-              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors">Registrar</button>
+              className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-sm transition-colors">Registrar</button>
             <button onClick={() => setShowForm(false)}
               className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-xl text-sm transition-colors">Cancelar</button>
           </div>
@@ -751,14 +751,14 @@ const TrazabilidadPanel: React.FC = () => {
           <button key={i} onClick={() => setActiveEtapa(activeEtapa === i ? null : i)}
             className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
               activeEtapa === i
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300 hover:text-indigo-700'
+                ? 'bg-green-600 text-white border-green-600 shadow-sm'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-green-300 hover:text-green-700'
             }`}>
             <et.icon size={14} aria-hidden="true" />
             <span className="hidden sm:inline">{et.label}</span>
             {counts[i] > 0 && (
               <span className={`px-1.5 rounded-full font-black ${
-                activeEtapa === i ? 'bg-white/30 text-white' : 'bg-indigo-100 text-indigo-700'
+                activeEtapa === i ? 'bg-white/30 text-white' : 'bg-green-100 text-green-700'
               }`}>{counts[i]}</span>
             )}
           </button>
@@ -773,13 +773,13 @@ const TrazabilidadPanel: React.FC = () => {
               onClick={() => setActiveEtapa(activeEtapa === i ? null : i)}
               className={`flex items-center gap-1 px-3 py-2 rounded-xl border-2 whitespace-nowrap font-semibold transition-all ${
                 activeEtapa === i
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg'
-                  : 'border-gray-200 text-gray-600 hover:border-indigo-300 bg-white'
+                  ? 'bg-green-600 text-white border-green-600 shadow-lg'
+                  : 'border-gray-200 text-gray-600 hover:border-green-300 bg-white'
               }`}>
               <et.icon size={14} aria-hidden="true" /> <span className="hidden sm:inline">{et.label}</span>
               {counts[i] > 0 && (
                 <span className={`ml-1 px-1.5 rounded-full font-black text-xs ${
-                  activeEtapa === i ? 'bg-white/30 text-white' : 'bg-indigo-100 text-indigo-700'
+                  activeEtapa === i ? 'bg-white/30 text-white' : 'bg-green-100 text-green-700'
                 }`}>{counts[i]}</span>
               )}
             </button>
@@ -822,7 +822,7 @@ const TrazabilidadPanel: React.FC = () => {
                     </div>
                     <div className="flex flex-wrap gap-3 mt-1 text-xs text-gray-500">
                       <span><span className="font-semibold text-gray-700">Etapa:</span> {et.label}</span>
-                      {lote.temperatura && <span><span className="font-semibold text-blue-700">{lote.temperatura} °C</span></span>}
+                      {lote.temperatura && <span><span className="font-semibold text-emerald-700">{lote.temperatura} °C</span></span>}
                       {lote.responsable && <span>{lote.responsable}</span>}
                       {lote.observacion && <span className="italic opacity-70">{lote.observacion}</span>}
                     </div>
@@ -831,10 +831,10 @@ const TrazabilidadPanel: React.FC = () => {
                       <input type="number" value={lote.temperatura}
                         onChange={e => updateLote(lote.id, 'temperatura', e.target.value)}
                         placeholder="Temp °C"
-                        className="w-24 px-2 py-1.5 bg-blue-50 border border-blue-200 rounded-lg text-xs outline-none focus:border-blue-500" />
+                        className="w-24 px-2 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs outline-none focus:border-emerald-500" />
                       <select value={lote.estado}
                         onChange={e => updateLote(lote.id, 'estado', e.target.value)}
-                        className="px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none focus:border-indigo-500">
+                        className="px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none focus:border-green-500">
                         {ESTADOS_TRAZ.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </div>
@@ -850,12 +850,12 @@ const TrazabilidadPanel: React.FC = () => {
                   <div className="flex-1 flex items-center gap-1 min-w-16">
                     {ETAPAS_TRAZ.map((_, idx) => (
                       <div key={idx} className={`h-2 rounded-full flex-1 transition-all duration-300 ${
-                        idx <= lote.etapa ? 'bg-indigo-500' : 'bg-gray-200'
+                        idx <= lote.etapa ? 'bg-green-500' : 'bg-gray-200'
                       }`} />
                     ))}
                   </div>
                   <button onClick={() => advance(lote.id)} disabled={lote.etapa === ETAPAS_TRAZ.length - 1}
-                    className="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                    className="px-3 py-1.5 text-xs font-bold rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                     Avanzar →
                   </button>
                   <button onClick={() => setExpanded(isExp ? null : lote.id)}
@@ -869,11 +869,11 @@ const TrazabilidadPanel: React.FC = () => {
                 </div>
                 {/* Historial */}
                 {isExp && (
-                  <div className="border-t border-gray-100 p-4 bg-indigo-50/40 space-y-3 animate-in fade-in duration-200">
+                  <div className="border-t border-gray-100 p-4 bg-green-50/40 space-y-3 animate-in fade-in duration-200">
                     <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Historial de movimientos</p>
                     {lote.historial.map((h, idx) => (
                       <div key={idx} className="flex gap-3 items-start text-xs">
-                        <div className="w-6 h-6 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-black shrink-0 mt-0.5 text-xs">
+                        <div className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center font-black shrink-0 mt-0.5 text-xs">
                           {idx + 1}
                         </div>
                         <div>
@@ -920,7 +920,7 @@ const IndustryContent = () => {
   return (
     <div className="animate-in fade-in duration-300 space-y-8">
       <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-        <Factory className="text-indigo-500" /> Agroindustria y Valor
+        <Factory className="text-green-500" /> Agroindustria y Valor
       </h2>
 
       {/* Tratamiento Térmico */}
@@ -937,12 +937,12 @@ const IndustryContent = () => {
             <div key={label}>
               <label className="block text-xs font-semibold text-gray-500 mb-1">{label}</label>
               <input type="number" value={val} onChange={e => set(e.target.value)} placeholder={ph}
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-indigo-500" />
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none text-sm focus:border-green-500" />
             </div>
           ))}
         </div>
         <button onClick={calcThermal}
-          className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium transition-colors">
+          className="w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-colors">
           Calcular Tratamiento Térmico
         </button>
         {thermalResult && (
@@ -1037,19 +1037,19 @@ const SustainabilityContent = () => {
         <button onClick={generateESG}
           className="w-full p-4 border border-gray-200 rounded-xl flex items-center justify-between hover:bg-gray-50 transition-colors">
           <span className="font-bold text-gray-700 flex items-center gap-2">
-            <FileText className="text-blue-500" /> Generar Reporte ESG
+            <FileText className="text-emerald-500" /> Generar Reporte ESG
           </span>
           <BarChart4 className="text-gray-400" />
         </button>
 
         {esgGenerated && (
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-3">
-            <p className="font-semibold text-blue-700 text-sm">Reporte ESG generado:</p>
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
+            <p className="font-semibold text-emerald-700 text-sm">Reporte ESG generado:</p>
             <div className="grid grid-cols-3 gap-3 text-xs text-center">
               {[
                 { label: 'Ambiental', score: '87/100', color: 'bg-green-100 text-green-800' },
-                { label: 'Social', score: '74/100', color: 'bg-blue-100 text-blue-800' },
-                { label: 'Gobernanza', score: '91/100', color: 'bg-purple-100 text-purple-800' },
+                { label: 'Social', score: '74/100', color: 'bg-emerald-100 text-emerald-800' },
+                { label: 'Gobernanza', score: '91/100', color: 'bg-teal-100 text-teal-800' },
               ].map(item => (
                 <div key={item.label} className={`${item.color} p-3 rounded-xl`}>
                   <div className="font-bold text-lg">{item.score}</div>
@@ -1058,7 +1058,7 @@ const SustainabilityContent = () => {
               ))}
             </div>
             <button onClick={downloadReport}
-              className="w-full flex items-center justify-center gap-2 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors">
+              className="w-full flex items-center justify-center gap-2 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors">
               <Download size={16} /> Descargar reporte (.txt)
             </button>
           </div>
@@ -1145,11 +1145,11 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {[
-          { color: 'bg-blue-500', gradient: 'from-blue-500 to-blue-600', icon: Calculator, title: 'Modelación Matemática', desc: 'Gompertz, Programación lineal y Capacidad hídrica.', tab: 'math', badge: 'Cálculos' },
-          { color: 'bg-amber-500', gradient: 'from-amber-500 to-orange-500', icon: Target, title: 'Agricultura de Precisión', desc: 'VRA, Calculadora agronómica y Evapotranspiración.', tab: 'agriculture', badge: 'Precisión' },
-          { color: 'bg-rose-500', gradient: 'from-rose-500 to-pink-600', icon: Activity, title: 'Producción Pecuaria', desc: 'Control avícola, Bioseguridad y Acuapónica.', tab: 'livestock', badge: 'Pecuario' },
+          { color: 'bg-emerald-500', gradient: 'from-emerald-500 to-emerald-600', icon: Calculator, title: 'Modelación Matemática', desc: 'Gompertz, Programación lineal y Capacidad hídrica.', tab: 'math', badge: 'Cálculos' },
+          { color: 'bg-amber-500', gradient: 'from-lime-500 to-green-600', icon: Target, title: 'Agricultura de Precisión', desc: 'VRA, Calculadora agronómica y Evapotranspiración.', tab: 'agriculture', badge: 'Precisión' },
+          { color: 'bg-rose-500', gradient: 'from-green-600 to-emerald-800', icon: Activity, title: 'Producción Pecuaria', desc: 'Control avícola, Bioseguridad y Acuapónica.', tab: 'livestock', badge: 'Pecuario' },
           { color: 'bg-green-600', gradient: 'from-green-500 to-emerald-600', icon: PawPrint, title: 'Gestión Ganadera', desc: 'Registro de ganado por sector (Bovino, Ovino, Equino, Avícola, Piscicultura) con cálculos y exportación Excel.', tab: 'ganado', badge: '¡NUEVO!' },
-          { color: 'bg-indigo-500', gradient: 'from-indigo-500 to-indigo-600', icon: Factory, title: 'Agroindustria', desc: 'Tratamientos térmicos y Trazabilidad de cadena.', tab: 'industry', badge: 'Industria' },
+          { color: 'bg-green-500', gradient: 'from-green-500 to-green-600', icon: Factory, title: 'Agroindustria', desc: 'Tratamientos térmicos y Trazabilidad de cadena.', tab: 'industry', badge: 'Industria' },
           { color: 'bg-emerald-500', gradient: 'from-emerald-500 to-teal-600', icon: Leaf, title: 'Sostenibilidad', desc: 'Huella de Carbono, Reporte ESG y Seguridad alimentaria.', tab: 'sustainability', badge: 'ESG' },
         ].map((mod, idx) => (
           <div
@@ -1264,19 +1264,19 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
             </div>
             
             <div className="p-6 space-y-6">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-xl border border-blue-200">
-                <h4 className="text-lg font-bold text-blue-900 mb-3 flex items-center gap-2">
-                  <span className="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">1</span>
+              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-5 rounded-xl border border-emerald-200">
+                <h4 className="text-lg font-bold text-emerald-900 mb-3 flex items-center gap-2">
+                  <span className="bg-emerald-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">1</span>
                   Modelación Matemática
                 </h4>
-                <ul className="space-y-2 text-sm text-blue-900 ml-9">
+                <ul className="space-y-2 text-sm text-emerald-900 ml-9">
                   <li>• <strong>Gompertz:</strong> Proyecta el crecimiento de aves ingresando el peso asintótico y la tasa de crecimiento K.</li>
                   <li>• <strong>Raciones Mínimo Costo:</strong> Calcula dietas óptimas combinando ingredientes según los requerimientos de proteína y energía.</li>
                   <li>• <strong>Capacidad Hídrica:</strong> Estima cuántos kg de biomasa puede soportar tu cuerpo de agua según volumen y oxígeno.</li>
                 </ul>
               </div>
 
-              <div className="bg-gradient-to-br from-amber-50 to-amber-100 p-5 rounded-xl border border-amber-200">
+              <div className="bg-gradient-to-br from-lime-50 to-lime-100 p-5 rounded-xl border border-amber-200">
                 <h4 className="text-lg font-bold text-amber-900 mb-3 flex items-center gap-2">
                   <span className="bg-amber-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">2</span>
                   Agricultura de Precisión
@@ -1290,7 +1290,7 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-rose-50 to-rose-100 p-5 rounded-xl border border-rose-200">
+              <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-xl border border-rose-200">
                 <h4 className="text-lg font-bold text-rose-900 mb-3 flex items-center gap-2">
                   <span className="bg-rose-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">3</span>
                   Producción Pecuaria y Ganadera
@@ -1304,12 +1304,12 @@ const AgroTech360Tool: React.FC<AgroTechProps> = ({ isOpen, onClose, onModalStat
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 p-5 rounded-xl border border-indigo-200">
-                <h4 className="text-lg font-bold text-indigo-900 mb-3 flex items-center gap-2">
-                  <span className="bg-indigo-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">4</span>
+              <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-xl border border-green-200">
+                <h4 className="text-lg font-bold text-green-900 mb-3 flex items-center gap-2">
+                  <span className="bg-green-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm">4</span>
                   Agroindustria y Sostenibilidad
                 </h4>
-                <div className="space-y-3 text-sm text-indigo-900 ml-9">
+                <div className="space-y-3 text-sm text-green-900 ml-9">
                   <ul className="space-y-1">
                     <li>• <strong>Tratamiento Térmico:</strong> Calcula tiempos D y reducción log para asegurar procesos seguros.</li>
                     <li>• <strong>Trazabilidad:</strong> Crea lotes y mueve tus productos por toda la cadena productiva.</li>
