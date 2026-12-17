@@ -7,7 +7,10 @@ const ORIGIN = 'https://atlas.co';
 const SUPABASE = 'https://proyecto.supabase.co';
 // Valores de prueba: sin forma de key real, para que el guardia del repositorio no los marque.
 const env = { AI_API_KEY: 'clave-de-prueba', SITE_URL: ORIGIN, SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'publicable-de-prueba' };
-const TOKEN = 'aaa.bbb.ccc';
+const b64url = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+// Token con la verificación en dos pasos hecha (aal2) y otro abierto solo con la contraseña (aal1).
+const TOKEN = `aaa.${b64url({ sub: 'x', aal: 'aal2' })}.ccc`;
+const TOKEN_AAL1 = `aaa.${b64url({ sub: 'x', aal: 'aal1' })}.ccc`;
 const USER_ID = '22222222-2222-4222-8222-222222222222';
 
 const modelStream = () =>
@@ -53,6 +56,13 @@ describe('/api/chat exige sesión', () => {
   test('token que Supabase rechaza → 401 y no llama al modelo', async () => {
     const f = fakeFetch(() => new Response('{}', { status: 401 }));
     const res = await handleChat(post({ Authorization: `Bearer ${TOKEN}` }), deps(f as unknown as typeof fetch));
+    expect(res.status).toBe(401);
+    expect(modelCalls(f)).toHaveLength(0);
+  });
+
+  test('sesión sin la verificación en dos pasos (aal1) → 401 y no llama al modelo', async () => {
+    const f = fakeFetch(userOk);
+    const res = await handleChat(post({ Authorization: `Bearer ${TOKEN_AAL1}` }), deps(f as unknown as typeof fetch));
     expect(res.status).toBe(401);
     expect(modelCalls(f)).toHaveLength(0);
   });

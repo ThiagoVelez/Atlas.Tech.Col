@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, History, Loader2, Lock, LogOut, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Picture from './Picture';
+import TwoStepPanel from './TwoStepPanel';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
 import { signOutAndClear } from '../utils/auth';
@@ -51,7 +52,16 @@ const GREETING: Record<Mode, string> = {
 
 /** Cuenta de usuario: registro, inicio y cierre de sesión, y recuperar contraseña (Supabase Auth). */
 export const CuentaPage: React.FC = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, pendingUser, pending } = useAuth();
+  // El panel de dos pasos va debajo de la mascota: en pantallas anchas en el panel de la izquierda,
+  // en el celular (donde la mascota es una franja arriba) en lugar del formulario.
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   const search = useCurrentSearch();
   const params = new URLSearchParams(search);
   // A dónde volver después de entrar (solo rutas internas; cualquier otra cosa se ignora).
@@ -167,12 +177,21 @@ export const CuentaPage: React.FC = () => {
   const primaryButton =
     'inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#0f6b4c] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0c5a40] disabled:opacity-60';
   const signedIn = Boolean(user) && mode !== 'recovery';
+  // Entró con la contraseña y falta el código de la app (o vincularla): aún no cuenta como sesión.
+  const twoStep = !signedIn && mode !== 'recovery' && pendingUser && pending ? pending : null;
+  const cancelTwoStep = async () => {
+    await signOutAndClear();
+    setPassword('');
+    setNotice(null);
+    setMode('login');
+  };
+  const greeting = signedIn ? '¡A chatear!' : twoStep ? 'Un paso más' : GREETING[mode];
 
   return (
     <div className="flex h-dvh overflow-hidden bg-white font-sans text-slate-700">
       {/* Panel de la marca y la mascota. En celular queda como una franja compacta arriba. */}
       <div className="flex h-full w-full flex-col md:flex-row">
-        <aside className="flex shrink-0 flex-row items-center justify-between border-b border-emerald-100 bg-[#eef4ef] px-5 py-4 md:h-full md:w-[42%] md:flex-col md:items-stretch md:justify-start md:border-b-0 md:border-r md:px-10 md:py-8 lg:px-12">
+        <aside className="flex shrink-0 flex-row items-center justify-between border-b border-emerald-100 bg-[#eef4ef] px-5 py-4 md:h-full md:w-[42%] md:flex-col md:items-stretch md:justify-start md:overflow-y-auto md:border-b-0 md:border-r md:px-10 md:py-8 lg:px-12">
           <a href="/" aria-label="Atlas Tech Col: ir al inicio" className="flex w-fit items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-emerald-100">
               <Picture src="/logo-simbolo.png" sizes="40px" priority alt="" className="h-full w-full object-contain" />
@@ -185,23 +204,28 @@ export const CuentaPage: React.FC = () => {
 
           {/* Celular: la mascota y su saludo, a la derecha del logo. */}
           <div className="flex items-center gap-2 md:hidden" aria-hidden="true">
-            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm">{signedIn ? '¡A chatear!' : GREETING[mode]}</span>
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm">{greeting}</span>
             <Picture src="/mascota-atlas.webp" sizes="64px" alt="" className="h-16 w-auto mix-blend-multiply mascot-bob" />
           </div>
 
-          <div className="hidden flex-1 flex-col justify-center gap-6 md:flex">
+          <div className="hidden flex-1 flex-col justify-center gap-6 py-4 md:flex">
             <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-100 bg-[#e6efe8]">
               <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-emeraldDark" aria-hidden="true" />
-                {signedIn ? '¡A chatear!' : GREETING[mode]}
+                {greeting}
               </span>
               <Picture
                 src="/mascota-atlas.webp"
                 sizes="(min-width: 1024px) 384px, 40vw"
                 alt="La mascota de Atlas Tech Col con su portátil"
-                className="mx-auto h-auto max-h-[38vh] w-auto mix-blend-multiply mascot-bob pb-5 pt-12"
+                className={`mx-auto h-auto ${twoStep ? 'max-h-[22vh]' : 'max-h-[38vh]'} w-auto mix-blend-multiply mascot-bob pb-5 pt-12`}
               />
             </div>
+            {twoStep && wide ? (
+              <div className="mx-auto w-full max-w-sm">
+                <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} />
+              </div>
+            ) : (
             <div className="mx-auto w-full max-w-sm space-y-4">
               <p className="font-display text-xl font-bold text-slate-900">Tu cuenta AtlasTechCol</p>
               <ul className="space-y-3 text-sm text-slate-600">
@@ -219,6 +243,7 @@ export const CuentaPage: React.FC = () => {
                 ))}
               </ul>
             </div>
+            )}
           </div>
         </aside>
 
@@ -230,7 +255,7 @@ export const CuentaPage: React.FC = () => {
                 <UserRound size={12} aria-hidden="true" />
                 Tu cuenta
               </p>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">{signedIn ? 'Tu sesión' : titles[mode]}</h1>
+              <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">{signedIn ? 'Tu sesión' : twoStep ? 'Verificación en dos pasos' : titles[mode]}</h1>
               <p className="text-sm text-slate-600">
                 {mode === 'register'
                   ? 'Crea tu cuenta gratis para hablar con Esmeralda.'
@@ -248,6 +273,18 @@ export const CuentaPage: React.FC = () => {
               <p className="flex justify-center py-8" role="status" aria-label="Cargando">
                 <Loader2 className="animate-spin text-brand-emerald" aria-hidden="true" />
               </p>
+            ) : twoStep ? (
+              wide ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-slate-700">
+                    Contraseña correcta para <strong className="break-all text-slate-900">{pendingUser?.email}</strong>. Para entrar falta el segundo paso:{' '}
+                    {twoStep === 'enroll' ? 'escanea el QR que está debajo de la mascota y escribe el código.' : 'escribe el código de tu app de autenticación, debajo de la mascota.'}
+                  </p>
+                  <p className="text-xs text-slate-500">Así, aunque alguien conozca tu contraseña, no puede entrar sin tu celular.</p>
+                </div>
+              ) : (
+                <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} compact />
+              )
             ) : signedIn && user ? (
               <div className="space-y-4">
                 <p className="text-sm">

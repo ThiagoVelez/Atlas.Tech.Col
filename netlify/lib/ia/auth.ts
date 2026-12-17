@@ -1,7 +1,8 @@
 /**
  * Verificación de la sesión de Supabase en el servidor. El navegador envía su access_token en
  * `Authorization: Bearer ...` y aquí se confirma con Supabase Auth (GET /auth/v1/user): así el
- * bloqueo de Esmeralda no depende de lo que muestre la página. Cerrado por defecto: sin configuración
+ * bloqueo de Esmeralda no depende de lo que muestre la página. Además exige la verificación en dos
+ * pasos (claim aal2 del token). Cerrado por defecto: sin configuración
  * o si Supabase no responde, no se atiende (503), nunca se deja pasar.
  */
 export type AuthResult =
@@ -41,6 +42,20 @@ export const bearerToken = (req: Request): string | null => {
   return token && token.length <= MAX_TOKEN_CHARS && JWT_SHAPE.test(token) ? token : null;
 };
 
+/**
+ * Nivel de seguridad (claim `aal`) del token. Solo se lee después de que Supabase lo validó: la firma ya
+ * está comprobada. 'aal2' = entró con contraseña y con el código de su app de autenticación.
+ */
+export const tokenAal = (token: string): string | null => {
+  try {
+    const part = token.split('.')[1] ?? '';
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='))) as { aal?: unknown };
+    return typeof json?.aal === 'string' ? json.aal : null;
+  } catch {
+    return null;
+  }
+};
+
 export const isAuthConfigured = (env: Env) => projectUrl(env) !== null && publishableKey(env) !== '';
 
 export const createVerifyUser =
@@ -75,6 +90,8 @@ export const createVerifyUser =
       if (!user || typeof user.id !== 'string' || !UUID.test(user.id) || user.is_anonymous === true) {
         return { ok: false, status: 401 };
       }
+      // Verificación en dos pasos obligatoria: una sesión abierta solo con la contraseña no entra.
+      if (tokenAal(token) !== 'aal2') return { ok: false, status: 401 };
       return { ok: true, userId: user.id };
     } catch {
       // Nunca se registra el error original: el mensaje podría incluir partes de la petición.
