@@ -21,7 +21,7 @@ import {
   type PdfImage,
   type Rgb,
 } from '../requestPdf';
-import { canBeDoubleSided, fontLabel, LED_COLORS, lightingLabel, logoModeLabel, materialHex, materialLabel, mountingLabel } from './catalog';
+import { canBeDoubleSided, fontLabel, hasTwoFaces, LED_COLORS, lightingLabel, logoModeLabel, materialHex, materialLabel, mountingLabel } from './catalog';
 import { boxSize, logoMode, normalizeRotation, plateLabel, quoteAreas, signBox, type Fonts } from './plate';
 
 /** " · girado 15° a la derecha" (vacío si va recto). */
@@ -152,10 +152,10 @@ export const buildAcrylicPdf = (data: AcrylicPdfData, shots: AcrylicPdfShots, lo
   row('Placa', plateLabel(sign.plate));
   if (sign.plate.shape !== 'ninguna' && sign.plate.rim !== 'ninguno') row('Aro', `Aro ${sign.plate.rim === 'plata' ? 'plateado' : sign.plate.rim}`);
   row('Montaje', mountingText(sign));
-  if (canBeDoubleSided(sign.mounting)) row('Caras', sign.doubleSided ? 'Doble cara (se lee por los dos lados)' : 'Una cara');
+  if (canBeDoubleSided(sign.mounting)) row('Caras', hasTwoFaces(sign) ? 'Doble cara (se lee por los dos lados)' : 'Una cara');
   row('Iluminación', lightingText(sign));
   row('Pared', data.wallLabel);
-  row('Área para cotizar', `Placa ${m2(areas.plateM2)} · letras ${m2(areas.lettersM2)}${areas.logoM2 > 0 ? ` · imagen ${m2(areas.logoM2)}` : ''}${sign.doubleSided && canBeDoubleSided(sign.mounting) ? ' (por cara)' : ''}`);
+  row('Área para cotizar', `Placa ${m2(areas.plateM2)} · letras ${m2(areas.lettersM2)}${areas.logoM2 > 0 ? ` · imagen ${m2(areas.logoM2)}` : ''}${hasTwoFaces(sign) ? ' (por cara)' : ''}`);
 
   y -= 8;
   text('LETRAS', MARGIN, 8.5, MUTED, true);

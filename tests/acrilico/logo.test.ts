@@ -132,3 +132,25 @@ describe('giro de la imagen', () => {
     expect(text).toContain('izquierda');
   });
 });
+
+describe('doble cara y silueta suave', () => {
+  it('sin placa no hay doble cara (las caras quedarían una encima de la otra)', async () => {
+    const { hasTwoFaces } = await import('../../utils/acrilico/catalog');
+    const base = { ...defaultSign('blanca'), mounting: 'bandera' as const, doubleSided: true };
+    expect(hasTwoFaces(base)).toBe(true);
+    expect(hasTwoFaces({ ...base, plate: { ...base.plate, shape: 'ninguna' } })).toBe(false);
+    expect(hasTwoFaces({ ...base, mounting: 'pared' })).toBe(false);
+  });
+
+  it('el suavizado redondea las esquinas sin salirse del contorno', async () => {
+    const { smoothClosed } = await import('../../utils/acrilico/plate');
+    const square = [[0, 0], [10, 0], [10, 10], [0, 10]] as [number, number][];
+    const out = smoothClosed(square, 3);
+    expect(out.length).toBe(32);
+    const b = polysBox([out])!;
+    expect(b.minX).toBeGreaterThanOrEqual(0);
+    expect(b.maxX).toBeLessThanOrEqual(10);
+    // Ninguna esquina queda en punta: el punto más cercano a (0,0) está bien adentro.
+    expect(Math.min(...out.map(([x, y]) => Math.hypot(x, y)))).toBeGreaterThan(1.5);
+  });
+});

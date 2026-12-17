@@ -3,6 +3,7 @@
  * pared real, se lo muestra al cliente en 3D de día y de noche, y le entrega un PDF.
  */
 import React, { Suspense, lazy, useRef, useState } from 'react';
+import ConfirmDialog from './ConfirmDialog';
 import NeonDialog from './NeonDialog';
 import {
   Box,
@@ -541,15 +542,17 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const resetRef = useRef<(() => void) | null>(null);
   const isEmpty = isDesignEmpty(design);
 
-  /** Restaurar: vuelve al estado de fábrica (sin trazos, fotos ni pared propia). Se puede deshacer. */
-  const restore = () => {
-    if (!window.confirm('¿Restaurar Neón Studio 3D? Se borra el diseño guardado y empiezas uno nuevo desde cero (puedes deshacer con Ctrl+Z).')) return;
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const restore = () => setRestoreOpen(true);
+  /** Restaurar: vuelve al tablero limpio (sin trazos, fotos ni pared propia). Se puede deshacer. */
+  const doRestore = () => {
+    setRestoreOpen(false);
     editor.set(emptyDesign());
     editor.select(null);
     editor.setTool('lapiz');
     setTab('tablero');
     setCaptureDesign(null);
-    flash('Listo: empiezas un diseño nuevo.');
+    flash('Tablero limpio: empieza tu diseño.');
   };
 
   const flash = (text: string) => {
@@ -810,6 +813,21 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             setTab('tablero');
             flash(msg);
           }}
+        />
+      )}
+
+      {restoreOpen && (
+        <ConfirmDialog
+          title="¿Restaurar Neón Studio 3D?"
+          message={
+            <>
+              Se borra el diseño guardado (trazos, textos, íconos y fotos) y el tablero queda limpio para empezar uno nuevo.
+              <span className="block mt-1.5 text-xs text-neutral-500">Si te arrepientes, puedes deshacer con Ctrl+Z.</span>
+            </>
+          }
+          confirmLabel="Restaurar"
+          onConfirm={doRestore}
+          onCancel={() => setRestoreOpen(false)}
         />
       )}
 

@@ -71,6 +71,14 @@ export const mountingLabel = (id: Mounting) => MOUNTINGS.find((m) => m.id === id
 /** Se ve por los dos lados: puede llevar doble cara. */
 export const canBeDoubleSided = (m: Mounting) => m === 'bandera' || m === 'techo';
 
+/**
+ * Lleva de verdad doble cara: se ve por los dos lados y hay una placa que separa las caras. Sin placa
+ * (letras sueltas) las dos caras quedarían en el mismo lugar y se mezclarían: es una sola pieza, que
+ * por detrás se lee al revés.
+ */
+export const hasTwoFaces = (sign: Pick<AcrylicSign, 'doubleSided' | 'mounting' | 'plate'>) =>
+  sign.doubleSided && canBeDoubleSided(sign.mounting) && sign.plate.shape !== 'ninguna';
+
 export const LOGO_MODES: readonly { id: LogoMode; label: string; hint: string }[] = [
   { id: 'impreso', label: 'Impresa', hint: 'Impresión UV sobre la placa' },
   { id: 'cortado', label: 'Impresa y cortada', hint: 'A color, cortada con la silueta del dibujo' },

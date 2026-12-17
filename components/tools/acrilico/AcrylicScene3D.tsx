@@ -12,7 +12,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PdfImage } from '../../../utils/requestPdf';
 import { captureDistance, shotCrop } from '../../../utils/neon/shot';
 import { designWall } from '../../../utils/neon/walls';
-import { canBeDoubleSided, hardwareHex, materialHex, materialInfo } from '../../../utils/acrilico/catalog';
+import { hardwareHex, hasTwoFaces, materialHex, materialInfo } from '../../../utils/acrilico/catalog';
 import { groupShapes, polysBox } from '../../../utils/acrilico/glyphs';
 import { boxSize, logoMode, logoOutline, logoShape, normalizeRotation, placedText, plateDepthCm, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
@@ -531,7 +531,7 @@ export const AcrylicScene3D: React.FC<AcrylicScene3DProps> = ({ sign: liveSign, 
   const cy = (box.minY + box.maxY) / 200;
   const hasPlate = outlines.length > 0;
   const depth = hasPlate ? plateDepthCm(sign) / 100 : 0;
-  const double = sign.doubleSided && canBeDoubleSided(sign.mounting);
+  const double = hasTwoFaces(sign);
   const hardware = hardwareHex(sign.hardware);
   const onWall = sign.mounting === 'pared' || sign.mounting === 'separadores';
   // Detrás de la placa (o de las letras sueltas): en la pared o, colgado, centrado en su espesor.

@@ -26,6 +26,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import ConfirmDialog from '../neon/ConfirmDialog';
 import NeonDialog from '../neon/NeonDialog';
 import WallPicker from '../neon/WallPicker';
 import { loadImageFile, photoToDataUrl } from '../../../utils/neon/image';
@@ -47,9 +48,11 @@ import {
   PLATE_THICKNESSES_MM,
   RIMS,
   canBeDoubleSided,
+  hasTwoFaces,
   clampLogoWidth,
   clampSize,
   clampTextHeight,
+  defaultSign,
   isFittedShape,
   materialHex,
   newText,
@@ -86,8 +89,10 @@ const reducer = (s: History, a: Action): History => {
       return s.future.length ? { past: [...s.past, s.present], present: s.future[0], future: s.future.slice(1) } : s;
   }
 };
-/** El cartel con el que arranca la app (y al que vuelve Restaurar). */
+/** El cartel de ejemplo con el que arranca la app la primera vez. */
 const factorySign = () => SIGN_TEMPLATES[0].build('blanca');
+/** Tablero limpio (Restaurar): sin textos, placa ni imagen; pegado a una pared blanca. */
+const blankSign = (): AcrylicSign => ({ ...defaultSign('blanca'), texts: [], plate: { ...defaultSign().plate, shape: 'ninguna' }, mounting: 'pared' });
 const initial = (): History => {
   const saved = typeof window !== 'undefined' ? loadSign(window.localStorage) : null;
   return { past: [], present: saved ?? factorySign(), future: [] };
@@ -668,15 +673,21 @@ const SidePanel: React.FC<PanelProps> = ({ sign, set, fonts, selectedId, setSele
         </div>
         <p className="text-[11px] text-neutral-500">{MOUNTINGS.find((m) => m.id === sign.mounting)?.hint}</p>
         {canBeDoubleSided(sign.mounting) && (
-          <label className="flex items-center gap-2 text-sm text-neutral-800">
-            <input
-              type="checkbox"
-              checked={sign.doubleSided}
-              onChange={(e) => set({ ...sign, doubleSided: e.target.checked })}
-              className="rounded border-neutral-300 text-brand-emerald focus:ring-brand-emerald"
-            />
-            Doble cara (se lee por los dos lados)
-          </label>
+          <div>
+            <label className={`flex items-center gap-2 text-sm ${p.shape === 'ninguna' ? 'text-neutral-400' : 'text-neutral-800'}`}>
+              <input
+                type="checkbox"
+                checked={hasTwoFaces(sign)}
+                disabled={p.shape === 'ninguna'}
+                onChange={(e) => set({ ...sign, doubleSided: e.target.checked })}
+                className="rounded border-neutral-300 text-brand-emerald focus:ring-brand-emerald disabled:opacity-40"
+              />
+              Doble cara (se lee por los dos lados)
+            </label>
+            {p.shape === 'ninguna' && (
+              <p className="text-[11px] text-neutral-500 mt-1">Las letras sueltas son una sola pieza: por detrás se leen al revés. Para doble cara elige una placa (por ejemplo Silueta, que sigue la forma de las letras).</p>
+            )}
+          </div>
         )}
         {sign.mounting !== 'pared' && (
           <div>
@@ -789,15 +800,17 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     window.setTimeout(() => setNotice((n) => (n === text ? null : n)), 4500);
   }, []);
 
-  /** Restaurar: vuelve al cartel de fábrica (sin imagen ni pared propia). Se puede deshacer. */
-  const restore = () => {
-    if (!window.confirm('¿Restaurar Acrílico Studio 3D? Se borra el diseño guardado y empiezas uno nuevo desde cero (puedes deshacer con Ctrl+Z).')) return;
-    set(factorySign());
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const restore = () => setRestoreOpen(true);
+  /** Restaurar: deja el tablero limpio (sin textos, placa, imagen ni pared propia). Se puede deshacer. */
+  const doRestore = () => {
+    setRestoreOpen(false);
+    set(blankSign());
     setSelectedId(null);
     setCaptureSign(null);
     setTab('tablero');
     setMode('dia');
-    flash('Listo: empiezas un diseño nuevo.');
+    flash('Tablero limpio: empieza tu diseño.');
   };
 
   useEffect(() => {
@@ -834,8 +847,8 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   }, []);
 
   const ready = fonts.size > 0;
-  const sizeLabel = ready ? signSizeLabel(sign, fonts) : '';
   const isEmpty = !sign.texts.some((t) => t.text.trim()) && !sign.logo && sign.plate.shape === 'ninguna';
+  const sizeLabel = ready && !isEmpty ? signSizeLabel(sign, fonts) : '';
 
   const downloadPdf = async () => {
     if (isEmpty) return flash('Agrega un texto o una placa antes de descargar el PDF.');
@@ -983,7 +996,15 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   </p>
                 </div>
               )}
-              {ready && tab === 'tablero' && (
+              {ready && tab === 'tablero' && isEmpty && (
+                <div className="absolute inset-0 flex items-center justify-center p-6 pointer-events-none">
+                  <div className="max-w-xs rounded-2xl border border-dashed border-neutral-300 bg-white/90 px-5 py-4 text-center">
+                    <p className="text-sm font-semibold text-neutral-800">Tablero limpio</p>
+                    <p className="mt-1 text-xs text-neutral-500">Agrega un texto, elige una placa o sube una imagen en el panel. También puedes empezar con un estilo listo en Estilos.</p>
+                  </div>
+                </div>
+              )}
+              {ready && tab === 'tablero' && !isEmpty && (
                 <p className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/90 border border-neutral-200 text-[11px] text-neutral-600">
                   Cartel de {Math.round(boxW)} x {Math.round(boxH)} cm
                 </p>
@@ -1010,6 +1031,21 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </main>
         </div>
       </div>
+
+      {restoreOpen && (
+        <ConfirmDialog
+          title="¿Restaurar Acrílico Studio 3D?"
+          message={
+            <>
+              Se borra el diseño guardado (textos, placa, imagen y foto de pared) y el tablero queda limpio para empezar uno nuevo.
+              <span className="block mt-1.5 text-xs text-neutral-500">Si te arrepientes, puedes deshacer con Ctrl+Z.</span>
+            </>
+          }
+          confirmLabel="Restaurar"
+          onConfirm={doRestore}
+          onCancel={() => setRestoreOpen(false)}
+        />
+      )}
 
       {templatesOpen && (
         <NeonDialog label="Estilos de cartel" onClose={() => setTemplatesOpen(false)}>

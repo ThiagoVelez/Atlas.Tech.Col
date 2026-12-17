@@ -5,7 +5,7 @@
  */
 import { simplify } from '../neon/geometry';
 import { distanceToInk, traceContours, type Mask } from '../neon/trace';
-import { LIGHTBOX_DEPTH_CM, canBeDoubleSided, effectiveLogoMode, materialLabel, plateShapeLabel } from './catalog';
+import { LIGHTBOX_DEPTH_CM, effectiveLogoMode, hasTwoFaces, materialLabel, plateShapeLabel } from './catalog';
 import { pointInPoly, polysArea, polysBox, signedArea, textOutline, type GlyphFont } from './glyphs';
 import type { AcrylicSign, FontId, LogoMode, Plate, Point, SignLogo, SignText } from './types';
 
@@ -80,7 +80,7 @@ const logoPolys = (sign: AcrylicSign): Point[][] => (logoMode(sign) === 'relieve
 export const contentPolys = (sign: AcrylicSign, fonts: Fonts): Point[][] => {
   const polys = sign.texts.flatMap((t) => placedText(t, fonts));
   const front = [...polys, ...logoPolys(sign)];
-  if (!(sign.doubleSided && canBeDoubleSided(sign.mounting))) return front;
+  if (!hasTwoFaces(sign)) return front;
   return [...front, ...front.map((p) => p.map(([x, y]) => [-x, y] as Point))];
 };
 
@@ -170,9 +170,29 @@ export const silhouetteOutlines = (polys: readonly Point[][], marginCm: number):
   const round = marginCm * 0.8 * ppc;
   const pad = Math.ceil(marginCm * ppc + round) + 2;
   const base = rasterize(polys, box, ppc, pad);
-  return maskOutlines(base, marginCm * ppc, round, 0.5 * ppc).map((p) =>
-    p.map(([x, y]) => [(x - pad) / ppc + box.minX, (y - pad) / ppc + box.minY] as Point),
+  // Poca simplificación (los escalones del mapa de píxeles se quitan suavizando, no recortando la
+  // curva) y luego tres pasadas de Chaikin: el borde queda redondo y parejo, como el de Neón.
+  return maskOutlines(base, marginCm * ppc, round, Math.max(0.6, 0.12 * ppc)).map((p) =>
+    simplify(smoothClosed(p.map(([x, y]) => [(x - pad) / ppc + box.minX, (y - pad) / ppc + box.minY] as Point), 3), 0.03),
   );
+};
+
+/**
+ * Suaviza un contorno cerrado cortando sus esquinas (Chaikin): cada pasada cambia cada vértice por dos
+ * puntos al 25 % y al 75 % de sus lados. El borde se redondea y se mete apenas unos milímetros.
+ */
+export const smoothClosed = (poly: readonly Point[], passes = 3): Point[] => {
+  let pts = poly as Point[];
+  for (let k = 0; k < passes && pts.length >= 3; k++) {
+    const next: Point[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      next.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+    }
+    pts = next;
+  }
+  return pts;
 };
 
 // ── Caché ───────────────────────────────────────────────────────────────────
@@ -196,7 +216,7 @@ const silhouetteKey = (sign: AcrylicSign) => {
   const l = sign.logo;
   return JSON.stringify([
     sign.plate.marginCm,
-    sign.doubleSided && canBeDoubleSided(sign.mounting),
+    hasTwoFaces(sign),
     sign.texts.map((t) => [t.text, t.font, t.heightCm, t.x, t.y, t.rotation ?? 0]),
     l ? [l.x, l.y, l.widthCm, l.aspect, l.rotation ?? 0, logoMode(sign), idOf(l.outline), idOf(l.shape)] : null,
   ]);

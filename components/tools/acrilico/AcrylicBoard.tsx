@@ -306,7 +306,8 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
           );
         })}
 
-        {/* Medidas totales */}
+        {/* Medidas totales (no en el tablero limpio: no hay nada que medir) */}
+        {(plate.length > 0 || shown.logo || shown.texts.some((t) => t.text.trim())) && (
         <g pointerEvents="none" fill="#525252" fontSize={unit * 2.6} fontFamily="Plus Jakarta Sans, sans-serif">
           <line x1={box.minX} x2={box.maxX} y1={box.maxY + pad * 0.45} y2={box.maxY + pad * 0.45} stroke="#737373" strokeWidth={unit * 0.2} />
           <text x={(box.minX + box.maxX) / 2} y={box.maxY + pad * 0.45 + unit * 3.4} textAnchor="middle">
@@ -317,6 +318,7 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
             {Math.round(h)} cm
           </text>
         </g>
+        )}
       </svg>
     </div>
   );
