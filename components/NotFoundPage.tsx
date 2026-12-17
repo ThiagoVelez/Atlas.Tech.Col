@@ -23,7 +23,7 @@ export const NotFoundPage: React.FC<{ path: string }> = ({ path }) => (
             src="/mascota-atlas.webp"
             sizes="220px"
             alt=""
-            className="w-full h-auto mix-blend-multiply mascot-bob"
+            className="w-full h-auto mascot-bob"
           />
           <span
             aria-hidden="true"

@@ -61,7 +61,7 @@ export const PixelMascot: React.FC = () => {
           sizes="(min-width: 1024px) 400px, (min-width: 640px) 360px, 80vw"
           priority
           alt="Mascota de Atlas Tech Col: un robot que sostiene un portátil y levanta el pulgar"
-          className="relative w-full h-auto mascot-bob mix-blend-multiply"
+          className="relative w-full h-auto mascot-bob"
         />
 
         {/* Etiquetas pixeladas flotantes */}

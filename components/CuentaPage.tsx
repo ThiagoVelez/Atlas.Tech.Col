@@ -272,7 +272,7 @@ export const CuentaPage: React.FC = () => {
           {/* Celular: la mascota y su saludo, a la derecha del logo. */}
           <div className="flex items-center gap-2 md:hidden" aria-hidden="true">
             <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm">{greeting}</span>
-            <Picture src="/mascota-atlas.webp" sizes="64px" alt="" className="h-16 w-auto mix-blend-multiply mascot-sway" />
+            <Picture src="/mascota-atlas.webp" sizes="64px" alt="" className="h-16 w-auto mascot-sway" />
           </div>
 
           <div className="hidden flex-1 flex-col justify-center gap-6 py-4 md:flex">
@@ -288,7 +288,7 @@ export const CuentaPage: React.FC = () => {
                 src="/mascota-atlas.webp"
                 sizes="(min-width: 1024px) 384px, 40vw"
                 alt="La mascota de Atlas Tech Col con su portátil"
-                className={`mx-auto h-auto ${twoStep ? 'max-h-[22vh]' : 'max-h-[38vh]'} w-auto mix-blend-multiply mascot-sway pb-5 pt-12`}
+                className={`mx-auto h-auto ${twoStep ? 'max-h-[22vh]' : 'max-h-[38vh]'} w-auto mascot-sway pb-5 pt-12`}
               />
               </div>
             </div>
@@ -335,7 +335,7 @@ export const CuentaPage: React.FC = () => {
                   src="/mascota-atlas.webp"
                   sizes="(min-width: 1024px) 384px, 40vw"
                   alt="La mascota de Atlas Tech Col con su portátil"
-                  className="mx-auto h-auto max-h-[30vh] w-auto mix-blend-multiply mascot-sway pb-4 pt-12"
+                  className="mx-auto h-auto max-h-[30vh] w-auto mascot-sway pb-4 pt-12"
                 />
               </div>
             )}
