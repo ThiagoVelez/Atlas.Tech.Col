@@ -9,7 +9,6 @@ import {
   Download,
   Eraser,
   Crosshair,
-  FilePlus2,
   Lightbulb,
   LayoutTemplate,
   ScanLine,
@@ -38,7 +37,7 @@ import {
 } from 'lucide-react';
 import { NEON_COLORS, clampWidth, colorHex, colorLabel, emptyDesign, hasAcrylic, isDesignEmpty } from '../../../utils/neon/colors';
 import { designBounds, designPaths, metersByColor } from '../../../utils/neon/geometry';
-import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMargin, acrylicShape, acrylicSizeLabel, centerDesign, keepMounting } from '../../../utils/neon/acrylic';
+import { ACRYLIC_SHAPES, MAX_ACRYLIC_MARGIN_CM, MIN_ACRYLIC_MARGIN_CM, acrylicMargin, acrylicShape, acrylicSizeLabel, centerDesign } from '../../../utils/neon/acrylic';
 import { buildNeonPdf, type NeonPdfShots } from '../../../utils/neon/reportPdf';
 import type { NeonDesign } from '../../../utils/neon/types';
 import { TEXT_STYLES } from '../../../utils/neon/font';
@@ -542,6 +541,17 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const resetRef = useRef<(() => void) | null>(null);
   const isEmpty = isDesignEmpty(design);
 
+  /** Restaurar: vuelve al estado de fábrica (sin trazos, fotos ni pared propia). Se puede deshacer. */
+  const restore = () => {
+    if (!window.confirm('¿Restaurar Neón Studio 3D? Se borra el diseño guardado y empiezas uno nuevo desde cero (puedes deshacer con Ctrl+Z).')) return;
+    editor.set(emptyDesign());
+    editor.select(null);
+    editor.setTool('lapiz');
+    setTab('tablero');
+    setCaptureDesign(null);
+    flash('Listo: empiezas un diseño nuevo.');
+  };
+
   const flash = (text: string) => {
     setNotice(text);
     window.setTimeout(() => setNotice((n) => (n === text ? null : n)), 4500);
@@ -619,16 +629,6 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <button type="button" onClick={editor.redo} disabled={!editor.canRedo} className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`} aria-label="Rehacer" title="Rehacer (Ctrl+Y)">
             <Redo2 size={17} />
           </button>
-          <button
-            type="button"
-            onClick={() => !isEmpty && window.confirm('¿Empezar un cartel nuevo? Se borra el diseño actual.') && editor.set(keepMounting(design, emptyDesign(design.wallId)))}
-            disabled={isEmpty}
-            className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`}
-            aria-label="Cartel nuevo"
-            title="Cartel nuevo"
-          >
-            <FilePlus2 size={17} />
-          </button>
         </>
       ) : (
         <>
@@ -688,6 +688,15 @@ export const NeonFlexTool: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           </button>
           <button type="button" onClick={() => setAssistantOpen(true)} aria-label="Armar cartel con fotos y texto" title="Armar cartel con fotos y texto" className={`${btn} h-9 px-3 border border-neutral-900 text-neutral-900 hover:bg-neutral-100`}>
             <Wand2 size={16} /> <span className="hidden sm:inline">Armar cartel</span>
+          </button>
+          <button
+            type="button"
+            onClick={restore}
+            aria-label="Restaurar: empezar un diseño nuevo desde cero"
+            title="Restaurar: borra el diseño guardado y empieza uno nuevo desde cero"
+            className={`${btn} h-9 px-3 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`}
+          >
+            <RotateCcw size={16} /> <span className="hidden sm:inline">Restaurar</span>
           </button>
           <button type="button" onClick={() => setPdfOpen(true)} className={`${btn} h-9 px-3 bg-brand-emerald text-white hover:brightness-95`}>
             <Download size={16} /> <span>PDF</span>

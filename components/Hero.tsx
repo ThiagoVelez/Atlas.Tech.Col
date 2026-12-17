@@ -25,10 +25,15 @@ const Hero: React.FC = () => {
         id="inicio"
         className="relative isolate min-h-[calc(100vh-5rem)] flex items-center py-12 lg:py-20 bg-gradient-to-b from-white/30 via-white/10 to-transparent light-tech-grid overflow-hidden"
       >
-        {/* Luces animadas flotantes y orbes de gradiente tecnológico en fondo claro */}
-        <div className="absolute -top-10 left-1/4 -translate-x-1/2 w-[520px] h-[520px] bg-emerald-200/40 rounded-full blur-[110px] pointer-events-none animate-glow-a"></div>
-        <div className="absolute top-1/3 right-10 w-[480px] h-[480px] bg-emerald-300/25 rounded-full blur-[120px] pointer-events-none animate-glow-b"></div>
-        <div className="absolute -bottom-10 left-1/3 w-[360px] h-[360px] bg-emerald-100/60 rounded-full blur-[90px] pointer-events-none"></div>
+        {/* Luces verdes de fondo: degradados estáticos (antes manchas con blur animadas, que hacían lenta la página). */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            background:
+              'radial-gradient(32rem 26rem at 22% 18%, rgba(167, 243, 208, 0.45), transparent 70%), radial-gradient(28rem 24rem at 85% 55%, rgba(110, 231, 183, 0.22), transparent 70%)',
+          }}
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -36,7 +41,7 @@ const Hero: React.FC = () => {
             <div className="lg:col-span-7 flex flex-col items-start space-y-6 text-left">
               {/* Pregunta fija y respuestas que rotan con efecto scramble */}
               <div className="relative flex flex-col items-start gap-4 w-full max-w-2xl">
-                <div className="absolute -inset-4 bg-gradient-to-r from-emerald-100/70 via-emerald-50/60 to-transparent blur-2xl rounded-3xl -z-10 animate-glow-a"></div>
+                <div className="absolute -inset-6 rounded-3xl -z-10 pointer-events-none" aria-hidden="true" style={{ background: 'radial-gradient(70% 70% at 25% 40%, rgba(209, 250, 229, 0.8), transparent 75%)' }}></div>
                 <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-[1.05] tracking-tight text-slate-900">
                   <Zap
                     className="inline-block align-baseline w-7 h-7 sm:w-10 sm:h-10 lg:w-12 lg:h-12 mr-2 -mb-0.5 text-brand-emerald fill-brand-emerald"

@@ -132,7 +132,8 @@ const App: React.FC = () => {
   usePrefetchOnIntent();
   usePageMeta(currentPath);
 
-  // Cuenta y Perfil traen su propio fondo de píxeles animado; el resto comparte el de la firma.
+  // Cuenta (iniciar sesión y registrarse) trae su propio fondo de píxeles animado; Perfil pinta el de
+  // la firma dentro de su propia capa. El resto comparte el fondo de firma estático.
   const ownBackground = currentPath === '/cuenta' || currentPath === '/perfil';
 
   return (

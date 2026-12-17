@@ -539,13 +539,13 @@ const AccentGlow: React.FC<{ color: string }> = ({ color }) => (
   <>
     <div
       aria-hidden="true"
-      className="absolute -top-1/3 left-1/2 -translate-x-1/2 w-[70vw] h-[70vh] rounded-full blur-[120px] opacity-[0.16] transition-colors duration-700 pointer-events-none"
-      style={{ backgroundColor: color }}
+      className="absolute -top-1/3 left-1/2 -translate-x-1/2 w-[90vw] h-[90vh] opacity-[0.16] pointer-events-none"
+      style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }}
     />
     <div
       aria-hidden="true"
-      className="absolute -bottom-1/3 -right-[10vw] w-[45vw] h-[55vh] rounded-full blur-[120px] opacity-[0.10] transition-colors duration-700 pointer-events-none"
-      style={{ backgroundColor: color }}
+      className="absolute -bottom-1/3 -right-[10vw] w-[60vw] h-[70vh] opacity-[0.10] pointer-events-none"
+      style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }}
     />
     <div aria-hidden="true" className="absolute top-0 inset-x-0 h-1 transition-colors duration-700" style={{ backgroundColor: color }} />
   </>

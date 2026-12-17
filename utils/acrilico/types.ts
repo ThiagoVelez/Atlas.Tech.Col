@@ -56,6 +56,12 @@ export type SignLogo = {
   mode: LogoMode;
   material: MaterialId;
   color?: string;
+  /**
+   * Cambio de color de la imagen impresa (modos 'impreso' y 'cortado'): `tint` la pinta de un solo
+   * color (conserva la forma del dibujo) y `grayscale` la pasa a blanco y negro. Sin ninguno, va tal cual.
+   */
+  tint?: string;
+  grayscale?: boolean;
   thicknessMm: number;
   shape?: Point[][];
   outline?: Point[][];

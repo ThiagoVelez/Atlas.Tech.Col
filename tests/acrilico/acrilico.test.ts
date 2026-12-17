@@ -84,6 +84,15 @@ describe('guardado', () => {
     expect(s.mounting).toBe('separadores');
     expect(s.wallPhoto).toBeUndefined();
   });
+  it('el color de la imagen se guarda y un valor manipulado se descarta', () => {
+    const src = 'data:image/png;base64,iVBORw0KGgo=';
+    const logo = { src, x: 0, y: 0, widthCm: 20, aspect: 1, mode: 'impreso', material: 'blanco', thicknessMm: 5 };
+    expect(parseSign({ texts: [], logo: { ...logo, tint: '#e11d48' } })!.logo!.tint).toBe('#e11d48');
+    expect(parseSign({ texts: [], logo: { ...logo, grayscale: true } })!.logo!.grayscale).toBe(true);
+    const bad = parseSign({ texts: [], logo: { ...logo, tint: 'red;background:url(x)', grayscale: 'si' } })!.logo!;
+    expect(bad.tint).toBeUndefined();
+    expect(bad.grayscale).toBeUndefined();
+  });
   it('las plantillas sobreviven al guardado', () => {
     for (const t of SIGN_TEMPLATES) {
       const sign = t.build('ladrillo');

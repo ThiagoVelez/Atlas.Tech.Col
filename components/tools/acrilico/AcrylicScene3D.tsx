@@ -167,8 +167,11 @@ const Letters: React.FC<{ sign: AcrylicSign; fonts: Fonts; mode: AcrylicMode; vi
   );
 };
 
-/** Textura de la imagen. `onWhite`: sobre fondo blanco (la pieza impresa y cortada es acrílico blanco). */
-const useImageTexture = (src: string | undefined, onWhite = false) => {
+/**
+ * Textura de la imagen. `onWhite`: sobre fondo blanco (la pieza impresa y cortada es acrílico blanco).
+ * `tint` la pinta de un solo color (conserva la transparencia) y `grayscale` la pasa a blanco y negro.
+ */
+const useImageTexture = (src: string | undefined, onWhite = false, tint?: string, grayscale = false) => {
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   useEffect(() => {
     if (!src) return setTexture(null);
@@ -178,15 +181,40 @@ const useImageTexture = (src: string | undefined, onWhite = false) => {
     img.onload = () => {
       if (!alive) return;
       let source: HTMLImageElement | HTMLCanvasElement = img;
+      const w = img.naturalWidth || 1;
+      const h = img.naturalHeight || 1;
+      if (tint || grayscale) {
+        const art = document.createElement('canvas');
+        art.width = w;
+        art.height = h;
+        const ctx = art.getContext('2d', { willReadFrequently: grayscale });
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          if (tint) {
+            ctx.globalCompositeOperation = 'source-in';
+            ctx.fillStyle = tint;
+            ctx.fillRect(0, 0, w, h);
+          } else {
+            const data = ctx.getImageData(0, 0, w, h);
+            const d = data.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const y = Math.round(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
+              d[i] = d[i + 1] = d[i + 2] = y;
+            }
+            ctx.putImageData(data, 0, 0);
+          }
+          source = art;
+        }
+      }
       if (onWhite) {
         const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || 1;
-        canvas.height = img.naturalHeight || 1;
+        canvas.width = w;
+        canvas.height = h;
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(source, 0, 0);
           source = canvas;
         }
       }
@@ -201,14 +229,14 @@ const useImageTexture = (src: string | undefined, onWhite = false) => {
       alive = false;
       made?.dispose();
     };
-  }, [src, onWhite]);
+  }, [src, onWhite, tint, grayscale]);
   return texture;
 };
 
 /** Imagen impresa (UV) sobre la placa. */
 const PrintedLogo: React.FC<{ sign: AcrylicSign; mode: AcrylicMode }> = ({ sign, mode }) => {
   const logo = sign.logo;
-  const texture = useImageTexture(logo?.src);
+  const texture = useImageTexture(logo?.src, false, logo?.tint, !!logo?.grayscale);
   if (!logo || !texture) return null;
   return (
     <mesh position={[logo.x / 100, -logo.y / 100, 0.0006]}>
@@ -233,7 +261,7 @@ const LogoPiece: React.FC<{ sign: AcrylicSign; mode: AcrylicMode; kind: 'cortado
     return new THREE.ExtrudeGeometry(toShapes(polys), { depth, bevelEnabled: false, curveSegments: 1 });
   }, [l?.x, l?.y, l?.widthCm, l?.shape, l?.outline, l?.thicknessMm, kind, vinyl]);
   useDispose(geometry);
-  const texture = useImageTexture(kind === 'cortado' ? l?.src : undefined, true);
+  const texture = useImageTexture(kind === 'cortado' ? l?.src : undefined, true, l?.tint, !!l?.grayscale);
   const halo = sign.lighting === 'halo';
   const materials = useMemo(() => {
     if (!l) return null;

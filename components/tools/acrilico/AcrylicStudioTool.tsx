@@ -7,12 +7,13 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   Box,
+  AlignCenterHorizontal,
   Copy,
   Download,
-  FilePlus2,
   ImagePlus,
   LayoutTemplate,
   Loader2,
+  Minus,
   Moon,
   PenLine,
   Plus,
@@ -48,7 +49,6 @@ import {
   clampLogoWidth,
   clampSize,
   clampTextHeight,
-  defaultSign,
   isFittedShape,
   materialHex,
   newText,
@@ -85,9 +85,11 @@ const reducer = (s: History, a: Action): History => {
       return s.future.length ? { past: [...s.past, s.present], present: s.future[0], future: s.future.slice(1) } : s;
   }
 };
+/** El cartel con el que arranca la app (y al que vuelve Restaurar). */
+const factorySign = () => SIGN_TEMPLATES[0].build('blanca');
 const initial = (): History => {
   const saved = typeof window !== 'undefined' ? loadSign(window.localStorage) : null;
-  return { past: [], present: saved ?? SIGN_TEMPLATES[0].build('blanca'), future: [] };
+  return { past: [], present: saved ?? factorySign(), future: [] };
 };
 
 // ── Piezas del panel ────────────────────────────────────────────────────────
@@ -139,6 +141,40 @@ const NumberField: React.FC<{ label: string; value: number; onCommit: (v: number
     </span>
   </label>
 );
+
+/**
+ * Tamaño con deslizador (se ve al instante), botones para agrandar/encoger un 10 % y el número exacto.
+ * El deslizador avanza en escala logarítmica para que sirva igual en 3 cm que en 300 cm.
+ */
+const SizeControl: React.FC<{ label: string; value: number; min: number; max: number; onChange: (v: number) => void; what: string }> = ({ label, value, min, max, onChange, what }) => {
+  const toSlider = (v: number) => Math.round((Math.log(v / min) / Math.log(max / min)) * 1000);
+  const fromSlider = (n: number) => min * Math.pow(max / min, n / 1000);
+  const step = (k: number) => onChange(Math.min(max, Math.max(min, value * k)));
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-end gap-1.5">
+        <div className="flex-1">
+          <NumberField label={label} value={value} min={min} max={max} step={0.5} onCommit={(v) => onChange(Math.min(max, Math.max(min, v)))} />
+        </div>
+        <button type="button" onClick={() => step(1 / 1.1)} disabled={value <= min} className={`${btn} w-9 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} aria-label={`Encoger ${what}`} title={`Encoger ${what}`}>
+          <Minus size={15} />
+        </button>
+        <button type="button" onClick={() => step(1.1)} disabled={value >= max} className={`${btn} w-9 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} aria-label={`Agrandar ${what}`} title={`Agrandar ${what}`}>
+          <Plus size={15} />
+        </button>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={1000}
+        value={toSlider(value)}
+        onChange={(e) => onChange(fromSlider(Number(e.target.value)))}
+        aria-label={`Tamaño de ${what}`}
+        className="w-full accent-brand-emerald"
+      />
+    </div>
+  );
+};
 
 /** Muestras de acabado (con selector de color cuando es 'color'). */
 const MaterialPicker: React.FC<{ value: MaterialId; color?: string; onChange: (m: MaterialId, color?: string) => void; label: string }> = ({ value, color, onChange, label }) => (
@@ -230,8 +266,11 @@ const TextEditor: React.FC<{ text: SignText; fonts: Fonts; onChange: (t: SignTex
         ))}
       </div>
     </div>
+    <SizeControl label="Alto de las letras" what="el texto" value={text.heightCm} min={2} max={150} onChange={(v) => onChange({ ...text, heightCm: clampTextHeight(v) })} />
     <div className="grid grid-cols-2 gap-2">
-      <NumberField label="Alto de las letras" value={text.heightCm} min={2} max={150} step={0.5} onCommit={(v) => onChange({ ...text, heightCm: clampTextHeight(v) })} />
+      <button type="button" onClick={() => onChange({ ...text, x: 0 })} className={`${btn} self-end h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} title="Centrar el texto a lo ancho del cartel">
+        <AlignCenterHorizontal size={15} /> Centrar
+      </button>
       <label className="block text-xs text-neutral-600">
         Espesor
         <select value={text.thicknessMm} onChange={(e) => onChange({ ...text, thicknessMm: Number(e.target.value) })} className={`${input} mt-1`}>
@@ -256,6 +295,62 @@ const TextEditor: React.FC<{ text: SignText; fonts: Fonts; onChange: (t: SignTex
 );
 
 // ── Imagen del cliente ──────────────────────────────────────────────────────
+
+const TINTS = ['#111111', '#ffffff', '#c99a3a', '#00d26a', '#e11d48', '#2563eb', '#f59e0b', '#7c3aed'];
+
+const withoutTone = (l: SignLogo): SignLogo => {
+  const { tint: _t, grayscale: _g, ...rest } = l;
+  return rest;
+};
+
+/** Color de la imagen impresa: tal cual, en blanco y negro o pintada de un solo color (si el cliente quiere otro). */
+const ToneEditor: React.FC<{ logo: SignLogo; hasForm: boolean; onChange: (tone: Pick<SignLogo, 'tint' | 'grayscale'>) => void }> = ({ logo, hasForm, onChange }) => {
+  const current = logo.tint ? 'tint' : logo.grayscale ? 'bn' : 'original';
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs text-neutral-600">Color de la imagen</p>
+      <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Color de la imagen">
+        <Segment active={current === 'original'} onClick={() => onChange({})}>
+          <span className="text-[11px]">Original</span>
+        </Segment>
+        <Segment active={current === 'bn'} onClick={() => onChange({ grayscale: true })}>
+          <span className="text-[11px]">Blanco y negro</span>
+        </Segment>
+        <Segment
+          active={current === 'tint'}
+          onClick={() => hasForm && onChange({ tint: logo.tint ?? TINTS[0] })}
+          title={hasForm ? 'Pinta todo el dibujo de un solo color' : 'Necesita un dibujo separado del fondo (logo o ilustración)'}
+        >
+          <span className={`text-[11px] ${hasForm ? '' : 'opacity-40'}`}>Un color</span>
+        </Segment>
+      </div>
+      {current === 'tint' && (
+        <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Color para pintar la imagen">
+          {TINTS.map((hex) => (
+            <button
+              key={hex}
+              type="button"
+              role="radio"
+              aria-checked={logo.tint === hex}
+              aria-label={`Color ${hex}`}
+              onClick={() => onChange({ tint: hex })}
+              className={`w-7 h-7 rounded-full border-2 ${logo.tint === hex ? 'border-brand-emerald ring-2 ring-emerald-100' : 'border-neutral-200 hover:border-neutral-400'}`}
+              style={{ background: hex }}
+            />
+          ))}
+          <input
+            type="color"
+            value={logo.tint ?? TINTS[0]}
+            onChange={(e) => onChange({ tint: e.target.value })}
+            aria-label="Otro color"
+            title="Otro color"
+            className="w-8 h-7 p-0 border-0 bg-transparent cursor-pointer"
+          />
+        </div>
+      )}
+    </div>
+  );
+};
 
 /** Sube una imagen (casi cualquier formato) y la vuelve acrílico: impresa, impresa y cortada o con su forma. */
 const ImageSection: React.FC<{ sign: AcrylicSign; set: (s: AcrylicSign) => void; setSelectedId: (id: string | null) => void; onError: (msg: string) => void }> = ({
@@ -335,7 +430,7 @@ const ImageSection: React.FC<{ sign: AcrylicSign; set: (s: AcrylicSign) => void;
           <div className="flex items-center gap-2">
             <img src={l.src} alt="" className="w-12 h-12 object-contain rounded bg-[repeating-conic-gradient(#e5e5e5_0%_25%,#fff_0%_50%)] bg-[length:12px_12px]" />
             <p className="flex-1 text-xs text-neutral-600">
-              {hasForm ? 'Ya separamos el dibujo del fondo.' : 'No se distingue un dibujo del fondo: se usa la imagen entera, en rectángulo.'} Arrástrala en el tablero.
+              {hasForm ? 'Ya separamos el dibujo del fondo.' : 'No se distingue un dibujo del fondo: se usa la imagen entera, en rectángulo.'} Arrástrala en el tablero; con la manija de la esquina se agranda o encoge.
             </p>
           </div>
           <div>
@@ -356,9 +451,16 @@ const ImageSection: React.FC<{ sign: AcrylicSign; set: (s: AcrylicSign) => void;
               {mode === 'relieve' && 'Cortada en el acrílico que elijas con la forma exacta del dibujo, como las letras.'}
             </p>
           </div>
-          {mode === 'relieve' && <MaterialPicker label="Acabado de la pieza" value={l.material} color={l.color} onChange={(material, color) => setLogo({ material, ...(color ? { color } : {}) })} />}
+          {mode === 'relieve' ? (
+            <MaterialPicker label="Acabado de la pieza" value={l.material} color={l.color} onChange={(material, color) => setLogo({ material, ...(color ? { color } : {}) })} />
+          ) : (
+            <ToneEditor logo={l} hasForm={hasForm} onChange={(tone) => l && set({ ...sign, logo: { ...withoutTone(l), ...tone } })} />
+          )}
+          <SizeControl label="Ancho" what="la imagen" value={l.widthCm} min={3} max={300} onChange={(v) => setLogo({ widthCm: clampLogoWidth(v) })} />
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Ancho" value={l.widthCm} min={3} max={300} onCommit={(v) => setLogo({ widthCm: clampLogoWidth(v) })} />
+            <button type="button" onClick={() => setLogo({ x: 0 })} className={`${btn} self-end h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} title="Centrar la imagen a lo ancho del cartel">
+              <AlignCenterHorizontal size={15} /> Centrar
+            </button>
             {mode !== 'impreso' ? (
               <label className="block text-xs text-neutral-600">
                 Espesor
@@ -454,7 +556,7 @@ const SidePanel: React.FC<PanelProps> = ({ sign, set, fonts, selectedId, setSele
             }}
           />
         ) : (
-          <p className="text-[11px] text-neutral-500">Toca un texto (aquí o en el tablero) para cambiar la fuente, el tamaño y el acabado. En el tablero se arrastra para moverlo.</p>
+          <p className="text-[11px] text-neutral-500">Toca un texto (aquí o en el tablero) para cambiar la fuente, el tamaño, el color y el acabado. En el tablero se arrastra para moverlo y con la manija de la esquina se agranda o encoge.</p>
         )}
       </Section>
 
@@ -653,6 +755,17 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     window.setTimeout(() => setNotice((n) => (n === text ? null : n)), 4500);
   }, []);
 
+  /** Restaurar: vuelve al cartel de fábrica (sin imagen ni pared propia). Se puede deshacer. */
+  const restore = () => {
+    if (!window.confirm('¿Restaurar Acrílico Studio 3D? Se borra el diseño guardado y empiezas uno nuevo desde cero (puedes deshacer con Ctrl+Z).')) return;
+    set(factorySign());
+    setSelectedId(null);
+    setCaptureSign(null);
+    setTab('tablero');
+    setMode('dia');
+    flash('Listo: empiezas un diseño nuevo.');
+  };
+
   useEffect(() => {
     let alive = true;
     loadFonts(FONTS.map((f) => f.id)).then((m) => {
@@ -762,15 +875,6 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <button type="button" onClick={() => dispatch({ type: 'redo' })} disabled={!history.future.length} className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`} aria-label="Rehacer" title="Rehacer (Ctrl+Y)">
                 <Redo2 size={17} />
               </button>
-              <button
-                type="button"
-                onClick={() => window.confirm('¿Empezar un cartel nuevo? Se borra el diseño actual.') && (set({ ...defaultSign(sign.wallId), wallPhoto: sign.wallPhoto, wallPhotoWidthCm: sign.wallPhotoWidthCm }), setSelectedId(null))}
-                className={`${btn} w-9 h-9 text-neutral-700 hover:bg-neutral-100`}
-                aria-label="Cartel nuevo"
-                title="Cartel nuevo"
-              >
-                <FilePlus2 size={17} />
-              </button>
             </div>
           ) : (
             <div className="flex items-center gap-1">
@@ -789,6 +893,15 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           )}
           <div className="flex-1" />
           {sizeLabel && <span className="hidden md:inline text-xs font-semibold text-neutral-600">{sizeLabel}</span>}
+          <button
+            type="button"
+            onClick={restore}
+            aria-label="Restaurar: empezar un diseño nuevo desde cero"
+            title="Restaurar: borra el diseño guardado y empieza uno nuevo desde cero"
+            className={`${btn} h-9 px-3 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`}
+          >
+            <RotateCcw size={16} /> <span className="hidden sm:inline">Restaurar</span>
+          </button>
           <button type="button" onClick={() => setTemplatesOpen(true)} className={`${btn} h-9 px-3 border border-neutral-900 text-neutral-900 hover:bg-neutral-100`} title="Estilos de cartel">
             <LayoutTemplate size={16} /> <span className="hidden sm:inline">Estilos</span>
           </button>
@@ -817,6 +930,8 @@ const AcrylicStudioTool: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   onSelect={setSelectedId}
                   onMoveText={(id, x, y) => set({ ...sign, texts: sign.texts.map((t) => (t.id === id ? { ...t, x, y } : t)) })}
                   onMoveLogo={(x, y) => sign.logo && set({ ...sign, logo: { ...sign.logo, x, y } })}
+                  onResizeText={(id, heightCm) => set({ ...sign, texts: sign.texts.map((t) => (t.id === id ? { ...t, heightCm: clampTextHeight(heightCm) } : t)) })}
+                  onResizeLogo={(widthCm) => sign.logo && set({ ...sign, logo: { ...sign.logo, widthCm: clampLogoWidth(widthCm) } })}
                 />
               ) : (
                 <div className="absolute inset-0 bg-neutral-950">

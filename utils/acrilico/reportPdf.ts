@@ -184,13 +184,14 @@ export const buildAcrylicPdf = (data: AcrylicPdfData, shots: AcrylicPdfShots, lo
     }
     text(`Imagen: ${logoModeLabel(mode).toLowerCase()}`, MARGIN + 26, 11, DARK, true);
     y -= 14;
+    const tone = l.tint ? ` (a un color, ${l.tint.toUpperCase()})` : l.grayscale ? ' (en blanco y negro)' : '';
     const size = `${cm(l.widthCm)} x ${cm(l.widthCm * l.aspect)} cm`;
     const detail =
       mode === 'relieve'
         ? `${size} · ${materialLabel(l.material, l.color).toLowerCase()} · ${l.thicknessMm} mm`
         : mode === 'cortado'
-          ? `${size} · impresión a color sobre acrílico de ${l.thicknessMm} mm, cortada con su silueta`
-          : `${size} · impresión UV sobre la placa`;
+          ? `${size} · impresión${tone || ' a color'} sobre acrílico de ${l.thicknessMm} mm, cortada con su silueta`
+          : `${size} · impresión UV sobre la placa${tone}`;
     text(detail, MARGIN + 26, 9.5, BODY);
     y -= 22;
   }

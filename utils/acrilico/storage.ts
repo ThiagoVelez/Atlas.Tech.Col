@@ -95,6 +95,7 @@ const parseLogo = (raw: unknown): SignLogo | undefined => {
     mode: isLogoMode(l.mode) ? l.mode : 'impreso',
     material: isMaterial(l.material) ? l.material : 'blanco',
     ...(isHex(l.color) ? { color: l.color } : {}),
+    ...(isHex(l.tint) ? { tint: l.tint } : l.grayscale === true ? { grayscale: true } : {}),
     thicknessMm: num(l.thicknessMm) ? Math.max(2, Math.min(30, Math.round(l.thicknessMm))) : 5,
     ...forms,
   };

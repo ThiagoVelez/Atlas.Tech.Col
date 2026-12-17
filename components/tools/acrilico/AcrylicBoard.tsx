@@ -1,11 +1,23 @@
 /**
  * Tablero de Acrílico Studio 3D: el cartel de frente y a escala, con la placa, las letras con su
- * acabado y las medidas. Las letras y el logo se arrastran para acomodarlos.
+ * acabado y las medidas. Las letras y el logo se arrastran para acomodarlos, y con la manija de la
+ * esquina del elemento elegido se agrandan o encogen.
  */
 import React, { useMemo, useRef, useState, useDeferredValue } from 'react';
 import { materialHex, materialInfo } from '../../../utils/acrilico/catalog';
 import { boxSize, logoMode, logoOutline, logoShape, placedText, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
+
+/** Manija redonda de la esquina para agrandar o encoger (arrastrándola). */
+const ResizeHandle: React.FC<{ x: number; y: number; unit: number; label: string; onPointerDown: (e: React.PointerEvent) => void }> = ({ x, y, unit, label, onPointerDown }) => (
+  <g className="cursor-nwse-resize" onPointerDown={onPointerDown} role="button" aria-label={label}>
+    <title>{label}</title>
+    {/* Zona de toque más grande que el punto visible (dedos en el celular). */}
+    <circle cx={x} cy={y} r={unit * 3.2} fill="transparent" />
+    <circle cx={x} cy={y} r={unit * 1.5} fill="#ffffff" stroke="#00d26a" strokeWidth={unit * 0.45} />
+    <path d={`M${x - unit * 0.6} ${y + unit * 0.6}L${x + unit * 0.6} ${y - unit * 0.6}`} stroke="#059669" strokeWidth={unit * 0.3} strokeLinecap="round" />
+  </g>
+);
 
 const pathData = (polys: readonly Point[][]) =>
   polys.map((p) => `M${p.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}Z`).join('');
@@ -54,12 +66,40 @@ const LogoArt: React.FC<{ sign: AcrylicSign; unit: number; onPointerDown: (e: Re
           <path d={cut} fill="#ffffff" stroke="rgba(0,0,0,0.25)" strokeWidth={unit * 0.25} />
         </>
       )}
-      <image href={l.src} x={x} y={y} width={l.widthCm} height={h} preserveAspectRatio="none" clipPath={cut ? 'url(#acr-logo-cut)' : undefined} />
+      {(l.tint || l.grayscale) && (
+        <filter id="acr-logo-tone" colorInterpolationFilters="sRGB">
+          {l.tint ? (
+            <>
+              <feFlood floodColor={l.tint} />
+              <feComposite in2="SourceAlpha" operator="in" />
+            </>
+          ) : (
+            <feColorMatrix type="saturate" values="0" />
+          )}
+        </filter>
+      )}
+      <g clipPath={cut ? 'url(#acr-logo-cut)' : undefined}>
+        <image
+          href={l.src}
+          x={x}
+          y={y}
+          width={l.widthCm}
+          height={h}
+          preserveAspectRatio="none"
+          filter={l.tint || l.grayscale ? 'url(#acr-logo-tone)' : undefined}
+        />
+      </g>
     </g>
   );
 };
 
-type Drag = { kind: 'text' | 'logo'; id: string; startX: number; startY: number; dx: number; dy: number };
+type Drag =
+  | { kind: 'text' | 'logo'; id: string; startX: number; startY: number; dx: number; dy: number }
+  /** Manija de la esquina: escala el elemento según cuánto se aleja el puntero de su centro. */
+  | { kind: 'resize'; id: string; cx: number; cy: number; startDist: number; scale: number };
+
+const MIN_SCALE = 0.05;
+const MAX_SCALE = 20;
 
 type Props = {
   sign: AcrylicSign;
@@ -68,15 +108,23 @@ type Props = {
   onSelect: (id: string | null) => void;
   onMoveText: (id: string, x: number, y: number) => void;
   onMoveLogo: (x: number, y: number) => void;
+  /** Nuevo alto de la palabra (cm). */
+  onResizeText: (id: string, heightCm: number) => void;
+  /** Nuevo ancho de la imagen (cm). */
+  onResizeLogo: (widthCm: number) => void;
 };
 
-export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelect, onMoveText, onMoveLogo }) => {
+export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelect, onMoveText, onMoveLogo, onResizeText, onResizeLogo }) => {
   const svg = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
 
   // Mientras se arrastra, el cartel se dibuja con el elemento corrido (la placa a la medida lo sigue).
   const shown = useMemo<AcrylicSign>(() => {
     if (!drag) return sign;
+    if (drag.kind === 'resize') {
+      if (drag.id === 'logo' && sign.logo) return { ...sign, logo: { ...sign.logo, widthCm: sign.logo.widthCm * drag.scale } };
+      return { ...sign, texts: sign.texts.map((t) => (t.id === drag.id ? { ...t, heightCm: t.heightCm * drag.scale } : t)) };
+    }
     if (drag.kind === 'logo' && sign.logo) return { ...sign, logo: { ...sign.logo, x: sign.logo.x + drag.dx, y: sign.logo.y + drag.dy } };
     return { ...sign, texts: sign.texts.map((t) => (t.id === drag.id ? { ...t, x: t.x + drag.dx, y: t.y + drag.dy } : t)) };
   }, [sign, drag]);
@@ -106,20 +154,40 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
     return { x: p.x, y: p.y };
   };
 
-  const start = (kind: Drag['kind'], id: string) => (e: React.PointerEvent) => {
+  const start = (kind: 'text' | 'logo', id: string) => (e: React.PointerEvent) => {
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     const p = toCm(e);
     onSelect(id);
     setDrag({ kind, id, startX: p.x, startY: p.y, dx: 0, dy: 0 });
   };
+  const startResize = (id: string, cx: number, cy: number) => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    const p = toCm(e);
+    setDrag({ kind: 'resize', id, cx, cy, startDist: Math.max(0.5, Math.hypot(p.x - cx, p.y - cy)), scale: 1 });
+  };
   const move = (e: React.PointerEvent) => {
     if (!drag) return;
     const p = toCm(e);
+    if (drag.kind === 'resize') {
+      const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist));
+      setDrag({ ...drag, scale });
+      return;
+    }
     setDrag({ ...drag, dx: Math.round((p.x - drag.startX) * 2) / 2, dy: Math.round((p.y - drag.startY) * 2) / 2 });
   };
   const end = () => {
     if (!drag) return;
+    if (drag.kind === 'resize') {
+      if (drag.scale !== 1) {
+        if (drag.id === 'logo' && sign.logo) onResizeLogo(sign.logo.widthCm * drag.scale);
+        const t = sign.texts.find((x) => x.id === drag.id);
+        if (t) onResizeText(t.id, t.heightCm * drag.scale);
+      }
+      setDrag(null);
+      return;
+    }
     if (drag.dx || drag.dy) {
       if (drag.kind === 'logo' && sign.logo) onMoveLogo(sign.logo.x + drag.dx, sign.logo.y + drag.dy);
       const t = sign.texts.find((x) => x.id === drag.id);
@@ -183,6 +251,15 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
             pointerEvents="none"
           />
         )}
+        {shown.logo && selectedId === 'logo' && (
+          <ResizeHandle
+            x={shown.logo.x + shown.logo.widthCm / 2 + unit}
+            y={shown.logo.y + (shown.logo.widthCm * shown.logo.aspect) / 2 + unit}
+            unit={unit}
+            label="Arrastra para agrandar o encoger la imagen"
+            onPointerDown={startResize('logo', shown.logo.x, shown.logo.y)}
+          />
+        )}
 
         {shown.texts.map((t) => {
           const polys = placedText(t, fonts);
@@ -220,6 +297,9 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
                   strokeWidth={unit * 0.3}
                   pointerEvents="none"
                 />
+              )}
+              {selected && (
+                <ResizeHandle x={b.x1 + unit} y={b.y1 + unit} unit={unit} label="Arrastra para agrandar o encoger el texto" onPointerDown={startResize(t.id, t.x, t.y)} />
               )}
             </g>
           );

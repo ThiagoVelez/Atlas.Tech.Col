@@ -55,7 +55,7 @@ export const ServicesGrid: React.FC = () => (
 /** Casos de proyectos reales y, si existen, testimonios reales de clientes. */
 export const CaseStudies: React.FC = () => (
   <section className="py-16 md:py-24 bg-white/30 relative overflow-hidden border-y border-white/80">
-    <div className="absolute -top-24 right-0 w-[420px] h-[420px] bg-emerald-100/60 rounded-full blur-[110px] pointer-events-none" aria-hidden="true"></div>
+    <div className="absolute -top-24 right-0 w-[520px] h-[520px] pointer-events-none" style={{ background: 'radial-gradient(closest-side, rgba(209, 250, 229, 0.7), transparent)' }} aria-hidden="true"></div>
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
       <div className="max-w-2xl mb-12 space-y-3">
         <p className="pixel-eyebrow text-xs font-bold tracking-wider text-emerald-700 uppercase font-display">Casos</p>

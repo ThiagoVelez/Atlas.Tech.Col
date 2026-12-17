@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import PixelGlassBackground from './PixelGlassBackground';
+import SiteBackground from './SiteBackground';
 import ProfileAvatar from './ProfileAvatar';
 import { supabase } from '../utils/supabase';
 import { useCurrentSearch } from '../utils/router';
@@ -570,7 +570,8 @@ const AccountSettings: React.FC<{ email: string; createdAt: string }> = ({ email
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="relative flex min-h-screen flex-col overflow-x-clip bg-white font-sans text-slate-700">
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
-      <PixelGlassBackground />
+      {/* El fondo de píxeles animado queda solo para iniciar sesión y registrarse (Cuenta). */}
+      <SiteBackground />
     </div>
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />

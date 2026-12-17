@@ -24,13 +24,12 @@ body {
   overflow-x: clip;
 }
 
-/* Cuadrícula digital interactiva en modo claro con gradiente sutil */
+/* Cuadrícula digital en modo claro (estática: moverla repintaba toda la sección en cada cuadro). */
 .light-tech-grid {
   background-size: 40px 40px;
   background-image: 
     linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
-  animation: gridDrift 45s linear infinite;
 }
 
 .light-dot-grid {
@@ -423,7 +422,7 @@ section {
   }
 }
 
-/* ══ Firma de Atlas Tech Col: vidrio líquido sobre pixel art ═══════════════════════════════════
+/* ══ Firma de Atlas Tech Col: vidrio sobre curvas de nivel ═══════════════════════════════════
    La clase "signature" va en <html>. El fondo (components/SiteBackground.tsx) queda fijo detrás de
    todo; las páginas se vuelven transparentes y las tarjetas blancas pasan a vidrio translúcido.
    Sin backdrop-filter en las tarjetas a propósito: es costoso cuando hay decenas y además convierte
@@ -433,20 +432,35 @@ section {
     radial-gradient(90% 60% at 0% 0%, rgba(0, 210, 106, 0.07), transparent 60%),
     radial-gradient(80% 60% at 100% 100%, rgba(5, 150, 105, 0.06), transparent 60%),
     linear-gradient(180deg, #ffffff 0%, #f4fbf7 100%);
-  background-attachment: fixed;
+  /* Sin background-attachment: fixed (obliga a repintar en cada scroll); las luces fijas ya van en
+     el fondo de firma. */
 }
 
-/* Cuadrícula de píxeles del fondo: celdas cuadradas, con un píxel encendido de vez en cuando. */
-.site-pixel-grid {
+/* Fondo de firma (components/SiteBackground.tsx): todo estático, se pinta una sola vez.
+   - Luces: degradados radiales (no manchas con blur, que cuestan mucho al hacer scroll).
+   - Cuadrícula fina de plano técnico que se desvanece hacia abajo.
+   - Curvas de nivel (public/fondo-topografico.svg): la marca es un "atlas". */
+.site-glow {
+  background:
+    radial-gradient(38rem 30rem at 8% 6%, rgba(0, 210, 106, 0.12), transparent 70%),
+    radial-gradient(34rem 28rem at 96% 42%, rgba(5, 150, 105, 0.09), transparent 70%),
+    radial-gradient(30rem 24rem at 40% 105%, rgba(52, 211, 153, 0.10), transparent 70%);
+}
+.site-grid {
   background-image:
-    linear-gradient(rgba(5, 150, 105, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(5, 150, 105, 0.055) 1px, transparent 1px),
-    linear-gradient(rgba(0, 210, 106, 0.10), rgba(0, 210, 106, 0.10));
-  background-size: 24px 24px, 24px 24px, 24px 24px;
-  background-position: 0 0, 0 0, 0 0;
-  background-repeat: repeat, repeat, no-repeat;
-  -webkit-mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 100%);
-  mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 100%);
+    linear-gradient(rgba(5, 150, 105, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(5, 150, 105, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 90%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 90%);
+}
+.site-topo {
+  background: url('/fondo-topografico.svg') center / cover no-repeat;
+  opacity: 0.9;
+}
+@media (max-width: 768px) {
+  /* En el celular las curvas se acercan a las esquinas para no pasar detrás del texto. */
+  .site-topo { opacity: 0.6; }
 }
 
 /* Las páginas dejan ver el fondo de firma. */
@@ -465,26 +479,24 @@ section {
     linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.15));
 }
 
-/* Puntos decorativos de las secciones: pasan a píxeles cuadrados. */
+/* Puntos decorativos de las secciones: finos y redondos, sobre un velo blanco. */
 .signature .light-dot-grid {
-  background-color: rgba(255, 255, 255, 0.35);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='10' y='10' width='3' height='3' fill='%2300d26a' fill-opacity='0.28'/%3E%3C/svg%3E");
-  background-size: 24px 24px;
+  background-color: rgba(255, 255, 255, 0.45);
+  background-image: radial-gradient(circle, rgba(5, 150, 105, 0.18) 1.2px, transparent 1.4px);
+  background-size: 26px 26px;
 }
 .signature .light-tech-grid {
-  background-size: 24px 24px;
+  background-size: 64px 64px;
   background-image:
-    linear-gradient(to right, rgba(5, 150, 105, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(5, 150, 105, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(5, 150, 105, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(5, 150, 105, 0.05) 1px, transparent 1px);
 }
 
-/* Franja de píxeles verdes: el acento de la firma (barra de navegación, pie, ventanas). */
+/* Línea de acento de la firma (barra de navegación, pie, ventanas): un filo verde que se desvanece
+   hacia los lados. (Conserva el nombre de cuando era una franja de píxeles.) */
 .pixel-strip {
-  height: 4px;
-  background-image:
-    linear-gradient(90deg, #00d26a 0 8px, #059669 8px 16px, transparent 16px 20px, #34d399 20px 28px, transparent 28px 36px, #a7f3d0 36px 40px, transparent 40px 48px);
-  background-size: 48px 4px;
-  image-rendering: pixelated;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #34d399 18%, #00d26a 50%, #059669 82%, transparent);
 }
 
 /* Pie de página: vidrio sin desenfoque (el pie tiene modales "fixed" adentro y el desenfoque los
@@ -499,9 +511,9 @@ section {
 /* Barra de navegación en vidrio líquido. */
 .signature-glass-bar {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.6));
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.72));
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px -18px rgba(5, 150, 105, 0.35);
 }
 .signature-glass-panel {
@@ -517,7 +529,7 @@ section {
   backdrop-filter: blur(22px) saturate(170%);
 }
 
-/* Ventana de aplicación: barra de título de vidrio con la franja de píxeles. */
+/* Ventana de aplicación: barra de título de vidrio con la línea de acento. */
 .signature .app-window {
   border-color: rgba(255, 255, 255, 0.9);
   box-shadow: 0 30px 70px -30px rgba(5, 150, 105, 0.45), 0 0 0 1px rgba(5, 150, 105, 0.1);
@@ -532,10 +544,8 @@ section {
   content: '';
   position: absolute;
   inset: auto 0 0 0;
-  height: 3px;
-  background-image:
-    linear-gradient(90deg, #00d26a 0 6px, #059669 6px 12px, transparent 12px 15px, #34d399 15px 21px, transparent 21px 27px, #a7f3d0 27px 30px, transparent 30px 36px);
-  background-size: 36px 3px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #34d399 18%, #00d26a 50%, #059669 82%, transparent);
   opacity: 0.8;
   pointer-events: none;
 }
@@ -580,8 +590,6 @@ section {
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 0 0 1px rgba(5, 150, 105, 0.12),
     0 8px 20px -12px rgba(5, 150, 105, 0.45);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
 }
 .glass-button:hover {
   box-shadow:
