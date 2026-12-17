@@ -22,7 +22,13 @@ import {
   type Rgb,
 } from '../requestPdf';
 import { canBeDoubleSided, fontLabel, LED_COLORS, lightingLabel, logoModeLabel, materialHex, materialLabel, mountingLabel } from './catalog';
-import { boxSize, logoMode, plateLabel, quoteAreas, signBox, type Fonts } from './plate';
+import { boxSize, logoMode, normalizeRotation, plateLabel, quoteAreas, signBox, type Fonts } from './plate';
+
+/** " · girado 15° a la derecha" (vacío si va recto). */
+const turnLabel = (deg: number | undefined) => {
+  const r = normalizeRotation(deg);
+  return r ? ` · girado ${Math.abs(r)}° a la ${r > 0 ? 'derecha' : 'izquierda'}` : '';
+};
 import type { AcrylicSign } from './types';
 
 export type AcrylicPdfShots = { dia: PdfImage; noche?: PdfImage; angulo: PdfImage; medida?: { dia: PdfImage; sign: AcrylicSign } };
@@ -168,7 +174,7 @@ export const buildAcrylicPdf = (data: AcrylicPdfData, shots: AcrylicPdfShots, lo
     ops().push(`${rgb(hexToRgb(materialHex(t.material, t.color)))} rg ${roundedRect(MARGIN + 1, y - 2, 14, 12, 2)}`);
     text(t.text.slice(0, 40), MARGIN + 26, 11, DARK, true);
     y -= 14;
-    text(`${fontLabel(t.font)} · ${cm(t.heightCm)} cm de alto · ${materialLabel(t.material, t.color).toLowerCase()} · ${t.thicknessMm} mm`, MARGIN + 26, 9.5, BODY);
+    text(`${fontLabel(t.font)} · ${cm(t.heightCm)} cm de alto · ${materialLabel(t.material, t.color).toLowerCase()} · ${t.thicknessMm} mm${turnLabel(t.rotation)}`, MARGIN + 26, 9.5, BODY);
     y -= 22;
   }
   const mode = logoMode(sign);
@@ -192,7 +198,7 @@ export const buildAcrylicPdf = (data: AcrylicPdfData, shots: AcrylicPdfShots, lo
         : mode === 'cortado'
           ? `${size} · impresión${tone || ' a color'} sobre acrílico de ${l.thicknessMm} mm, cortada con su silueta`
           : `${size} · impresión UV sobre la placa${tone}`;
-    text(detail, MARGIN + 26, 9.5, BODY);
+    text(detail + turnLabel(l.rotation), MARGIN + 26, 9.5, BODY);
     y -= 22;
   }
 

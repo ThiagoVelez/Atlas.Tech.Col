@@ -110,3 +110,25 @@ describe('la imagen en el cartel', () => {
     expect(text).toContain('imagen ');
   });
 });
+
+describe('giro de la imagen', () => {
+  const logo: SignLogo = { src: PNG, x: 10, y: 5, widthCm: 40, aspect: 0.5, mode: 'cortado', material: 'blanco', thicknessMm: 5 };
+  const sign = (rotation?: number): AcrylicSign => ({ ...defaultSign('blanca'), texts: [], logo: { ...logo, ...(rotation !== undefined ? { rotation } : {}) } });
+
+  it('a 90° el rectángulo de 40 x 20 pasa a ocupar 20 x 40 alrededor de su centro', () => {
+    const b = polysBox(logoOutline(sign(90)))!;
+    expect(b.maxX - b.minX).toBeCloseTo(20, 5);
+    expect(b.maxY - b.minY).toBeCloseTo(40, 5);
+    expect((b.minX + b.maxX) / 2).toBeCloseTo(10, 5);
+    expect((b.minY + b.maxY) / 2).toBeCloseTo(5, 5);
+  });
+
+  it('girar no cambia el área para cotizar y el PDF dice cuánto va girada', async () => {
+    expect(quoteAreas(sign(33), new Map()).logoM2).toBeCloseTo(quoteAreas(sign(), new Map()).logoM2, 3);
+    const img = { bytes: '\xff\xd8\xff', width: 30, height: 20 };
+    const pdf = buildAcrylicPdf({ sign: sign(-45), fonts: new Map(), wallLabel: 'Blanca' }, { dia: img, angulo: img });
+    const text = new TextDecoder('latin1').decode(new Uint8Array(await pdf.arrayBuffer()));
+    expect(text).toContain('girado 45');
+    expect(text).toContain('izquierda');
+  });
+});

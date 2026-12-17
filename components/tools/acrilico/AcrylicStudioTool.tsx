@@ -19,6 +19,7 @@ import {
   Plus,
   Redo2,
   RotateCcw,
+  RotateCw,
   Signpost,
   Sun,
   Trash2,
@@ -56,7 +57,7 @@ import {
 } from '../../../utils/acrilico/catalog';
 import { loadFonts } from '../../../utils/acrilico/fontLoader';
 import { textOutline, type GlyphFont } from '../../../utils/acrilico/glyphs';
-import { boxSize, logoMode, signBox, type Fonts } from '../../../utils/acrilico/plate';
+import { boxSize, logoMode, normalizeRotation, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import { buildAcrylicPdf, signSizeLabel, type AcrylicPdfShots } from '../../../utils/acrilico/reportPdf';
 import { MAX_TEXT_CHARS, MAX_TEXTS, loadSign, saveSign } from '../../../utils/acrilico/storage';
 import { SIGN_TEMPLATES } from '../../../utils/acrilico/templates';
@@ -176,6 +177,37 @@ const SizeControl: React.FC<{ label: string; value: number; min: number; max: nu
   );
 };
 
+/** Giro del elemento: deslizador de -180° a 180°, pasos de 15° y botón para dejarlo recto. */
+const RotationControl: React.FC<{ value: number | undefined; onChange: (deg: number) => void; what: string }> = ({ value, onChange, what }) => {
+  const deg = normalizeRotation(value);
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-1.5">
+        <p className="flex-1 text-xs text-neutral-600">
+          Giro <span className="font-semibold text-neutral-800">{deg}°</span>
+        </p>
+        <button type="button" onClick={() => onChange(normalizeRotation(deg - 15))} className={`${btn} w-9 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} aria-label={`Girar ${what} 15° a la izquierda`} title="Girar 15° a la izquierda">
+          <RotateCcw size={15} />
+        </button>
+        <button type="button" onClick={() => onChange(normalizeRotation(deg + 15))} className={`${btn} w-9 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} aria-label={`Girar ${what} 15° a la derecha`} title="Girar 15° a la derecha">
+          <RotateCw size={15} />
+        </button>
+        <button type="button" onClick={() => onChange(0)} disabled={!deg} className={`${btn} h-9 px-2.5 border border-neutral-300 text-xs text-neutral-700 hover:bg-neutral-100`} title={`Dejar ${what} recto`}>
+          Recto
+        </button>
+      </div>
+      <input type="range" min={-180} max={180} step={1} value={deg} onChange={(e) => onChange(Number(e.target.value))} aria-label={`Giro de ${what} en grados`} className="w-full accent-brand-emerald" />
+    </div>
+  );
+};
+
+/** Con giro 0 no se guarda el campo (el cartel queda igual que antes de existir el giro). */
+const withRotation = <T extends { rotation?: number },>(item: T, deg: number): T => {
+  const { rotation: _r, ...rest } = item;
+  const r = normalizeRotation(deg);
+  return (r ? { ...rest, rotation: r } : rest) as T;
+};
+
 /** Muestras de acabado (con selector de color cuando es 'color'). */
 const MaterialPicker: React.FC<{ value: MaterialId; color?: string; onChange: (m: MaterialId, color?: string) => void; label: string }> = ({ value, color, onChange, label }) => (
   <div className="space-y-1.5">
@@ -267,6 +299,7 @@ const TextEditor: React.FC<{ text: SignText; fonts: Fonts; onChange: (t: SignTex
       </div>
     </div>
     <SizeControl label="Alto de las letras" what="el texto" value={text.heightCm} min={2} max={150} onChange={(v) => onChange({ ...text, heightCm: clampTextHeight(v) })} />
+    <RotationControl what="el texto" value={text.rotation} onChange={(deg) => onChange(withRotation(text, deg))} />
     <div className="grid grid-cols-2 gap-2">
       <button type="button" onClick={() => onChange({ ...text, x: 0 })} className={`${btn} self-end h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} title="Centrar el texto a lo ancho del cartel">
         <AlignCenterHorizontal size={15} /> Centrar
@@ -457,6 +490,7 @@ const ImageSection: React.FC<{ sign: AcrylicSign; set: (s: AcrylicSign) => void;
             <ToneEditor logo={l} hasForm={hasForm} onChange={(tone) => l && set({ ...sign, logo: { ...withoutTone(l), ...tone } })} />
           )}
           <SizeControl label="Ancho" what="la imagen" value={l.widthCm} min={3} max={300} onChange={(v) => setLogo({ widthCm: clampLogoWidth(v) })} />
+          <RotationControl what="la imagen" value={l.rotation} onChange={(deg) => set({ ...sign, logo: withRotation(l, deg) })} />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setLogo({ x: 0 })} className={`${btn} self-end h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`} title="Centrar la imagen a lo ancho del cartel">
               <AlignCenterHorizontal size={15} /> Centrar
@@ -556,7 +590,7 @@ const SidePanel: React.FC<PanelProps> = ({ sign, set, fonts, selectedId, setSele
             }}
           />
         ) : (
-          <p className="text-[11px] text-neutral-500">Toca un texto (aquí o en el tablero) para cambiar la fuente, el tamaño, el color y el acabado. En el tablero se arrastra para moverlo y con la manija de la esquina se agranda o encoge.</p>
+          <p className="text-[11px] text-neutral-500">Toca un texto (aquí o en el tablero) para cambiar la fuente, el tamaño, el giro, el color y el acabado. En el tablero se arrastra para moverlo y con la manija de la esquina se agranda o encoge.</p>
         )}
       </Section>
 

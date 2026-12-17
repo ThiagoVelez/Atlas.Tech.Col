@@ -18,6 +18,7 @@ import {
   isPlateShape,
   isRim,
 } from './catalog';
+import { normalizeRotation } from './plate';
 import type { AcrylicSign, Plate, Point, SignLogo, SignText } from './types';
 
 export const STORAGE_KEY = 'atlastech:acrilico:v1';
@@ -41,6 +42,7 @@ const parseText = (raw: unknown): SignText | null => {
     material: pick(t.material, isMaterial, 'negro'),
     ...(isHex(t.color) ? { color: t.color } : {}),
     thicknessMm: num(t.thicknessMm) ? Math.max(1, Math.min(50, Math.round(t.thicknessMm))) : 5,
+    ...(normalizeRotation(t.rotation) ? { rotation: normalizeRotation(t.rotation) } : {}),
   };
 };
 
@@ -97,6 +99,7 @@ const parseLogo = (raw: unknown): SignLogo | undefined => {
     ...(isHex(l.color) ? { color: l.color } : {}),
     ...(isHex(l.tint) ? { tint: l.tint } : l.grayscale === true ? { grayscale: true } : {}),
     thicknessMm: num(l.thicknessMm) ? Math.max(2, Math.min(30, Math.round(l.thicknessMm))) : 5,
+    ...(normalizeRotation(l.rotation) ? { rotation: normalizeRotation(l.rotation) } : {}),
     ...forms,
   };
 };

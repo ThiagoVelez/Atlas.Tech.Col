@@ -14,7 +14,7 @@ import { captureDistance, shotCrop } from '../../../utils/neon/shot';
 import { designWall } from '../../../utils/neon/walls';
 import { canBeDoubleSided, hardwareHex, materialHex, materialInfo } from '../../../utils/acrilico/catalog';
 import { groupShapes, polysBox } from '../../../utils/acrilico/glyphs';
-import { boxSize, logoMode, logoOutline, logoShape, placedText, plateDepthCm, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
+import { boxSize, logoMode, logoOutline, logoShape, normalizeRotation, placedText, plateDepthCm, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
 import WallPlane from '../neon/WallPlane';
 
@@ -239,7 +239,8 @@ const PrintedLogo: React.FC<{ sign: AcrylicSign; mode: AcrylicMode }> = ({ sign,
   const texture = useImageTexture(logo?.src, false, logo?.tint, !!logo?.grayscale);
   if (!logo || !texture) return null;
   return (
-    <mesh position={[logo.x / 100, -logo.y / 100, 0.0006]}>
+    // En 3D la y va hacia arriba: el giro horario del tablero es un giro negativo en z.
+    <mesh position={[logo.x / 100, -logo.y / 100, 0.0006]} rotation={[0, 0, (-normalizeRotation(logo.rotation) * Math.PI) / 180]}>
       <planeGeometry args={[logo.widthCm / 100, (logo.widthCm * logo.aspect) / 100]} />
       <meshStandardMaterial map={texture} transparent alphaTest={0.05} roughness={0.4} emissiveMap={texture} emissive="#ffffff" emissiveIntensity={mode === 'noche' ? 0.06 : 0} />
     </mesh>
@@ -258,22 +259,35 @@ const LogoPiece: React.FC<{ sign: AcrylicSign; mode: AcrylicMode; kind: 'cortado
     const polys = kind === 'relieve' ? logoShape(sign) : logoOutline(sign);
     if (!polys.length) return null;
     const depth = vinyl ? 0.0012 : Math.max(0.002, l.thicknessMm / 1000);
-    return new THREE.ExtrudeGeometry(toShapes(polys), { depth, bevelEnabled: false, curveSegments: 1 });
-  }, [l?.x, l?.y, l?.widthCm, l?.shape, l?.outline, l?.thicknessMm, kind, vinyl]);
+    const geo = new THREE.ExtrudeGeometry(toShapes(polys), { depth, bevelEnabled: false, curveSegments: 1 });
+    if (kind === 'cortado') {
+      // La imagen se pega a la pieza con UV propios: cada punto se lleva al rectángulo de la imagen sin
+      // girar (así la impresión gira junto con el corte).
+      const w = l.widthCm / 100;
+      const h = (l.widthCm * l.aspect) / 100;
+      const cx = l.x / 100;
+      const cy = -l.y / 100;
+      const a = (normalizeRotation(l.rotation) * Math.PI) / 180;
+      const c = Math.cos(a);
+      const sn = Math.sin(a);
+      const pos = geo.getAttribute('position');
+      const uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        const dx = pos.getX(i) - cx;
+        const dy = pos.getY(i) - cy;
+        uv[i * 2] = (dx * c - dy * sn) / w + 0.5;
+        uv[i * 2 + 1] = (dx * sn + dy * c) / h + 0.5;
+      }
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
+    return geo;
+  }, [l?.x, l?.y, l?.widthCm, l?.aspect, l?.rotation, l?.shape, l?.outline, l?.thicknessMm, kind, vinyl]);
   useDispose(geometry);
   const texture = useImageTexture(kind === 'cortado' ? l?.src : undefined, true, l?.tint, !!l?.grayscale);
   const halo = sign.lighting === 'halo';
   const materials = useMemo(() => {
     if (!l) return null;
     if (kind === 'cortado') {
-      // Las tapas de ExtrudeGeometry llevan UV = posición (m): la imagen se ajusta a su rectángulo.
-      if (texture) {
-        const w = l.widthCm / 100;
-        const h = (l.widthCm * l.aspect) / 100;
-        texture.repeat.set(1 / w, 1 / h);
-        texture.offset.set(-(l.x / 100 - w / 2) / w, -(-l.y / 100 - h / 2) / h);
-        texture.needsUpdate = true;
-      }
       const face = new THREE.MeshStandardMaterial({ color: '#ffffff', map: texture ?? undefined, roughness: 0.35 });
       return [face, edgeMaterial('blanco', undefined)];
     }
@@ -293,7 +307,7 @@ const LogoPiece: React.FC<{ sign: AcrylicSign; mode: AcrylicMode; kind: 'cortado
 
 const Halo: React.FC<{ sign: AcrylicSign; fonts: Fonts; night: boolean }> = ({ sign, fonts, night }) => {
   // Solo depende de la forma de lo que brilla: cambiar el color del LED o de la placa no lo redibuja.
-  const shapeKey = JSON.stringify([sign.texts.map((t) => [t.text, t.font, t.heightCm, t.x, t.y]), sign.logo && [sign.logo.x, sign.logo.y, sign.logo.widthCm, logoMode(sign)]]);
+  const shapeKey = JSON.stringify([sign.texts.map((t) => [t.text, t.font, t.heightCm, t.x, t.y, t.rotation ?? 0]), sign.logo && [sign.logo.x, sign.logo.y, sign.logo.widthCm, sign.logo.rotation ?? 0, logoMode(sign)]]);
   const data = useMemo(() => {
     if (typeof document === 'undefined') return null;
     const kind = logoMode(sign);

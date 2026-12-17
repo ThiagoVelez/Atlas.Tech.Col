@@ -12,25 +12,44 @@ import type { AcrylicSign, FontId, LogoMode, Plate, Point, SignLogo, SignText } 
 export type Fonts = ReadonlyMap<FontId, GlyphFont>;
 export type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
-/** Contornos del texto ya puestos en su lugar del cartel. */
+/** Giro en grados llevado a -180..180 (0 si no es un número). */
+export const normalizeRotation = (deg: unknown): number => {
+  if (typeof deg !== 'number' || !Number.isFinite(deg)) return 0;
+  const r = ((((Math.round(deg) + 180) % 360) + 360) % 360) - 180;
+  return r === -180 ? 180 : r;
+};
+
+/**
+ * Lleva un punto relativo al centro del elemento a su lugar en el cartel, girado `deg` grados.
+ * Con y hacia abajo (como el tablero), un ángulo positivo se ve en sentido horario.
+ */
+export const placer = (cx: number, cy: number, deg = 0) => {
+  const a = (normalizeRotation(deg) * Math.PI) / 180;
+  if (!a) return ([x, y]: Point): Point => [cx + x, cy + y];
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return ([x, y]: Point): Point => [cx + x * c - y * s, cy + x * s + y * c];
+};
+
+/** Contornos del texto ya puestos (y girados) en su lugar del cartel. */
 export const placedText = (t: SignText, fonts: Fonts): Point[][] => {
   const font = fonts.get(t.font);
   if (!font) return [];
-  return textOutline(font, t.font, t.text, t.heightCm).polys.map((p) => p.map(([x, y]) => [x + t.x, y + t.y] as Point));
+  const put = placer(t.x, t.y, t.rotation);
+  return textOutline(font, t.font, t.text, t.heightCm).polys.map((p) => p.map(put));
 };
 
-const scaleLogo = (l: SignLogo, polys: readonly Point[][]): Point[][] =>
-  polys.map((p) => p.map(([x, y]) => [l.x + x * l.widthCm, l.y + y * l.widthCm] as Point));
+const scaleLogo = (l: SignLogo, polys: readonly Point[][]): Point[][] => {
+  const put = placer(l.x, l.y, l.rotation);
+  return polys.map((p) => p.map(([x, y]) => put([x * l.widthCm, y * l.widthCm])));
+};
 
-const logoRect = (l: SignLogo): Point[] => {
+/** Esquinas de la imagen (giradas), en orden: arriba-izq., arriba-der., abajo-der., abajo-izq. */
+export const logoRect = (l: SignLogo): Point[] => {
   const w = l.widthCm / 2;
   const h = (l.widthCm * l.aspect) / 2;
-  return [
-    [l.x - w, l.y - h],
-    [l.x + w, l.y - h],
-    [l.x + w, l.y + h],
-    [l.x - w, l.y + h],
-  ];
+  const put = placer(l.x, l.y, l.rotation);
+  return ([[-w, -h], [w, -h], [w, h], [-w, h]] as Point[]).map(put);
 };
 
 /** Modo real de la imagen en este cartel (sin placa no se puede imprimir encima). */
@@ -178,8 +197,8 @@ const silhouetteKey = (sign: AcrylicSign) => {
   return JSON.stringify([
     sign.plate.marginCm,
     sign.doubleSided && canBeDoubleSided(sign.mounting),
-    sign.texts.map((t) => [t.text, t.font, t.heightCm, t.x, t.y]),
-    l ? [l.x, l.y, l.widthCm, l.aspect, logoMode(sign), idOf(l.outline), idOf(l.shape)] : null,
+    sign.texts.map((t) => [t.text, t.font, t.heightCm, t.x, t.y, t.rotation ?? 0]),
+    l ? [l.x, l.y, l.widthCm, l.aspect, l.rotation ?? 0, logoMode(sign), idOf(l.outline), idOf(l.shape)] : null,
   ]);
 };
 

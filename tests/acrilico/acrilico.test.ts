@@ -93,6 +93,13 @@ describe('guardado', () => {
     expect(bad.tint).toBeUndefined();
     expect(bad.grayscale).toBeUndefined();
   });
+  it('el giro se guarda normalizado y un valor manipulado se descarta', () => {
+    const base = { id: 'a', text: 'Hola', font: 'josefin', heightCm: 10 };
+    expect(parseSign({ texts: [{ ...base, rotation: 370 }] })!.texts[0].rotation).toBe(10);
+    expect(parseSign({ texts: [{ ...base, rotation: -90 }] })!.texts[0].rotation).toBe(-90);
+    expect(parseSign({ texts: [{ ...base, rotation: 0 }] })!.texts[0].rotation).toBeUndefined();
+    expect(parseSign({ texts: [{ ...base, rotation: 'mucho' }] })!.texts[0].rotation).toBeUndefined();
+  });
   it('las plantillas sobreviven al guardado', () => {
     for (const t of SIGN_TEMPLATES) {
       const sign = t.build('ladrillo');

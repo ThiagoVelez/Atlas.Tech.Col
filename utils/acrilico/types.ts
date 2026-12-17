@@ -32,6 +32,8 @@ export type SignText = {
   color?: string;
   /** Espesor de la letra en milímetros (cuánto sobresale). */
   thicknessMm: number;
+  /** Giro en grados alrededor de su centro (positivo = horario, como se ve de frente). */
+  rotation?: number;
 };
 
 /**
@@ -63,6 +65,8 @@ export type SignLogo = {
   tint?: string;
   grayscale?: boolean;
   thicknessMm: number;
+  /** Giro en grados alrededor de su centro (positivo = horario, como se ve de frente). */
+  rotation?: number;
   shape?: Point[][];
   outline?: Point[][];
 };

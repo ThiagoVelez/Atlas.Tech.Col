@@ -5,7 +5,7 @@
  */
 import React, { useMemo, useRef, useState, useDeferredValue } from 'react';
 import { materialHex, materialInfo } from '../../../utils/acrilico/catalog';
-import { boxSize, logoMode, logoOutline, logoShape, placedText, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
+import { boxSize, logoMode, logoOutline, logoShape, normalizeRotation, placedText, placer, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
 
 /** Manija redonda de la esquina para agrandar o encoger (arrastrándola). */
@@ -39,11 +39,13 @@ const LogoArt: React.FC<{ sign: AcrylicSign; unit: number; onPointerDown: (e: Re
   const h = l.widthCm * l.aspect;
   const x = l.x - l.widthCm / 2;
   const y = l.y - h / 2;
+  // El rectángulo de la imagen gira alrededor de su centro (las formas ya vienen giradas).
+  const turn = normalizeRotation(l.rotation) ? `rotate(${normalizeRotation(l.rotation)} ${l.x} ${l.y})` : undefined;
   if (mode === 'relieve') {
     const d = pathData(logoShape(sign));
     return (
       <g className="cursor-move" onPointerDown={onPointerDown}>
-        <rect x={x} y={y} width={l.widthCm} height={h} fill="transparent" />
+        <rect x={x} y={y} width={l.widthCm} height={h} fill="transparent" transform={turn} />
         {sign.lighting === 'halo' && <path d={d} fill="none" stroke={sign.ledColor} strokeOpacity={0.55} strokeWidth={unit * 0.9} strokeLinejoin="round" />}
         <path
           d={d}
@@ -80,6 +82,7 @@ const LogoArt: React.FC<{ sign: AcrylicSign; unit: number; onPointerDown: (e: Re
       )}
       <g clipPath={cut ? 'url(#acr-logo-cut)' : undefined}>
         <image
+          transform={turn}
           href={l.src}
           x={x}
           y={y}
@@ -244,6 +247,7 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
             y={shown.logo.y - (shown.logo.widthCm * shown.logo.aspect) / 2 - unit}
             width={shown.logo.widthCm + unit * 2}
             height={shown.logo.widthCm * shown.logo.aspect + unit * 2}
+            transform={normalizeRotation(shown.logo.rotation) ? `rotate(${normalizeRotation(shown.logo.rotation)} ${shown.logo.x} ${shown.logo.y})` : undefined}
             fill="none"
             stroke="#00d26a"
             strokeDasharray={`${unit} ${unit * 0.6}`}
@@ -251,15 +255,12 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
             pointerEvents="none"
           />
         )}
-        {shown.logo && selectedId === 'logo' && (
-          <ResizeHandle
-            x={shown.logo.x + shown.logo.widthCm / 2 + unit}
-            y={shown.logo.y + (shown.logo.widthCm * shown.logo.aspect) / 2 + unit}
-            unit={unit}
-            label="Arrastra para agrandar o encoger la imagen"
-            onPointerDown={startResize('logo', shown.logo.x, shown.logo.y)}
-          />
-        )}
+        {shown.logo && selectedId === 'logo' && (() => {
+          // Manija en la esquina de abajo a la derecha, girada con la imagen.
+          const l = shown.logo;
+          const [hx, hy] = placer(l.x, l.y, l.rotation)([l.widthCm / 2 + unit, (l.widthCm * l.aspect) / 2 + unit]);
+          return <ResizeHandle x={hx} y={hy} unit={unit} label="Arrastra para agrandar o encoger la imagen" onPointerDown={startResize('logo', l.x, l.y)} />;
+        })()}
 
         {shown.texts.map((t) => {
           const polys = placedText(t, fonts);
