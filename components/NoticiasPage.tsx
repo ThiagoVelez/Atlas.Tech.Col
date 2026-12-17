@@ -147,7 +147,7 @@ const ChristmasCard: React.FC<{ item: NewsItem; now: number }> = ({ item, now })
           src="/mascota-navidad.webp"
           sizes="(min-width: 768px) 300px, 256px"
           alt="La mascota de Atlas Tech Col con gorro de Navidad"
-          className="w-full h-auto mix-blend-multiply mascot-bob"
+          className="w-full h-auto mascot-bob"
           priority
         />
         <span
@@ -209,7 +209,7 @@ const NewsCard: React.FC<{ item: NewsItem }> = ({ item }) => (
 /** Cuando no hay noticias vigentes. */
 const EmptyNews: React.FC = () => (
   <div className="rounded-3xl border border-brand-border bg-white p-8 sm:p-12 text-center">
-    <Picture src="/mascota-atlas.webp" sizes="160px" alt="" className="w-32 sm:w-40 h-auto mx-auto mix-blend-multiply mascot-bob" />
+    <Picture src="/mascota-atlas.webp" sizes="160px" alt="" className="w-32 sm:w-40 h-auto mx-auto mascot-bob" />
     <h2 className="mt-4 text-2xl font-bold font-display text-neutral-900">Pronto publicaremos novedades</h2>
     <p className="mt-2 text-neutral-600 max-w-md mx-auto">
       Aquí contaremos los lanzamientos, proyectos y eventos de Atlas Tech Col.
