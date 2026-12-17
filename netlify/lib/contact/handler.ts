@@ -47,6 +47,38 @@ const httpsUrl = (value: string | undefined) => {
 
 const withTimeout = (ms: number) => AbortSignal.timeout(ms);
 
+const MAX_TOKEN_CHARS = 4096;
+const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+/**
+ * Correo comprobado de quien envía: solo si trae una sesión de Supabase válida y su cuenta ya confirmó el
+ * correo. Así la confirmación nunca sale hacia una dirección que la persona no demostró que es suya
+ * (el formulario no sirve para mandarle correos a un tercero). null si no hay sesión o no se pudo comprobar.
+ */
+export const verifiedSenderEmail = async (req: Request, deps: ContactDeps): Promise<string | null> => {
+  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1];
+  if (!token || token.length > MAX_TOKEN_CHARS || !JWT_SHAPE.test(token)) return null;
+  const base = httpsUrl(deps.env.SUPABASE_URL || deps.env.VITE_SUPABASE_URL);
+  const apikey = (deps.env.SUPABASE_PUBLISHABLE_KEY || deps.env.VITE_SUPABASE_PUBLISHABLE_KEY || '').trim();
+  if (!base || !apikey) return null;
+  try {
+    const res = await deps.fetchImpl(`${base}/auth/v1/user`, {
+      method: 'GET',
+      headers: { apikey, Authorization: `Bearer ${token}` },
+      signal: withTimeout(5_000),
+    });
+    if (!res.ok) {
+      res.body?.cancel().catch(() => {});
+      return null;
+    }
+    const user = (await res.json()) as { email?: unknown; email_confirmed_at?: unknown; is_anonymous?: unknown } | null;
+    if (!user || user.is_anonymous === true || typeof user.email !== 'string' || !user.email_confirmed_at) return null;
+    return user.email.trim().toLowerCase();
+  } catch {
+    return null;
+  }
+};
+
 /** Inserta la fila con la clave secreta (salta RLS, que no deja insertar a nadie más). null = no configurado. */
 const saveMessage = async (deps: ContactDeps, data: ContactData, ticket: string): Promise<boolean | null> => {
   const base = httpsUrl(deps.env.SUPABASE_URL || deps.env.VITE_SUPABASE_URL);
@@ -177,9 +209,10 @@ export const handleContact = async (req: Request, deps: ContactDeps): Promise<Re
   // Si el servicio estaba configurado y ninguno funcionó, el mensaje se perdería: se avisa para que reintente.
   if (saved !== true && emailed !== true) return json(502, { error: 'No pudimos enviar tu mensaje en este momento. Intenta de nuevo o escríbenos por correo.' });
 
-  // Confirmación al cliente: solo con un remitente propio (con el de pruebas Resend solo entrega al dueño de la cuenta).
+  // Confirmación al cliente: solo con un remitente propio (con el de pruebas Resend solo entrega al dueño de la
+  // cuenta) y solo a un correo comprobado (el de su cuenta), para que nadie use el formulario contra un tercero.
   let confirmed = false;
-  if (emailed === true && deps.env.CONTACT_FROM_EMAIL?.trim()) {
+  if (emailed === true && deps.env.CONTACT_FROM_EMAIL?.trim() && (await verifiedSenderEmail(req, deps)) === result.data.email) {
     confirmed = (await sendEmail(deps, result.data.email, clientEmail(result.data, ticket), { idempotencyKey: `confirmacion-${ticket}` })) === true;
   }
 

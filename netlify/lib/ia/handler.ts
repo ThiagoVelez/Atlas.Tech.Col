@@ -4,6 +4,7 @@
  */
 import { createVerifyUser, type VerifyUser } from './auth';
 import { readLimited } from './body';
+import type { DailyQuota } from './dailyQuota';
 import { allowedOrigins, readConfig } from './config';
 import { buildSearchPrompt, searchWeb, type SearchResult, type SearchState } from './search';
 import { encodeEvent, TIMEOUT_MESSAGE, translateStream, type ChatEvent } from './stream';
@@ -55,6 +56,8 @@ export type ChatDeps = {
   timeoutMs?: number;
   /** Freno de la búsqueda en internet (por visitante y global). Sin él, no se busca. */
   allowSearch?: (key: string, now: number) => boolean;
+  /** Cupo diario compartido entre instancias (IA públicas). Sin él, solo cuentan los frenos por minuto. */
+  dailyQuota?: DailyQuota | null;
   /** Pausa de Tavily tras un fallo; se crea una vez por instancia. */
   searchState?: SearchState;
 };
@@ -135,6 +138,12 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
   const now = deps.now();
   if (!deps.allow(clientIp(req), now) || !deps.allowGlobal('global', now)) {
     return jsonError(429, 'Vas muy rápido. Espera un minuto y vuelve a escribir.');
+  }
+
+  if (deps.dailyQuota) {
+    const quota = await deps.dailyQuota(clientIp(req));
+    if (quota === 'over') return jsonError(429, 'Se acabó el cupo de hoy para esta herramienta. Vuelve mañana.');
+    if (quota === 'error') return jsonError(503, 'La IA no está disponible en este momento. Intenta de nuevo en unos minutos.');
   }
 
   // Esmeralda solo atiende a cuentas: la sesión se confirma con Supabase en el servidor, antes de leer

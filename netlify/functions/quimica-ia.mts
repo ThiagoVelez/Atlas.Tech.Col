@@ -5,11 +5,14 @@
 import { handleChat } from '../lib/ia/handler';
 import { QUIMICA_ROUTE } from '../lib/ia/quimica';
 import { createRateLimiter } from '../lib/ia/rateLimit';
+import { createDailyQuota } from '../lib/ia/dailyQuota';
 
 const allow = createRateLimiter(5, 60_000);
 const allowGlobal = createRateLimiter(30, 60_000);
+// Cupo diario compartido entre instancias (Supabase): 40 por visitante y 800 en total al día.
+const dailyQuota = createDailyQuota(process.env, fetch, 'quimica', { perVisitor: 40, global: 800 });
 
 export default (req: Request) =>
-  handleChat(req, { env: process.env, fetchImpl: fetch, allow, allowGlobal, now: Date.now }, QUIMICA_ROUTE);
+  handleChat(req, { env: process.env, fetchImpl: fetch, allow, allowGlobal, dailyQuota, now: Date.now }, QUIMICA_ROUTE);
 
 export const config = { path: '/api/quimica-ia' };

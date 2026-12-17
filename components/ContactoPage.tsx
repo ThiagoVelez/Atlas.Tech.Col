@@ -18,6 +18,7 @@ import {
 import Navbar from './Navbar';
 import { takeContactDraft } from '../utils/contactDraft';
 import { fetchOnce } from '../utils/http';
+import { supabase } from '../utils/supabase';
 import { PRIVACY_POLICY_VERSION } from '../content/legal';
 import { downloadRequestPdf, preloadRequestPdfLogo } from '../utils/requestPdf';
 
@@ -58,9 +59,11 @@ const cleanPayload = (payload: ContactPayload): ContactPayload => ({
  * lo guarda en Supabase y lo envía por correo con Resend; el código de referencia lo asigna él.
  */
 const sendToApi = async (payload: ContactPayload, botField: string): Promise<SendResult & { details?: string[] }> => {
+  // Con sesión iniciada se manda el token: el servidor solo envía la confirmación al correo comprobado de la cuenta.
+  const token = supabase ? (await supabase.auth.getSession().catch(() => null))?.data.session?.access_token : undefined;
   const response = await fetchOnce('/api/contact', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({
       ...cleanPayload(payload),
       // Autorización de tratamiento de datos (Ley 1581 de 2012): el servidor guarda la versión de la política.

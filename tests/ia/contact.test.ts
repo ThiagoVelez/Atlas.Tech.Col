@@ -95,11 +95,41 @@ describe('handleContact', () => {
     expect(fetchImpl.mock.calls.filter((c) => c[0] === 'https://api.resend.com/emails')).toHaveLength(1);
   });
 
-  test('con remitente propio también confirma al cliente', async () => {
-    const fetchImpl = vi.fn(async (..._args: unknown[]) => new Response("{}", { status: 200 }));
-    const res = await handleContact(post(valid), makeDeps({ env: { ...env, CONTACT_FROM_EMAIL: 'contacto@dominio.com' } }, fetchImpl as unknown as typeof fetch));
+  const TOKEN = 'aaa.bbb.ccc';
+  const authFetch = (user: unknown) =>
+    vi.fn(async (...args: unknown[]) =>
+      String(args[0]).endsWith('/auth/v1/user') ? new Response(JSON.stringify(user), { status: user ? 200 : 401 }) : new Response('{}', { status: 200 }),
+    );
+  const withToken = (body: unknown) => {
+    const r = post(body);
+    const headers = new Headers(r.headers);
+    headers.set('authorization', `Bearer ${TOKEN}`);
+    return new Request(r.url, { method: 'POST', headers, body: JSON.stringify(body) });
+  };
+  const fromEnv = { ...env, CONTACT_FROM_EMAIL: 'contacto@dominio.com', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x' };
+  const resendCalls = (f: ReturnType<typeof vi.fn>) => f.mock.calls.filter((c) => c[0] === 'https://api.resend.com/emails');
+
+  test('confirma al cliente solo si su cuenta comprobó ese mismo correo', async () => {
+    const fetchImpl = authFetch({ email: 'ana@correo.com', email_confirmed_at: '2026-01-01' });
+    const res = await handleContact(withToken(valid), makeDeps({ env: fromEnv }, fetchImpl as unknown as typeof fetch));
     expect((await res.json()).confirmacion_enviada).toBe(true);
-    expect(fetchImpl.mock.calls.filter((c) => c[0] === 'https://api.resend.com/emails')).toHaveLength(2);
+    expect(resendCalls(fetchImpl)).toHaveLength(2);
+  });
+
+  test('sin sesión no manda correos a la dirección escrita (no sirve contra un tercero)', async () => {
+    const fetchImpl = authFetch(null);
+    const res = await handleContact(post(valid), makeDeps({ env: fromEnv }, fetchImpl as unknown as typeof fetch));
+    expect((await res.json()).confirmacion_enviada).toBe(false);
+    expect(resendCalls(fetchImpl)).toHaveLength(1);
+  });
+
+  test('con sesión de otro correo, o sin confirmar, tampoco confirma', async () => {
+    for (const user of [{ email: 'otra@correo.com', email_confirmed_at: '2026-01-01' }, { email: 'ana@correo.com', email_confirmed_at: null }]) {
+      const fetchImpl = authFetch(user);
+      const res = await handleContact(withToken(valid), makeDeps({ env: fromEnv }, fetchImpl as unknown as typeof fetch));
+      expect((await res.json()).confirmacion_enviada).toBe(false);
+      expect(resendCalls(fetchImpl)).toHaveLength(1);
+    }
   });
 
   test('el campo trampa responde bien pero no envía nada', async () => {
