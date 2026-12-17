@@ -7,7 +7,7 @@
  * El código se comprueba en el servidor de Supabase.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyRound, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { cleanCode, isValidCode, newEnrollment, secondsLeft, verifiedFactorId, verifyCode, type Enrollment } from '../utils/mfa';
 
@@ -29,6 +29,7 @@ export const TwoStepPanel: React.FC<Props> = ({ step, onCancel, compact = false 
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [factorId, setFactorId] = useState<string | null>(null);
   const [code, setCode] = useState('');
+  const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadingQr, setLoadingQr] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,18 +141,39 @@ export const TwoStepPanel: React.FC<Props> = ({ step, onCancel, compact = false 
         <label htmlFor="dos-pasos-codigo" className="block text-sm font-semibold text-slate-900">
           Código de tu app
         </label>
+        {/* Seis cuadros a la vista; por debajo un solo campo real, así funcionan pegar el código y el autocompletado del celular. */}
         <div className="relative">
-          <KeyRound size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+          <div className="grid grid-cols-6 gap-2" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => {
+              const active = focused && (i === code.length || (code.length === 6 && i === 5));
+              return (
+                <span
+                  key={i}
+                  className={`flex h-12 items-center justify-center rounded-lg border bg-white font-mono text-xl font-semibold text-slate-900 transition-colors ${
+                    active ? 'border-brand-emeraldDark ring-2 ring-emerald-100' : code[i] ? 'border-slate-300' : 'border-slate-200'
+                  }`}
+                >
+                  {code[i] ?? (active ? <span className="h-5 w-px animate-pulse bg-slate-900" /> : '')}
+                </span>
+              );
+            })}
+          </div>
           <input
             id="dos-pasos-codigo"
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="\d{6}"
             maxLength={7}
-            placeholder="123456"
             value={code}
             onChange={(e) => setCode(cleanCode(e.target.value))}
-            className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-4 font-mono text-base tracking-[0.4em] text-slate-900 placeholder:tracking-normal placeholder:text-slate-400 focus:border-brand-emeraldDark focus:outline-none focus:ring-2 focus:ring-emerald-100"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onSelect={(e) => {
+              // El cursor siempre al final: se escribe y se borra en orden, cuadro por cuadro.
+              const el = e.currentTarget;
+              if (el.selectionStart !== el.value.length) el.setSelectionRange(el.value.length, el.value.length);
+            }}
+            className="absolute inset-0 h-full w-full cursor-text rounded-lg bg-transparent text-base text-transparent caret-transparent opacity-0 focus:outline-none"
           />
         </div>
         {error && (
