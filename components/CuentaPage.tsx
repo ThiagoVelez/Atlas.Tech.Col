@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, History, Loader2, Lock, LogOut, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Picture from './Picture';
 import TwoStepPanel from './TwoStepPanel';
+import PixelGlassBackground from './PixelGlassBackground';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
 import { signOutAndClear } from '../utils/auth';
@@ -53,7 +54,7 @@ const GREETING: Record<Mode, string> = {
 /** Cuenta de usuario: registro, inicio y cierre de sesión, y recuperar contraseña (Supabase Auth). */
 export const CuentaPage: React.FC = () => {
   const { user, loading, pendingUser, pending } = useAuth();
-  // El panel de dos pasos va debajo de la mascota: en pantallas anchas en el panel de la izquierda,
+  // En pantallas anchas el panel de dos pasos va a la izquierda y la mascota pasa a la derecha;
   // en el celular (donde la mascota es una franja arriba) en lugar del formulario.
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
   useEffect(() => {
@@ -209,6 +210,8 @@ export const CuentaPage: React.FC = () => {
           </div>
 
           <div className="hidden flex-1 flex-col justify-center gap-6 py-4 md:flex">
+            {/* Con la verificación en dos pasos la mascota se pasa al lado derecho y aquí queda el QR. */}
+            {!(twoStep && wide) && (
             <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-100 bg-[#e6efe8]">
               <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-emeraldDark" aria-hidden="true" />
@@ -221,6 +224,7 @@ export const CuentaPage: React.FC = () => {
                 className={`mx-auto h-auto ${twoStep ? 'max-h-[22vh]' : 'max-h-[38vh]'} w-auto mix-blend-multiply mascot-bob pb-5 pt-12`}
               />
             </div>
+            )}
             {twoStep && wide ? (
               <div className="mx-auto w-full max-w-sm">
                 <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} />
@@ -248,8 +252,24 @@ export const CuentaPage: React.FC = () => {
         </aside>
 
         {/* Formulario */}
-        <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
-          <section className="w-full max-w-sm space-y-6">
+        <div className="relative flex min-h-0 flex-1">
+        <PixelGlassBackground />
+        <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
+          <section className={`liquid-glass w-full rounded-3xl p-5 sm:p-8 space-y-6`}>
+            {twoStep && wide && (
+              <div className="relative -mx-2 -mt-2 overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-b from-[#e9f7ef]/80 to-white/30">
+                <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-emeraldDark" aria-hidden="true" />
+                  {greeting}
+                </span>
+                <Picture
+                  src="/mascota-atlas.webp"
+                  sizes="(min-width: 1024px) 384px, 40vw"
+                  alt="La mascota de Atlas Tech Col con su portátil"
+                  className="mx-auto h-auto max-h-[30vh] w-auto mix-blend-multiply mascot-bob pb-4 pt-12"
+                />
+              </div>
+            )}
             <div className="space-y-3">
               <p className="inline-flex items-center gap-1.5 rounded-full bg-[#d9e8dd] px-2.5 py-1 text-xs font-semibold text-emerald-900">
                 <UserRound size={12} aria-hidden="true" />
@@ -278,7 +298,7 @@ export const CuentaPage: React.FC = () => {
                 <div className="space-y-4">
                   <p className="text-sm text-slate-700">
                     Contraseña correcta para <strong className="break-all text-slate-900">{pendingUser?.email}</strong>. Para entrar falta el segundo paso:{' '}
-                    {twoStep === 'enroll' ? 'escanea el QR que está debajo de la mascota y escribe el código.' : 'escribe el código de tu app de autenticación, debajo de la mascota.'}
+                    {twoStep === 'enroll' ? 'escanea el QR de la izquierda con tu app de autenticación y escribe el código.' : 'escribe a la izquierda el código de tu app de autenticación.'}
                   </p>
                   <p className="text-xs text-slate-500">Así, aunque alguien conozca tu contraseña, no puede entrar sin tu celular.</p>
                 </div>
@@ -427,6 +447,7 @@ export const CuentaPage: React.FC = () => {
             )}
           </section>
         </main>
+        </div>
       </div>
     </div>
   );

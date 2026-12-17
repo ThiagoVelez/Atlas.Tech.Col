@@ -1,5 +1,5 @@
 /**
- * Verificación en dos pasos, debajo de la mascota en /cuenta. Sirve al registrarse y al iniciar sesión:
+ * Verificación en dos pasos, en /cuenta (a la izquierda, con la mascota a la derecha). Sirve al registrarse y al iniciar sesión:
  * - Sin app vinculada: QR para Google Authenticator o Microsoft Authenticator. Cada minuto se cambia por
  *   uno nuevo (con otra clave al azar), salvo mientras se escribe el código.
  * - Con la app ya vinculada: solo el campo del código (el QR no se vuelve a mostrar: quien sepa la
