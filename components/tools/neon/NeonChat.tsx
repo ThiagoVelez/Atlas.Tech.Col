@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Send, Sparkles, Square } from 'lucide-react';
 import { keepMounting } from '../../../utils/neon/acrylic';
+import UsageMeter from '../../UsageMeter';
 import { requestNeonDrawing } from '../../../utils/neon/aiClient';
 import { isDesignEmpty } from '../../../utils/neon/colors';
 import { MAX_PROMPT_CHARS } from '../../../netlify/lib/ia/neon';
@@ -61,10 +62,13 @@ export const NeonChat: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="px-4 pt-4 pb-3 border-b border-neutral-200">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-900">
-          <Sparkles size={16} className="text-brand-emerald" aria-hidden="true" />
-          Esmeralda dibuja por ti
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-900">
+            <Sparkles size={16} className="text-brand-emerald" aria-hidden="true" />
+            Esmeralda dibuja por ti
+          </h3>
+          <UsageMeter tool="neon" />
+        </div>
         <p className="mt-1 text-xs text-neutral-500">Arma el cartel con íconos de neón y texto; luego lo ajustas a mano.</p>
       </div>
 

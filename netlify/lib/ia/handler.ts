@@ -5,6 +5,7 @@
 import { createVerifyUser, type VerifyUser } from './auth';
 import { readLimited } from './body';
 import type { DailyQuota } from './dailyQuota';
+import { exhausted, type TokenQuota, type UsageSnapshot, type UsageTool } from './tokenQuota';
 import { allowedOrigins, readConfig } from './config';
 import { buildSearchPrompt, searchWeb, type SearchResult, type SearchState } from './search';
 import { encodeEvent, TIMEOUT_MESSAGE, translateStream, type ChatEvent } from './stream';
@@ -24,6 +25,8 @@ export type AIRoute = {
   allowSearch?: boolean;
   /** Si exige una sesión de Supabase válida (cerrado por defecto: sin Supabase configurado responde 503). */
   requireAuth?: boolean;
+  /** Herramienta para el uso en tokens (cupo de hoy y, en Esmeralda, de la semana). */
+  usageTool?: UsageTool;
 };
 
 export const SYSTEM_PROMPT = [
@@ -56,6 +59,8 @@ export type ChatDeps = {
   timeoutMs?: number;
   /** Freno de la búsqueda en internet (por visitante y global). Sin él, no se busca. */
   allowSearch?: (key: string, now: number) => boolean;
+  /** Uso en tokens guardado en Supabase. Sin él (desarrollo local) no se cuenta. */
+  tokenQuota?: TokenQuota | null;
   /** Cupo diario compartido entre instancias (IA públicas). Sin él, solo cuentan los frenos por minuto. */
   dailyQuota?: DailyQuota | null;
   /** Pausa de Tavily tras un fallo; se crea una vez por instancia. */
@@ -92,6 +97,22 @@ const errorStream = (message: string) => {
   );
 };
 
+const timeCo = (iso: string) =>
+  new Date(iso).toLocaleString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', hour: 'numeric', minute: '2-digit' });
+
+/** Sin cupo: el mensaje dice cuándo se restablece, y el uso va en la respuesta para el contador. */
+const usageError = (over: 'day' | 'week', snap: UsageSnapshot) =>
+  new Response(
+    JSON.stringify({
+      error:
+        over === 'week'
+          ? `Llegaste al límite de tokens de esta semana. Se restablece el ${timeCo(snap.week!.resetAt)}.`
+          : `Llegaste al límite de tokens de hoy. Se restablece el ${timeCo(snap.day.resetAt)}.`,
+      usage: snap,
+    }),
+    { status: 429, headers: { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' } },
+  );
+
 const providerMessage = (status: number) => {
   // OpenRouter también responde 429 por el límite por minuto: no se manda al visitante a esperar hasta mañana.
   if (status === 429) return 'Se alcanzó el cupo gratuito de la IA. Intenta de nuevo en unos minutos; si sigue igual, vuelve mañana.';
@@ -113,6 +134,7 @@ export const CHAT_ROUTE: AIRoute = {
   reasoning: false,
   allowSearch: true,
   requireAuth: true,
+  usageTool: 'chat',
 };
 
 /** Si dan más de esto para el modelo después de buscar, se le dejan igual unos segundos. */
@@ -148,6 +170,7 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
 
   // Esmeralda solo atiende a cuentas: la sesión se confirma con Supabase en el servidor, antes de leer
   // el cuerpo, de buscar en internet o de llamar al modelo.
+  let userId: string | undefined;
   if (route.requireAuth) {
     const auth = await (deps.verifyUser ?? createVerifyUser(deps.env, deps.fetchImpl))(req);
     if (!auth.ok) {
@@ -157,6 +180,26 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
     }
     if (deps.allowUser && !deps.allowUser(auth.userId, now)) {
       return jsonError(429, 'Vas muy rápido. Espera un minuto y vuelve a escribir.');
+    }
+    userId = auth.userId;
+  }
+
+  // Uso en tokens: si ya se gastó el cupo de hoy (o de la semana en Esmeralda), no se llama al modelo.
+  let usageBucket: string | null = null;
+  let usageBefore: UsageSnapshot | null = null;
+  if (route.usageTool && deps.tokenQuota) {
+    try {
+      const bucket = await deps.tokenQuota.bucket(route.usageTool, { userId, ip: clientIp(req) });
+      const snap = await deps.tokenQuota.snapshot(route.usageTool, bucket);
+      if (snap !== 'missing') {
+        const over = exhausted(snap);
+        if (over) return usageError(over, snap);
+        usageBucket = bucket;
+        usageBefore = snap;
+      } else console.warn('[ia] falta la migración 20260106 en Supabase: el uso en tokens no se cuenta');
+    } catch {
+      console.warn('[ia] no se pudo revisar el uso en tokens');
+      return jsonError(503, 'La IA no está disponible en este momento. Intenta de nuevo en unos minutos.');
     }
   }
 
@@ -217,6 +260,8 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
           ...body.messages,
         ],
         stream: true,
+        // OpenRouter informa los tokens gastados en el último fragmento (para el contador de uso).
+        ...(config.baseUrl.includes('openrouter.ai') ? { usage: { include: true } } : {}),
         max_tokens: route.maxTokens,
         reasoning: { enabled: route.reasoning },
       }),
@@ -241,8 +286,24 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
 
   // El límite de tiempo deja de correr cuando la respuesta termina.
   const stopTimer = new TransformStream<Uint8Array, Uint8Array>({ flush: () => clearTimeout(timer) });
+  const promptChars =
+    route.systemPrompt.length + (search ? buildSearchPrompt(search).length : 0) + body.messages.reduce((n, m) => n + m.content.length, 0);
   const translated = translateStream(upstream.body, {
     isTimedOut: () => timedOut,
+    promptChars,
+    onUsage: async (tokens) => {
+      if (!usageBucket || !usageBefore || !deps.tokenQuota) return null;
+      try {
+        await deps.tokenQuota.add(usageBucket, tokens);
+      } catch {
+        console.warn('[ia] no se pudo guardar el uso en tokens');
+      }
+      const b = usageBefore;
+      return {
+        type: 'usage',
+        usage: { ...b, day: { ...b.day, used: b.day.used + tokens }, ...(b.week ? { week: { ...b.week, used: b.week.used + tokens } } : {}) },
+      };
+    },
     // Si el visitante corta, se cancela la llamada al proveedor y se detiene el reloj.
     onCancel: () => {
       clearTimeout(timer);

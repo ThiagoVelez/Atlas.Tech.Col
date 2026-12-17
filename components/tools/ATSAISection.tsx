@@ -3,6 +3,7 @@
  * aquí, solo si la persona lo autoriza, se envía el texto de su CV SIN datos personales para pedir
  * un perfil profesional, logros reescritos y consejos a la medida. La IA no cambia el puntaje.
  */
+import UsageMeter from '../UsageMeter';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, CircleAlert, Lock, Sparkles, Square } from 'lucide-react';
 import { streamAI } from '../../utils/ia/chatClient';
@@ -100,10 +101,11 @@ export const ATSAISection: React.FC<{
   };
 
   return (
-    <section className="rounded-3xl border border-emerald-200 bg-gradient-to-b from-emerald-50/70 to-white p-5 sm:p-7" aria-labelledby="ats-ia">
+    <section className="relative rounded-3xl border border-emerald-200 bg-gradient-to-b from-emerald-50/70 to-white p-5 sm:p-7" aria-labelledby="ats-ia">
+      <UsageMeter tool="ats" className="float-right ml-2" />
       <div className="flex items-start gap-3">
         <Icon glowing={busy} />
-        <div>
+        <div className="flex-1">
           <h4 id="ats-ia" className="text-lg font-extrabold font-display text-neutral-900 flex flex-wrap items-center gap-2">
             Mejora tu hoja de vida con Esmeralda
             <span className="px-2 py-0.5 rounded-md bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-wider">IA · Opcional</span>

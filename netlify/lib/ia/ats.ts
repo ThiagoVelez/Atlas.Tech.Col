@@ -68,4 +68,4 @@ export const validateATSBody = (raw: unknown): Result => {
 };
 
 // Netlify corta la función a los 30 s: respuesta corta (~220 palabras) y límite propio de 26 s para avisar a tiempo.
-export const ATS_ROUTE: AIRoute = { systemPrompt: ATS_SYSTEM_PROMPT, validate: validateATSBody, maxTokens: 700, reasoning: false, timeoutMs: 26_000 };
+export const ATS_ROUTE: AIRoute = { systemPrompt: ATS_SYSTEM_PROMPT, validate: validateATSBody, maxTokens: 700, reasoning: false, timeoutMs: 26_000, usageTool: 'ats' };

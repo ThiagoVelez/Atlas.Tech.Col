@@ -1,3 +1,4 @@
+import UsageMeter from './UsageMeter';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Atom, AtomIcon, BarChart3, BookOpen, ChevronDown, Circle, CircleDot, FlaskConical, Link, Link2, Loader2, Plus, RefreshCw, Scale, Share2, Sparkles, Tag, Undo2, X } from 'lucide-react';
 import { MoleculeSandbox3D } from './MoleculeSandbox3D';
@@ -206,6 +207,10 @@ export const Chemistry3DTool: React.FC<Chemistry3DToolProps> = ({ isOpen, onClos
           )}
 
           <div className={compact ? '' : 'mt-4 border-t border-slate-200 pt-4'}>
+            <div className="mb-2 flex items-center justify-end gap-2 text-[11px] text-slate-500">
+              Uso de la IA hoy
+              <UsageMeter tool="quimica" />
+            </div>
             <button
               onClick={pedirAnalisis}
               disabled={analisis.busy || atoms.length === 0}

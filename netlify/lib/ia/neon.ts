@@ -60,4 +60,5 @@ export const NEON_ROUTE: AIRoute = {
   reasoning: false,
   timeoutMs: 26_000,
   requireAuth: false,
+  usageTool: 'neon',
 };

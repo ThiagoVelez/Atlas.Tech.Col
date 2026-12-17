@@ -3,6 +3,7 @@
  * Usa fetch normal (no fetchOnce): una respuesta de la IA puede tardar más de 15 s y cada envío es único.
  */
 import type { ChatEvent } from '../../netlify/lib/ia/stream';
+import { publishUsage } from './usage';
 import type { ChatMessage } from '../../netlify/lib/ia/validate';
 
 export type { ChatEvent, ChatMessage };
@@ -30,7 +31,7 @@ const OFFLINE = 'No hay conexión con la IA. Revisa tu internet e intenta de nue
 const CUT = 'La respuesta se cortó. Intenta de nuevo.';
 
 const isEvent = (value: unknown): value is ChatEvent =>
-  !!value && typeof value === 'object' && ['reasoning', 'content', 'error', 'done', 'sources'].includes((value as { type?: string }).type ?? '');
+  !!value && typeof value === 'object' && ['reasoning', 'content', 'error', 'done', 'sources', 'usage'].includes((value as { type?: string }).type ?? '');
 
 const isWebUrl = (value: unknown) => {
   if (typeof value !== 'string') return false;
@@ -84,8 +85,10 @@ export const streamAI = async (endpoint: string, body: unknown, { signal, onEven
   if (!res.ok || !res.body) {
     let message = UNAVAILABLE;
     try {
-      const data = (await res.json()) as { error?: unknown };
+      const data = (await res.json()) as { error?: unknown; usage?: unknown };
       if (typeof data.error === 'string' && data.error) message = data.error;
+      // Sin cupo: el servidor manda el uso para que el contador muestre el tope.
+      if (data.usage) publishUsage(data.usage);
     } catch {
       /* la respuesta no era JSON: se usa el mensaje propio */
     }
@@ -101,6 +104,8 @@ export const streamAI = async (endpoint: string, body: unknown, { signal, onEven
     try {
       const parsed: unknown = JSON.parse(line);
       if (isEvent(parsed)) {
+        // El uso actualizado va al contador; no es parte de la respuesta.
+        if (parsed.type === 'usage') return publishUsage(parsed.usage);
         const event = cleanSources(parsed);
         if (event) emit(event);
       }

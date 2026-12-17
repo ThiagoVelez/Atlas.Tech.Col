@@ -5,9 +5,11 @@
  */
 import { handleChat } from '../lib/ia/handler';
 import { createChatLimiters } from '../lib/ia/chatLimits';
+import { createTokenQuota } from '../lib/ia/tokenQuota';
 
 const limiters = createChatLimiters();
+const tokenQuota = createTokenQuota(process.env, fetch);
 
-export default (req: Request) => handleChat(req, { env: process.env, fetchImpl: fetch, ...limiters, now: Date.now });
+export default (req: Request) => handleChat(req, { env: process.env, fetchImpl: fetch, ...limiters, tokenQuota, now: Date.now });
 
 export const config = { path: '/api/chat' };

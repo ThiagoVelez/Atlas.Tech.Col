@@ -8,6 +8,7 @@ import { streamChat, type ChatMessage } from '../utils/ia/chatClient';
 import { renderText } from '../utils/ia/renderText';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
+import UsageMeter from './UsageMeter';
 import {
   deleteConversation,
   listConversations,
@@ -75,6 +76,12 @@ const EsmeraldaChat: React.FC = () => {
   const [conversationId, setConversationId] = useState(newConversationId);
   // Historial guardado (solo con sesión). Sin sesión, la lista se arma con la conversación actual.
   const { user } = useAuth();
+  // Token de la sesión para el contador de uso (se renueva cuando Supabase renueva la sesión).
+  const [usageToken, setUsageToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (!supabase || !user) return setUsageToken(null);
+    void supabase.auth.getSession().then(({ data }) => setUsageToken(data.session?.access_token ?? null));
+  }, [user]);
   const [saved, setSaved] = useState<ConversationSummary[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const userId = user?.id ?? null;
@@ -447,6 +454,8 @@ const EsmeraldaChat: React.FC = () => {
           >
             <EsmeraldaIcon size={24} />
           </button>
+          <div className="flex items-center gap-1.5">
+          <UsageMeter tool="chat" accessToken={usageToken} />
           {!empty && (
             <button
               type="button"
@@ -457,6 +466,13 @@ const EsmeraldaChat: React.FC = () => {
               <SquarePen size={18} aria-hidden="true" />
             </button>
           )}
+          </div>
+        </div>
+        {/* Escritorio: el contador de uso arriba a la derecha. */}
+        <div className="pointer-events-none sticky z-30 hidden h-0 justify-end px-4 lg:flex" style={{ top: navHeight }}>
+          <div className="pointer-events-auto pt-3">
+            <UsageMeter tool="chat" accessToken={usageToken} />
+          </div>
         </div>
 
         {empty ? (
