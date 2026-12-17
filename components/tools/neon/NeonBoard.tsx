@@ -25,6 +25,7 @@ import {
   type PartHit,
 } from '../../../utils/neon/edit';
 import { angleFrom, normalizeDeg, rotatePoint, snapAngle } from '../../../utils/neon/rotate';
+import { layoutHandles, nearestHandle } from '../../../utils/neon/handles';
 import { textToColoredPaths } from '../../../utils/neon/font';
 import { iconColoredPaths } from '../../../utils/neon/icons';
 import { designPaths, smoothPath } from '../../../utils/neon/geometry';
@@ -59,7 +60,7 @@ type Drag =
   | { kind: 'draw'; points: Point[] }
   // Curvas (vector): mover un nodo, una manija, o arrastrar la línea para curvarla (o tocarla para agregar un nodo).
   | { kind: 'node'; id: string; index: number; from: Point; to: Point }
-  | { kind: 'handle'; id: string; index: number; which: 'i' | 'o'; to: Point }
+  | { kind: 'handle'; id: string; index: number; which: 'i' | 'o'; from: Point; to: Point }
   | { kind: 'bend'; id: string; seg: number; t: number; from: Point; to: Point }
   | { kind: 'line'; from: Point; to: Point }
   | { kind: 'move'; id: string; from: Point; to: Point }
@@ -232,6 +233,8 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
     }
     return out;
   };
+  /** Las manijas como se ven: con largo mínimo, sin encimarse con las del nodo elegido. */
+  const shownHandles = (path: VPath) => layoutHandles(path, visibleHandles(path), activeNode, nodeSize * 2.2, nodeSize * 1.4);
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
@@ -263,12 +266,22 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       const grab = handle * (e.pointerType === 'touch' ? 1.6 : 1.1);
       const near = (q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= grab;
       if (curveStroke && curvePath) {
-        const h = visibleHandles(curvePath).find(({ index, which }) => near(curvePath.nodes[index][which]));
-        if (h) {
-          setDrag({ kind: 'handle', id: curveStroke.id, index: h.index, which: h.which, to: p });
+        // Se agarra lo más cercano al toque (manija o nodo), no lo primero de la lista: con manijas y
+        // nodos juntos se tomaba el equivocado.
+        const h = nearestHandle(shownHandles(curvePath), p, grab);
+        let nodeIndex = -1;
+        let nodeDist = Infinity;
+        curvePath.nodes.forEach((nd, i) => {
+          const d = Math.hypot(p[0] - nd.p[0], p[1] - nd.p[1]);
+          if (near(nd.p) && d < nodeDist) {
+            nodeIndex = i;
+            nodeDist = d;
+          }
+        });
+        if (h && Math.hypot(p[0] - h.at[0], p[1] - h.at[1]) <= nodeDist) {
+          setDrag({ kind: 'handle', id: curveStroke.id, index: h.index, which: h.which, from: p, to: p });
           return;
         }
-        const nodeIndex = curvePath.nodes.findIndex((nd) => near(nd.p));
         if (nodeIndex >= 0) {
           setActiveNode(nodeIndex);
           setActiveSeg(null);
@@ -369,7 +382,7 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
       const [dx, dy] = [drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]];
       if (Math.hypot(dx, dy) > 0.05) set(translateElement(design, drag.id, dx, dy));
     } else if (drag.kind === 'node' || drag.kind === 'handle' || drag.kind === 'bend') {
-      const moved = drag.kind === 'handle' || Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > handle * 0.25;
+      const moved = Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > handle * 0.25;
       if (drag.kind === 'bend' && !moved && curvePath) {
         // Un toque sobre la línea solo elige ese tramo (muestra sus manijas). Para agregar un nodo hay que
         // tocar dos veces en el mismo lugar: antes cada clic ponía un nodo nuevo y llenaba la línea de puntos.
@@ -408,7 +421,8 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
   function draggedPath(d: Drag | null): VPath | null {
     if (!d || !curvePath) return null;
     if (d.kind === 'node') return moveNode(curvePath, d.index, [curvePath.nodes[d.index].p[0] + d.to[0] - d.from[0], curvePath.nodes[d.index].p[1] + d.to[1] - d.from[1]]);
-    if (d.kind === 'handle') return moveHandle(curvePath, d.index, d.which, d.to);
+    // La manija va al dedo solo cuando de verdad se arrastra: un toque no la cambia (puede verse más larga de lo que es).
+    if (d.kind === 'handle') return Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) > handle * 0.25 ? moveHandle(curvePath, d.index, d.which, d.to) : null;
     if (d.kind === 'bend') return bendSegment(curvePath, d.seg, d.t, [d.to[0] - d.from[0], d.to[1] - d.from[1]]);
     return null;
   }
@@ -634,9 +648,8 @@ export const NeonBoard: React.FC<{ editor: NeonEditor }> = ({ editor }) => {
         {tool === 'curvas' && livePath && (
           <g pointerEvents="none">
             <polyline points={toPoints(sampleVPath(livePath))} fill="none" stroke="#00d26a" strokeWidth={view.w * 0.0022} />
-            {visibleHandles(livePath).map(({ index, which }) => {
+            {shownHandles(livePath).map(({ index, which, at: h }) => {
               const nd = livePath.nodes[index];
-              const h = nd[which];
               return (
                 <g key={`${index}${which}`}>
                   <line x1={nd.p[0]} y1={nd.p[1]} x2={h[0]} y2={h[1]} stroke="#ffffff" strokeOpacity={0.85} strokeWidth={view.w * 0.0018} />
