@@ -189,10 +189,12 @@ export const CuentaPage: React.FC = () => {
   const greeting = signedIn ? '¡A chatear!' : twoStep ? 'Un paso más' : GREETING[mode];
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-white font-sans text-slate-700">
+    <div className="relative flex h-dvh overflow-hidden bg-white font-sans text-slate-700">
+      {/* Fondo de píxeles con vidrio líquido en toda la pantalla. */}
+      <PixelGlassBackground />
       {/* Panel de la marca y la mascota. En celular queda como una franja compacta arriba. */}
-      <div className="flex h-full w-full flex-col md:flex-row">
-        <aside className="flex shrink-0 flex-row items-center justify-between border-b border-emerald-100 bg-[#eef4ef] px-5 py-4 md:h-full md:w-[42%] md:flex-col md:items-stretch md:justify-start md:overflow-y-auto md:border-b-0 md:px-10 md:py-8 lg:px-12">
+      <div className="relative flex h-full w-full flex-col md:flex-row">
+        <aside className="flex shrink-0 flex-row items-center justify-between border-b border-white/70 bg-white/55 px-5 py-4 backdrop-blur-md md:bg-transparent md:backdrop-blur-none md:h-full md:w-[42%] md:flex-col md:items-stretch md:justify-start md:overflow-y-auto md:border-b-0 md:px-10 md:py-8 lg:px-12">
           <a href="/" aria-label="Atlas Tech Col: ir al inicio" className="flex w-fit items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-emerald-100">
               <Picture src="/logo-simbolo.png" sizes="40px" priority alt="" className="h-full w-full object-contain" />
@@ -212,7 +214,8 @@ export const CuentaPage: React.FC = () => {
           <div className="hidden flex-1 flex-col justify-center gap-6 py-4 md:flex">
             {/* Con la verificación en dos pasos la mascota se pasa al lado derecho y aquí queda el QR. */}
             {!(twoStep && wide) && (
-            <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-100 bg-[#e6efe8]">
+            <div className="liquid-glass relative mx-auto w-full max-w-sm overflow-hidden rounded-3xl p-2">
+              <div className="relative overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-b from-[#e9f7ef] to-[#f4fbf7]">
               <span className="absolute left-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-emeraldDark" aria-hidden="true" />
                 {greeting}
@@ -223,6 +226,7 @@ export const CuentaPage: React.FC = () => {
                 alt="La mascota de Atlas Tech Col con su portátil"
                 className={`mx-auto h-auto ${twoStep ? 'max-h-[22vh]' : 'max-h-[38vh]'} w-auto mix-blend-multiply mascot-bob pb-5 pt-12`}
               />
+              </div>
             </div>
             )}
             {twoStep && wide ? (
@@ -230,7 +234,7 @@ export const CuentaPage: React.FC = () => {
                 <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} />
               </div>
             ) : (
-            <div className="mx-auto w-full max-w-sm space-y-4">
+            <div className="liquid-glass mx-auto w-full max-w-sm space-y-4 rounded-3xl p-5">
               <p className="font-display text-xl font-bold text-slate-900">Tu cuenta AtlasTechCol</p>
               <ul className="space-y-3 text-sm text-slate-600">
                 {[
@@ -253,7 +257,6 @@ export const CuentaPage: React.FC = () => {
 
         {/* Formulario */}
         <div className="relative flex min-h-0 flex-1">
-        <PixelGlassBackground />
         <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
           <section className={`liquid-glass w-full rounded-3xl p-5 sm:p-8 space-y-6`}>
             {twoStep && wide && (
