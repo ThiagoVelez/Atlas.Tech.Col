@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, History, Loader2, Lock, LogOut, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
+import { AtSign, Check, Eye, EyeOff, History, Loader2, Lock, LogOut, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Picture from './Picture';
 import TwoStepPanel from './TwoStepPanel';
 import CodeBoxes from './CodeBoxes';
@@ -11,6 +11,7 @@ import { signOutAndClear } from '../utils/auth';
 import { MAX_PASSWORD, MIN_PASSWORD, passwordProblem } from '../utils/passwordPolicy';
 import { safeReturnPath } from '../utils/returnPath';
 import { useCurrentSearch } from '../utils/router';
+import { normalizeUsername, usernameAvailable, usernameProblem } from '../utils/profile';
 
 type Mode = 'login' | 'register' | 'forgot' | 'recovery';
 
@@ -71,6 +72,10 @@ export const CuentaPage: React.FC = () => {
   const next = safeReturnPath(params.get('volver'));
   const [mode, setMode] = useState<Mode>(params.get('modo') === 'registro' ? 'register' : 'login');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  /** Disponibilidad del nombre de usuario en el registro (null: sin revisar o sin la migración de perfiles). */
+  const [nameFree, setNameFree] = useState<boolean | null>(null);
+  const [nameChecking, setNameChecking] = useState(false);
   const [password, setPassword] = useState('');
   const [loginCode, setLoginCode] = useState('');
   const [twoStepError, setTwoStepError] = useState<string | null>(null);
@@ -141,12 +146,27 @@ export const CuentaPage: React.FC = () => {
           }
         }
       } else if (mode === 'register') {
+        const clean = normalizeUsername(username);
+        const nameIssue = usernameProblem(clean);
+        if (nameIssue) {
+          setError(`Nombre de usuario: ${nameIssue}`);
+          return;
+        }
+        if (nameFree === false) {
+          setError('Ese nombre de usuario ya está en uso. Prueba con otro.');
+          return;
+        }
         const problem = passwordProblem(password, email);
         if (problem) {
           setError(problem);
           return;
         }
-        const { data, error: err } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: redirectTo } });
+        // El nombre va en los datos del registro: la base de datos crea el perfil con él (migración 20260107).
+        const { data, error: err } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: redirectTo, data: { username: clean } },
+        });
         // "Ya registrado" no se muestra: daría a un extraño una forma de saber qué correos tienen cuenta.
         if (err && !/already|registered|exists/i.test(err.message)) throw err;
         setPassword('');
@@ -187,6 +207,25 @@ export const CuentaPage: React.FC = () => {
     setMode('login');
     setNotice('Cerraste sesión.');
   };
+
+  // Revisa si el nombre de usuario está libre mientras se escribe (con una pausa, para no consultar por letra).
+  useEffect(() => {
+    setNameFree(null);
+    const clean = normalizeUsername(username);
+    if (mode !== 'register' || usernameProblem(clean)) return setNameChecking(false);
+    setNameChecking(true);
+    let alive = true;
+    const id = window.setTimeout(async () => {
+      const free = await usernameAvailable(clean);
+      if (!alive) return;
+      setNameFree(free);
+      setNameChecking(false);
+    }, 450);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [username, mode]);
 
   const titles: Record<Mode, string> = {
     login: 'Iniciar sesión',
@@ -337,10 +376,16 @@ export const CuentaPage: React.FC = () => {
               )
             ) : signedIn && user ? (
               <div className="space-y-4">
-                <p className="text-sm">
-                  Sesión iniciada como <strong className="break-all text-slate-900">{user.email}</strong>
-                </p>
-                <a href="/ia" className={primaryButton}>
+                <p className="text-sm">Ya iniciaste sesión. Desde tu perfil cambias tu nombre, tu foto y tu portada, y administras tu cuenta.</p>
+                <a href="/perfil" className={primaryButton}>
+                  <UserRound size={16} aria-hidden="true" />
+                  Ver mi perfil
+                </a>
+                <a
+                  href="/ia"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 text-sm font-semibold hover:bg-slate-50"
+                >
+                  <Sparkles size={16} aria-hidden="true" />
                   Ir a Esmeralda
                 </a>
                 <button
@@ -355,6 +400,41 @@ export const CuentaPage: React.FC = () => {
             ) : (
               <form onSubmit={submit} className="space-y-5">
                 <h2 className="sr-only">{titles[mode]}</h2>
+                {mode === 'register' && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="cuenta-usuario" className="block text-sm font-semibold text-slate-900">
+                      Nombre de usuario
+                    </label>
+                    <div className="relative">
+                      <AtSign size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                      <input
+                        id="cuenta-usuario"
+                        type="text"
+                        required
+                        maxLength={21}
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder="tu_nombre"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value.replace(/\s/g, '').toLowerCase())}
+                        aria-describedby="cuenta-usuario-ayuda"
+                        className={`${inputClass} pl-10 pr-10`}
+                      />
+                      {nameChecking && <Loader2 size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin text-slate-400" aria-hidden="true" />}
+                      {!nameChecking && nameFree && <Check size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-emeraldDark" aria-hidden="true" />}
+                    </div>
+                    <p id="cuenta-usuario-ayuda" className="text-xs text-slate-500" aria-live="polite">
+                      {username && usernameProblem(normalizeUsername(username))
+                        ? usernameProblem(normalizeUsername(username))
+                        : nameFree === false
+                          ? 'Ese nombre ya está en uso.'
+                          : nameFree
+                            ? 'Disponible. Así te verán en tu perfil.'
+                            : 'Así te verán los demás en lugar de tu correo. Lo puedes cambiar luego.'}
+                    </p>
+                  </div>
+                )}
                 {needsEmail && (
                   <div className="space-y-1.5">
                     <label htmlFor="cuenta-correo" className="block text-sm font-semibold text-slate-900">
