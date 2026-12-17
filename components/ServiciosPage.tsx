@@ -51,7 +51,7 @@ const WorkWithUs: React.FC = () => (
               Estamos preparando nuestras primeras convocatorias para practicantes y freelancers. Muy pronto podrás postularte
               desde aquí.
             </p>
-            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3">
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-3 lg:max-w-xs">
               <button
                 type="button"
                 disabled
