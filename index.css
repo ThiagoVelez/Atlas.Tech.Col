@@ -157,6 +157,19 @@ section {
   50% { transform: translateY(-10px); }
 }
 
+.mascot-sway {
+  transform-origin: 50% 90%;
+  animation: mascotSway 3s ease-in-out infinite;
+}
+
+@keyframes mascotSway {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  20% { transform: translateY(-14px) rotate(-3deg) scale(1.02); }
+  45% { transform: translateY(-4px) rotate(2deg) scale(1); }
+  70% { transform: translateY(-18px) rotate(3deg) scale(1.03); }
+  85% { transform: translateY(-6px) rotate(-1deg) scale(1); }
+}
+
 .pixel-float {
   animation: pixelFloat 2.4s steps(4, end) infinite alternate;
 }
@@ -227,7 +240,7 @@ section {
   .glass-blob { animation: none; }
   .pixel-snow { display: none; }
   .xmas-light { animation: none; }
-  .pixel-caret, .mascot-bob, .pixel-float { animation: none; }
+  .pixel-caret, .mascot-bob, .mascot-sway, .pixel-float { animation: none; }
   .edu-cube { animation: none; transform: rotateX(-22deg) rotateY(35deg); }
 }
 

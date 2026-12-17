@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, History, Loader2, Lock, LogOut, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Picture from './Picture';
 import TwoStepPanel from './TwoStepPanel';
+import CodeBoxes from './CodeBoxes';
+import { isValidCode, verifiedFactorId, verifyCode } from '../utils/mfa';
 import PixelGlassBackground from './PixelGlassBackground';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
@@ -70,6 +72,8 @@ export const CuentaPage: React.FC = () => {
   const [mode, setMode] = useState<Mode>(params.get('modo') === 'registro' ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loginCode, setLoginCode] = useState('');
+  const [twoStepError, setTwoStepError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,9 +117,29 @@ export const CuentaPage: React.FC = () => {
     const redirectTo = `${window.location.origin}/cuenta`;
     try {
       if (mode === 'login') {
+        if (loginCode && !isValidCode(loginCode)) {
+          setError('El código de tu app tiene 6 dígitos. Escríbelo completo o déjalo vacío.');
+          return;
+        }
         const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (err) throw err;
         setPassword('');
+        // Si ya vinculó su app y escribió el código, el segundo paso se hace aquí mismo.
+        const code = loginCode;
+        setLoginCode('');
+        setTwoStepError(null);
+        if (code) {
+          const factorId = await verifiedFactorId(supabase);
+          if (factorId) {
+            try {
+              await verifyCode(supabase, factorId, code);
+            } catch {
+              setTwoStepError('El código no es correcto o ya cambió. Escribe el que muestra ahora tu app.');
+            }
+          } else {
+            setTwoStepError('Todavía no tienes la app vinculada: escanea el QR y escribe el código que te muestre.');
+          }
+        }
       } else if (mode === 'register') {
         const problem = passwordProblem(password, email);
         if (problem) {
@@ -183,6 +207,7 @@ export const CuentaPage: React.FC = () => {
   const cancelTwoStep = async () => {
     await signOutAndClear();
     setPassword('');
+    setTwoStepError(null);
     setNotice(null);
     setMode('login');
   };
@@ -208,7 +233,7 @@ export const CuentaPage: React.FC = () => {
           {/* Celular: la mascota y su saludo, a la derecha del logo. */}
           <div className="flex items-center gap-2 md:hidden" aria-hidden="true">
             <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm">{greeting}</span>
-            <Picture src="/mascota-atlas.webp" sizes="64px" alt="" className="h-16 w-auto mix-blend-multiply mascot-bob" />
+            <Picture src="/mascota-atlas.webp" sizes="64px" alt="" className="h-16 w-auto mix-blend-multiply mascot-sway" />
           </div>
 
           <div className="hidden flex-1 flex-col justify-center gap-6 py-4 md:flex">
@@ -224,14 +249,14 @@ export const CuentaPage: React.FC = () => {
                 src="/mascota-atlas.webp"
                 sizes="(min-width: 1024px) 384px, 40vw"
                 alt="La mascota de Atlas Tech Col con su portátil"
-                className={`mx-auto h-auto ${twoStep ? 'max-h-[22vh]' : 'max-h-[38vh]'} w-auto mix-blend-multiply mascot-bob pb-5 pt-12`}
+                className={`mx-auto h-auto ${twoStep ? 'max-h-[22vh]' : 'max-h-[38vh]'} w-auto mix-blend-multiply mascot-sway pb-5 pt-12`}
               />
               </div>
             </div>
             )}
             {twoStep && wide ? (
               <div className="mx-auto w-full max-w-sm">
-                <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} />
+                <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} initialError={twoStepError} />
               </div>
             ) : (
             <div className="liquid-glass mx-auto w-full max-w-sm space-y-4 rounded-3xl p-5">
@@ -269,7 +294,7 @@ export const CuentaPage: React.FC = () => {
                   src="/mascota-atlas.webp"
                   sizes="(min-width: 1024px) 384px, 40vw"
                   alt="La mascota de Atlas Tech Col con su portátil"
-                  className="mx-auto h-auto max-h-[30vh] w-auto mix-blend-multiply mascot-bob pb-4 pt-12"
+                  className="mx-auto h-auto max-h-[30vh] w-auto mix-blend-multiply mascot-sway pb-4 pt-12"
                 />
               </div>
             )}
@@ -306,7 +331,7 @@ export const CuentaPage: React.FC = () => {
                   <p className="text-xs text-slate-500">Así, aunque alguien conozca tu contraseña, no puede entrar sin tu celular.</p>
                 </div>
               ) : (
-                <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} compact />
+                <TwoStepPanel step={twoStep} onCancel={cancelTwoStep} initialError={twoStepError} compact />
               )
             ) : signedIn && user ? (
               <div className="space-y-4">
@@ -396,6 +421,19 @@ export const CuentaPage: React.FC = () => {
                       </div>
                     )}
                     {mode !== 'login' && <p className="text-xs text-slate-500">Mínimo {MIN_PASSWORD} caracteres. Mejor una frase larga.</p>}
+                  </div>
+                )}
+
+                {mode === 'login' && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="cuenta-codigo" className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                      <ShieldCheck size={15} className="text-brand-emeraldDark" aria-hidden="true" />
+                      Código de verificación en dos pasos
+                    </label>
+                    <CodeBoxes id="cuenta-codigo" value={loginCode} onChange={setLoginCode} describedBy="cuenta-codigo-ayuda" />
+                    <p id="cuenta-codigo-ayuda" className="text-xs text-slate-500">
+                      El de 6 dígitos de Google o Microsoft Authenticator. Si aún no vinculas tu app, déjalo vacío: te mostramos el QR al entrar.
+                    </p>
                   </div>
                 )}
 
