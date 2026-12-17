@@ -3,6 +3,7 @@
  * en el servidor, y solo viaja en la cabecera Authorization hacia AI_BASE_URL.
  */
 import { createVerifyUser, type VerifyUser } from './auth';
+import { DEFAULT_LEVEL, LEVELS, weightedTokens, type IALevel } from './levels';
 import { readLimited } from './body';
 import type { DailyQuota } from './dailyQuota';
 import { exhausted, type TokenQuota, type UsageSnapshot, type UsageTool } from './tokenQuota';
@@ -16,7 +17,7 @@ export type AIRoute = {
   systemPrompt: string;
   validate: (
     raw: unknown,
-  ) => { ok: true; messages: ChatMessage[]; search?: boolean; error?: undefined } | { ok: false; error: string; messages?: undefined };
+  ) => { ok: true; messages: ChatMessage[]; search?: boolean; level?: IALevel; error?: undefined } | { ok: false; error: string; messages?: undefined };
   maxTokens: number;
   reasoning: boolean;
   /** Límite de tiempo propio de la ruta (si no, el de deps o 55 s). */
@@ -27,6 +28,8 @@ export type AIRoute = {
   requireAuth?: boolean;
   /** Herramienta para el uso en tokens (cupo de hoy y, en Esmeralda, de la semana). */
   usageTool?: UsageTool;
+  /** Si acepta niveles de intensidad (Bajo, Medio, Alto): cambian el largo, el modelo y el peso en el uso. */
+  levels?: boolean;
 };
 
 export const SYSTEM_PROMPT = [
@@ -135,6 +138,7 @@ export const CHAT_ROUTE: AIRoute = {
   allowSearch: true,
   requireAuth: true,
   usageTool: 'chat',
+  levels: true,
 };
 
 /** Si dan más de esto para el modelo después de buscar, se le dejan igual unos segundos. */
@@ -229,6 +233,12 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
     }
   }
 
+  const level: IALevel | null = route.levels ? (body.level ?? DEFAULT_LEVEL) : null;
+  const levelConfig = level ? LEVELS[level] : null;
+  // El nivel Alto puede usar un modelo más capaz si se configura (AI_MODEL_ALTO); si falla, siguen los de siempre.
+  const altoModel = level === 'alto' ? deps.env.AI_MODEL_ALTO?.trim() : '';
+  const models = altoModel ? [...new Set([altoModel, config.model, ...config.fallbacks])].slice(0, 3) : [config.model, ...config.fallbacks];
+
   const controller = new AbortController();
   let timedOut = false;
   const baseTimeout = deps.timeoutMs ?? route.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -252,17 +262,18 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
         'X-OpenRouter-Title': 'AtlasTechCol',
       },
       body: JSON.stringify({
-        model: config.model,
-        ...(config.fallbacks.length ? { models: [config.model, ...config.fallbacks] } : {}),
+        model: models[0],
+        ...(models.length > 1 ? { models } : {}),
         messages: [
           { role: 'system', content: route.systemPrompt },
           ...(search ? [{ role: 'system', content: buildSearchPrompt(search) }] : []),
+          ...(levelConfig ? [{ role: 'system', content: levelConfig.prompt }] : []),
           ...body.messages,
         ],
         stream: true,
         // OpenRouter informa los tokens gastados en el último fragmento (para el contador de uso).
         ...(config.baseUrl.includes('openrouter.ai') ? { usage: { include: true } } : {}),
-        max_tokens: route.maxTokens,
+        max_tokens: levelConfig?.maxTokens ?? route.maxTokens,
         reasoning: { enabled: route.reasoning },
       }),
     });
@@ -287,12 +298,14 @@ export const handleChat = async (req: Request, deps: ChatDeps, route: AIRoute = 
   // El límite de tiempo deja de correr cuando la respuesta termina.
   const stopTimer = new TransformStream<Uint8Array, Uint8Array>({ flush: () => clearTimeout(timer) });
   const promptChars =
-    route.systemPrompt.length + (search ? buildSearchPrompt(search).length : 0) + body.messages.reduce((n, m) => n + m.content.length, 0);
+    route.systemPrompt.length + (levelConfig?.prompt.length ?? 0) + (search ? buildSearchPrompt(search).length : 0) + body.messages.reduce((n, m) => n + m.content.length, 0);
   const translated = translateStream(upstream.body, {
     isTimedOut: () => timedOut,
     promptChars,
-    onUsage: async (tokens) => {
+    onUsage: async (raw) => {
       if (!usageBucket || !usageBefore || !deps.tokenQuota) return null;
+      // Cada nivel pesa distinto: Bajo cuenta la mitad de los tokens y Alto el doble.
+      const tokens = level ? weightedTokens(raw, level) : raw;
       try {
         await deps.tokenQuota.add(usageBucket, tokens);
       } catch {

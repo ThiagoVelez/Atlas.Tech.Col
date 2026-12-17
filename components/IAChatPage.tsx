@@ -5,6 +5,7 @@ import EsmeraldaSidebar from './EsmeraldaSidebar';
 import EsmeraldaSources from './EsmeraldaSources';
 import IAAccesoRequerido from './IAAccesoRequerido';
 import { streamChat, type ChatMessage } from '../utils/ia/chatClient';
+import LevelPicker, { useLevel } from './LevelPicker';
 import { renderText } from '../utils/ia/renderText';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../utils/useAuth';
@@ -87,6 +88,7 @@ const EsmeraldaChat: React.FC = () => {
   const userId = user?.id ?? null;
   // Botón +: modo de búsqueda en internet (dura toda la conversación hasta quitarlo).
   const [searchMode, setSearchMode] = useState(false);
+  const [level, setLevel] = useLevel();
   const [plusOpen, setPlusOpen] = useState(false);
   const plusRef = useRef<HTMLDivElement>(null);
   const searchItemRef = useRef<HTMLButtonElement>(null);
@@ -194,6 +196,7 @@ const EsmeraldaChat: React.FC = () => {
       signal: controller.signal,
       accessToken,
       search: searchMode,
+      level,
       onEvent: (event) => {
         if (event.type === 'sources') {
           sources = { provider: event.provider, items: event.items };
@@ -385,8 +388,9 @@ const EsmeraldaChat: React.FC = () => {
           placeholder={searchMode ? 'Busca en internet' : 'Pregúntale a Esmeralda'}
           className="block min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-[16px] leading-relaxed text-brand-heading placeholder:text-brand-muted focus:outline-none focus:ring-0"
         />
-        {/* El botón va en la misma fila que el texto y baja con él cuando el mensaje crece. */}
-        <div className="shrink-0">
+        {/* El nivel y el botón van en la misma fila que el texto y bajan con él cuando el mensaje crece. */}
+        <div className="flex shrink-0 items-center gap-1">
+          <LevelPicker level={level} onChange={setLevel} disabled={busy} />
           {busy ? (
             <button
               type="button"

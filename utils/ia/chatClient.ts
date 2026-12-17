@@ -5,6 +5,7 @@
 import type { ChatEvent } from '../../netlify/lib/ia/stream';
 import { publishUsage } from './usage';
 import { sessionToken } from './session';
+import type { IALevel } from '../../netlify/lib/ia/levels';
 import type { ChatMessage } from '../../netlify/lib/ia/validate';
 
 export type { ChatEvent, ChatMessage };
@@ -55,10 +56,10 @@ const cleanSources = (event: ChatEvent): ChatEvent | null => {
 };
 
 /** Envía la conversación al chat. Con `search`, el servidor busca en internet antes de responder. */
-export const streamChat = (messages: ChatMessage[], { search, ...options }: Options & { search?: boolean }): Promise<void> => {
+export const streamChat = (messages: ChatMessage[], { search, level, ...options }: Options & { search?: boolean; level?: IALevel }): Promise<void> => {
   // Solo viaja lo que el servidor usa: la página guarda más cosas en cada mensaje (por ejemplo, fuentes).
   const plain = messages.map(({ role, content }) => ({ role, content }));
-  return streamAI('/api/chat', { messages: trimHistory(plain), ...(search ? { search: true } : {}) }, options);
+  return streamAI('/api/chat', { messages: trimHistory(plain), ...(search ? { search: true } : {}), ...(level ? { level } : {}) }, options);
 };
 
 /** Envía `body` a una ruta de IA del sitio (/api/chat, /api/ats-ia) y entrega los eventos a medida que llegan. */
