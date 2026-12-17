@@ -34,8 +34,32 @@ export type SignText = {
   thicknessMm: number;
 };
 
-/** Logo o dibujo impreso (UV) sobre la placa. */
-export type SignLogo = { src: string; x: number; y: number; widthCm: number; aspect: number };
+/**
+ * Cómo se vuelve acrílico la imagen del cliente:
+ * - 'impreso': impresa (UV) sobre la placa, tal cual (sin placa se trata como 'cortado').
+ * - 'cortado': impresa a color sobre acrílico y cortada con la silueta de su dibujo.
+ * - 'relieve': cortada en acrílico del material elegido con la forma del dibujo (como las letras).
+ */
+export type LogoMode = 'impreso' | 'cortado' | 'relieve';
+
+/**
+ * Imagen subida (logo, dibujo o foto). `shape` (el dibujo con huecos) y `outline` (su silueta con
+ * margen) están normalizados: ancho 1, centrados, y hacia abajo; se escalan por `widthCm`. Si no se
+ * pudo separar el dibujo del fondo no hay formas y la pieza es el rectángulo de la imagen.
+ */
+export type SignLogo = {
+  src: string;
+  x: number;
+  y: number;
+  widthCm: number;
+  aspect: number;
+  mode: LogoMode;
+  material: MaterialId;
+  color?: string;
+  thicknessMm: number;
+  shape?: Point[][];
+  outline?: Point[][];
+};
 
 /**
  * Forma de la placa. 'ninguna': letras sueltas sobre la pared. 'ajustado' y 'silueta' son el acrílico

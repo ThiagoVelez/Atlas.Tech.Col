@@ -27,6 +27,7 @@ import {
 import NeonDialog from '../neon/NeonDialog';
 import WallPicker from '../neon/WallPicker';
 import { loadImageFile, photoToDataUrl } from '../../../utils/neon/image';
+import { IMAGE_ACCEPT, decodeImageFile, prepareImage } from '../../../utils/acrilico/logoImage';
 import { CUSTOM_WALL_ID, DEFAULT_CUSTOM_WALL_CM, MAX_CUSTOM_WALL_CM, MIN_CUSTOM_WALL_CM, clampWallWidth, designWall } from '../../../utils/neon/walls';
 import { downloadPdfBlob, preloadRequestPdfLogo } from '../../../utils/requestPdf';
 import {
@@ -35,6 +36,7 @@ import {
   LED_COLORS,
   LETTER_THICKNESSES_MM,
   LIGHTINGS,
+  LOGO_MODES,
   MATERIALS,
   MAX_MARGIN_CM,
   MIN_MARGIN_CM,
@@ -43,6 +45,7 @@ import {
   PLATE_THICKNESSES_MM,
   RIMS,
   canBeDoubleSided,
+  clampLogoWidth,
   clampSize,
   clampTextHeight,
   defaultSign,
@@ -53,11 +56,11 @@ import {
 } from '../../../utils/acrilico/catalog';
 import { loadFonts } from '../../../utils/acrilico/fontLoader';
 import { textOutline, type GlyphFont } from '../../../utils/acrilico/glyphs';
-import { boxSize, signBox, type Fonts } from '../../../utils/acrilico/plate';
+import { boxSize, logoMode, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import { buildAcrylicPdf, signSizeLabel, type AcrylicPdfShots } from '../../../utils/acrilico/reportPdf';
 import { MAX_TEXT_CHARS, MAX_TEXTS, loadSign, saveSign } from '../../../utils/acrilico/storage';
 import { SIGN_TEMPLATES } from '../../../utils/acrilico/templates';
-import type { AcrylicSign, FontId, MaterialId, SignText } from '../../../utils/acrilico/types';
+import type { AcrylicSign, FontId, LogoMode, MaterialId, SignLogo, SignText } from '../../../utils/acrilico/types';
 import AcrylicBoard from './AcrylicBoard';
 import type { AcrylicCapture, AcrylicMode } from './AcrylicScene3D';
 
@@ -252,6 +255,147 @@ const TextEditor: React.FC<{ text: SignText; fonts: Fonts; onChange: (t: SignTex
   </div>
 );
 
+// ── Imagen del cliente ──────────────────────────────────────────────────────
+
+/** Sube una imagen (casi cualquier formato) y la vuelve acrílico: impresa, impresa y cortada o con su forma. */
+const ImageSection: React.FC<{ sign: AcrylicSign; set: (s: AcrylicSign) => void; setSelectedId: (id: string | null) => void; onError: (msg: string) => void }> = ({
+  sign,
+  set,
+  setSelectedId,
+  onError,
+}) => {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const p = sign.plate;
+  const l = sign.logo;
+  const setLogo = (patch: Partial<SignLogo>) => l && set({ ...sign, logo: { ...l, ...patch } });
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const img = prepareImage(await decodeImageFile(file));
+      const hasPlate = p.shape !== 'ninguna';
+      // Al cambiar la imagen se conserva lo elegido; la primera vez, encima de los textos y sin taparlos.
+      const textTop = sign.texts.filter((t) => t.text.trim()).reduce((m, t) => Math.min(m, t.y - t.heightCm / 2), Infinity);
+      const fixed = !isFittedShape(p.shape);
+      let widthCm = l?.widthCm ?? clampLogoWidth(fixed ? Math.min(p.widthCm, p.heightCm) * 0.45 : 30);
+      if (!l && fixed && Number.isFinite(textTop)) {
+        const room = textTop + p.heightCm / 2 - 8;
+        if (room > 10) widthCm = clampLogoWidth(Math.min(widthCm, room / img.aspect));
+      }
+      const h = widthCm * img.aspect;
+      let y = Number.isFinite(textTop) ? textTop - h / 2 - 3 : 0;
+      if (fixed) y = Math.max(y, -p.heightCm / 2 + h / 2 + 4);
+      const mode: LogoMode = l?.mode ?? (hasPlate ? 'impreso' : img.shape ? 'relieve' : 'cortado');
+      const { shape: _s, outline: _o, ...prev } = l ?? ({} as Partial<SignLogo>);
+      set({
+        ...sign,
+        logo: {
+          material: 'negro',
+          thicknessMm: 5,
+          x: 0,
+          y: Math.round(y * 2) / 2,
+          ...prev,
+          mode,
+          widthCm,
+          src: img.src,
+          aspect: img.aspect,
+          ...(img.shape && img.outline ? { shape: img.shape, outline: img.outline } : {}),
+        },
+      });
+      setSelectedId('logo');
+    } catch (err) {
+      onError(err instanceof Error && err.message.length > 20 ? err.message : 'No pudimos abrir esa imagen. Prueba con JPEG, PNG o WEBP.');
+    } finally {
+      setBusy(false);
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  };
+
+  const mode = logoMode(sign);
+  const hasForm = !!l?.shape?.length;
+  return (
+    <Section title="Imagen o logo">
+      <input ref={fileInput} type="file" accept={IMAGE_ACCEPT} className="sr-only" aria-label="Subir imagen" onChange={(e) => pick(e.target.files?.[0])} />
+      {!l ? (
+        <>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+            className={`${btn} w-full h-10 border border-dashed border-neutral-400 text-neutral-700 hover:border-brand-emerald disabled:opacity-60`}
+          >
+            {busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />} {busy ? 'Preparando la imagen…' : 'Subir imagen'}
+          </button>
+          <p className="text-[11px] text-neutral-500">JPEG, PNG, WEBP, GIF, BMP, SVG, AVIF, HEIC (iPhone) o TIFF. Se vuelve acrílico según lo que elijas abajo.</p>
+        </>
+      ) : (
+        <div className="rounded-xl border border-neutral-200 p-3 space-y-3">
+          <div className="flex items-center gap-2">
+            <img src={l.src} alt="" className="w-12 h-12 object-contain rounded bg-[repeating-conic-gradient(#e5e5e5_0%_25%,#fff_0%_50%)] bg-[length:12px_12px]" />
+            <p className="flex-1 text-xs text-neutral-600">
+              {hasForm ? 'Ya separamos el dibujo del fondo.' : 'No se distingue un dibujo del fondo: se usa la imagen entera, en rectángulo.'} Arrástrala en el tablero.
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-neutral-600 mb-1">Cómo se hace en acrílico</p>
+            <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Cómo se hace la imagen">
+              {LOGO_MODES.map((m) => {
+                const disabled = (m.id === 'impreso' && p.shape === 'ninguna') || (m.id === 'relieve' && !hasForm);
+                return (
+                  <Segment key={m.id} active={mode === m.id} onClick={() => !disabled && setLogo({ mode: m.id })} title={disabled ? (m.id === 'impreso' ? 'Necesita una placa' : 'La imagen no tiene un dibujo separable') : m.hint}>
+                    <span className={`text-[11px] leading-tight ${disabled ? 'opacity-40' : ''}`}>{m.label}</span>
+                  </Segment>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-neutral-500 mt-1">
+              {mode === 'impreso' && 'Impresión UV a color directamente sobre la placa.'}
+              {mode === 'cortado' && (hasForm ? 'Impresa a color sobre acrílico y cortada siguiendo la silueta del dibujo.' : 'Impresa a color sobre una pieza rectangular de acrílico.')}
+              {mode === 'relieve' && 'Cortada en el acrílico que elijas con la forma exacta del dibujo, como las letras.'}
+            </p>
+          </div>
+          {mode === 'relieve' && <MaterialPicker label="Acabado de la pieza" value={l.material} color={l.color} onChange={(material, color) => setLogo({ material, ...(color ? { color } : {}) })} />}
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Ancho" value={l.widthCm} min={3} max={300} onCommit={(v) => setLogo({ widthCm: clampLogoWidth(v) })} />
+            {mode !== 'impreso' ? (
+              <label className="block text-xs text-neutral-600">
+                Espesor
+                <select value={l.thicknessMm} onChange={(e) => setLogo({ thicknessMm: Number(e.target.value) })} className={`${input} mt-1`}>
+                  {LETTER_THICKNESSES_MM.map((t) => (
+                    <option key={t} value={t}>
+                      {t} mm
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="text-[11px] text-neutral-500 self-end pb-2">Alto: {Math.round(l.widthCm * l.aspect * 10) / 10} cm</p>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={`${btn} flex-1 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`}>
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />} Cambiar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const { logo: _l, ...rest } = sign;
+                set(rest);
+                setSelectedId(null);
+              }}
+              className={`${btn} flex-1 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`}
+            >
+              <Trash2 size={15} /> Quitar
+            </button>
+          </div>
+        </div>
+      )}
+    </Section>
+  );
+};
+
 // ── Panel lateral ───────────────────────────────────────────────────────────
 
 type PanelProps = {
@@ -264,7 +408,6 @@ type PanelProps = {
 };
 
 const SidePanel: React.FC<PanelProps> = ({ sign, set, fonts, selectedId, setSelectedId, onError }) => {
-  const logoInput = useRef<HTMLInputElement>(null);
   const selected = sign.texts.find((t) => t.id === selectedId) ?? null;
   const p = sign.plate;
   const setPlate = (patch: Partial<AcrylicSign['plate']>) => set({ ...sign, plate: { ...p, ...patch } });
@@ -276,20 +419,6 @@ const SidePanel: React.FC<PanelProps> = ({ sign, set, fonts, selectedId, setSele
     set({ ...sign, texts: [...sign.texts, t] });
     setSelectedId(t.id);
   };
-  const pickLogo = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const { dataUrl, aspect } = photoToDataUrl(await loadImageFile(file), 1000, 0.9);
-      const width = Math.round(Math.min(40, (isFittedShape(p.shape) ? 30 : p.widthCm * 0.5)));
-      set({ ...sign, logo: { src: dataUrl, widthCm: width, aspect, x: 0, y: 0 } });
-      setSelectedId('logo');
-    } catch {
-      onError('No pudimos abrir esa imagen. Prueba con un JPG o PNG.');
-    } finally {
-      if (logoInput.current) logoInput.current.value = '';
-    }
-  };
-
   return (
     <div className="p-4 space-y-6">
       <Section title="Textos">
@@ -387,38 +516,11 @@ const SidePanel: React.FC<PanelProps> = ({ sign, set, fonts, selectedId, setSele
                 </select>
               </label>
             </div>
-            <input ref={logoInput} type="file" accept="image/*" className="sr-only" aria-label="Logo impreso" onChange={(e) => pickLogo(e.target.files?.[0])} />
-            {sign.logo ? (
-              <div className="rounded-xl border border-neutral-200 p-3 space-y-2">
-                <div className="flex items-center gap-2">
-                  <img src={sign.logo.src} alt="" className="w-10 h-10 object-contain rounded bg-neutral-100" />
-                  <p className="flex-1 text-xs text-neutral-600">Logo impreso sobre la placa. Arrástralo en el tablero.</p>
-                </div>
-                <NumberField label="Ancho del logo" value={sign.logo.widthCm} min={3} max={300} onCommit={(v) => sign.logo && set({ ...sign, logo: { ...sign.logo, widthCm: clampSize(Math.max(3, v)) } })} />
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => logoInput.current?.click()} className={`${btn} flex-1 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`}>
-                    <ImagePlus size={15} /> Cambiar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const { logo: _l, ...rest } = sign;
-                      set(rest);
-                    }}
-                    className={`${btn} flex-1 h-9 border border-neutral-300 text-neutral-700 hover:bg-neutral-100`}
-                  >
-                    <Trash2 size={15} /> Quitar
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button type="button" onClick={() => logoInput.current?.click()} className={`${btn} w-full h-9 border border-dashed border-neutral-400 text-neutral-700 hover:border-brand-emerald`}>
-                <ImagePlus size={15} /> Agregar logo impreso
-              </button>
-            )}
           </>
         )}
       </Section>
+
+      <ImageSection sign={sign} set={set} setSelectedId={setSelectedId} onError={onError} />
 
       <Section title="Montaje">
         <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg" role="group" aria-label="Montaje">

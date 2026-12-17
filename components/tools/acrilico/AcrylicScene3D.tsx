@@ -3,7 +3,7 @@
  * las letras en relieve (acrílico de color o espejo), los herrajes de cada montaje (separadores,
  * bandera con brazo, guayas al techo), la doble cara y la luz (halo LED o caja de luz) de día y de noche.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ import { captureDistance, shotCrop } from '../../../utils/neon/shot';
 import { designWall } from '../../../utils/neon/walls';
 import { canBeDoubleSided, hardwareHex, materialHex, materialInfo } from '../../../utils/acrilico/catalog';
 import { groupShapes, polysBox } from '../../../utils/acrilico/glyphs';
-import { boxSize, placedText, plateDepthCm, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
+import { boxSize, logoMode, logoOutline, logoShape, placedText, plateDepthCm, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
 import WallPlane from '../neon/WallPlane';
 
@@ -167,17 +167,48 @@ const Letters: React.FC<{ sign: AcrylicSign; fonts: Fonts; mode: AcrylicMode; vi
   );
 };
 
-/** Logo impreso (UV) sobre la placa. */
+/** Textura de la imagen. `onWhite`: sobre fondo blanco (la pieza impresa y cortada es acrílico blanco). */
+const useImageTexture = (src: string | undefined, onWhite = false) => {
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    if (!src) return setTexture(null);
+    let alive = true;
+    let made: THREE.Texture | null = null;
+    const img = new Image();
+    img.onload = () => {
+      if (!alive) return;
+      let source: HTMLImageElement | HTMLCanvasElement = img;
+      if (onWhite) {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 1;
+        canvas.height = img.naturalHeight || 1;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          source = canvas;
+        }
+      }
+      made = new THREE.Texture(source);
+      made.colorSpace = THREE.SRGBColorSpace;
+      made.anisotropy = 4;
+      made.needsUpdate = true;
+      setTexture(made);
+    };
+    img.src = src;
+    return () => {
+      alive = false;
+      made?.dispose();
+    };
+  }, [src, onWhite]);
+  return texture;
+};
+
+/** Imagen impresa (UV) sobre la placa. */
 const PrintedLogo: React.FC<{ sign: AcrylicSign; mode: AcrylicMode }> = ({ sign, mode }) => {
   const logo = sign.logo;
-  const texture = useMemo(() => {
-    if (!logo) return null;
-    const t = new THREE.TextureLoader().load(logo.src);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  }, [logo]);
-  useDispose(texture);
+  const texture = useImageTexture(logo?.src);
   if (!logo || !texture) return null;
   return (
     <mesh position={[logo.x / 100, -logo.y / 100, 0.0006]}>
@@ -187,12 +218,57 @@ const PrintedLogo: React.FC<{ sign: AcrylicSign; mode: AcrylicMode }> = ({ sign,
   );
 };
 
+/**
+ * La imagen hecha pieza de acrílico: impresa a color y cortada con su silueta, o cortada en el
+ * material elegido con la forma del dibujo (como las letras).
+ */
+const LogoPiece: React.FC<{ sign: AcrylicSign; mode: AcrylicMode; kind: 'cortado' | 'relieve'; vinyl: boolean }> = ({ sign, mode, kind, vinyl }) => {
+  const l = sign.logo;
+  const night = mode === 'noche';
+  const geometry = useMemo(() => {
+    if (!l) return null;
+    const polys = kind === 'relieve' ? logoShape(sign) : logoOutline(sign);
+    if (!polys.length) return null;
+    const depth = vinyl ? 0.0012 : Math.max(0.002, l.thicknessMm / 1000);
+    return new THREE.ExtrudeGeometry(toShapes(polys), { depth, bevelEnabled: false, curveSegments: 1 });
+  }, [l?.x, l?.y, l?.widthCm, l?.shape, l?.outline, l?.thicknessMm, kind, vinyl]);
+  useDispose(geometry);
+  const texture = useImageTexture(kind === 'cortado' ? l?.src : undefined, true);
+  const halo = sign.lighting === 'halo';
+  const materials = useMemo(() => {
+    if (!l) return null;
+    if (kind === 'cortado') {
+      // Las tapas de ExtrudeGeometry llevan UV = posición (m): la imagen se ajusta a su rectángulo.
+      if (texture) {
+        const w = l.widthCm / 100;
+        const h = (l.widthCm * l.aspect) / 100;
+        texture.repeat.set(1 / w, 1 / h);
+        texture.offset.set(-(l.x / 100 - w / 2) / w, -(-l.y / 100 - h / 2) / h);
+        texture.needsUpdate = true;
+      }
+      const face = new THREE.MeshStandardMaterial({ color: '#ffffff', map: texture ?? undefined, roughness: 0.35 });
+      return [face, edgeMaterial('blanco', undefined)];
+    }
+    const face = faceMaterial(l.material, l.color);
+    const side =
+      halo && !materialInfo(l.material).metal
+        ? new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: new THREE.Color(sign.ledColor), emissiveIntensity: night ? 0.9 : 0.15, roughness: 0.3 })
+        : edgeMaterial(l.material, l.color);
+    return [face, side];
+  }, [l, kind, texture, halo, night, sign.ledColor]);
+  useEffect(() => () => materials?.forEach((m) => m.dispose()), [materials]);
+  if (!geometry || !materials) return null;
+  return <mesh geometry={geometry} material={materials} castShadow />;
+};
+
 // ── Halo de luz detrás de las letras ────────────────────────────────────────
 
 const Halo: React.FC<{ sign: AcrylicSign; fonts: Fonts; night: boolean }> = ({ sign, fonts, night }) => {
   const data = useMemo(() => {
     if (typeof document === 'undefined') return null;
-    const polys = sign.texts.flatMap((t) => placedText(t, fonts));
+    const kind = logoMode(sign);
+    const logo = kind === 'relieve' ? logoShape(sign) : kind === 'cortado' ? logoOutline(sign) : [];
+    const polys = [...sign.texts.flatMap((t) => placedText(t, fonts)), ...logo];
     const b = polysBox(polys);
     if (!b) return null;
     const pad = 10;
@@ -226,7 +302,7 @@ const Halo: React.FC<{ sign: AcrylicSign; fonts: Fonts; night: boolean }> = ({ s
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return { tex, w: w / 100, h: h / 100, cx: (b.minX + b.maxX) / 200, cy: -(b.minY + b.maxY) / 200 };
-  }, [sign.texts, fonts]);
+  }, [sign, fonts]);
   useEffect(() => () => data?.tex.dispose(), [data]);
   if (!data) return null;
   return (
@@ -241,12 +317,14 @@ const Halo: React.FC<{ sign: AcrylicSign; fonts: Fonts; night: boolean }> = ({ s
 const Face: React.FC<{ sign: AcrylicSign; fonts: Fonts; mode: AcrylicMode; hasPlate: boolean }> = ({ sign, fonts, mode, hasPlate }) => {
   const halo = sign.lighting === 'halo';
   const vinyl = sign.lighting === 'caja';
+  const kind = logoMode(sign);
   return (
     <group>
       {halo && <Halo sign={sign} fonts={fonts} night={mode === 'noche'} />}
-      {hasPlate && <PrintedLogo sign={sign} mode={mode} />}
+      {hasPlate && kind === 'impreso' && <PrintedLogo sign={sign} mode={mode} />}
       <group position={[0, 0, halo ? HALO_GAP_M : 0.0003]}>
         <Letters sign={sign} fonts={fonts} mode={mode} vinyl={vinyl} />
+        {(kind === 'cortado' || kind === 'relieve') && <LogoPiece sign={sign} mode={mode} kind={kind} vinyl={vinyl} />}
       </group>
     </group>
   );

@@ -5,9 +5,9 @@
  */
 import { simplify } from '../neon/geometry';
 import { distanceToInk, traceContours, type Mask } from '../neon/trace';
-import { LIGHTBOX_DEPTH_CM, canBeDoubleSided, materialLabel, plateShapeLabel } from './catalog';
+import { LIGHTBOX_DEPTH_CM, canBeDoubleSided, effectiveLogoMode, materialLabel, plateShapeLabel } from './catalog';
 import { pointInPoly, polysArea, polysBox, signedArea, textOutline, type GlyphFont } from './glyphs';
-import type { AcrylicSign, FontId, Plate, Point, SignText } from './types';
+import type { AcrylicSign, FontId, LogoMode, Plate, Point, SignLogo, SignText } from './types';
 
 export type Fonts = ReadonlyMap<FontId, GlyphFont>;
 export type Box = { minX: number; minY: number; maxX: number; maxY: number };
@@ -19,9 +19,10 @@ export const placedText = (t: SignText, fonts: Fonts): Point[][] => {
   return textOutline(font, t.font, t.text, t.heightCm).polys.map((p) => p.map(([x, y]) => [x + t.x, y + t.y] as Point));
 };
 
-const logoPoly = (sign: AcrylicSign): Point[] | null => {
-  const l = sign.logo;
-  if (!l) return null;
+const scaleLogo = (l: SignLogo, polys: readonly Point[][]): Point[][] =>
+  polys.map((p) => p.map(([x, y]) => [l.x + x * l.widthCm, l.y + y * l.widthCm] as Point));
+
+const logoRect = (l: SignLogo): Point[] => {
   const w = l.widthCm / 2;
   const h = (l.widthCm * l.aspect) / 2;
   return [
@@ -32,14 +33,34 @@ const logoPoly = (sign: AcrylicSign): Point[] | null => {
   ];
 };
 
+/** Modo real de la imagen en este cartel (sin placa no se puede imprimir encima). */
+export const logoMode = (sign: AcrylicSign): LogoMode | null =>
+  sign.logo ? effectiveLogoMode(sign.logo.mode, sign.plate.shape, !!sign.logo.shape?.length) : null;
+
+/** Corte de afuera de la imagen en cm: su silueta con margen, o su rectángulo si no tiene forma. */
+export const logoOutline = (sign: AcrylicSign): Point[][] => {
+  const l = sign.logo;
+  if (!l) return [];
+  return l.outline?.length ? scaleLogo(l, l.outline) : [logoRect(l)];
+};
+
+/** La forma del dibujo en cm, con sus huecos (para el acrílico con su forma). */
+export const logoShape = (sign: AcrylicSign): Point[][] => {
+  const l = sign.logo;
+  if (!l) return [];
+  return l.shape?.length ? scaleLogo(l, l.shape) : [logoRect(l)];
+};
+
+/** Lo que ocupa la imagen en el cartel: la forma si va en relieve, si no su corte de afuera. */
+const logoPolys = (sign: AcrylicSign): Point[][] => (logoMode(sign) === 'relieve' ? logoShape(sign) : logoOutline(sign));
+
 /**
  * Todo lo que va sobre el cartel (letras y logo), en cm. Con doble cara, también lo de atrás, que
  * es lo mismo visto desde el otro lado (espejado): el acrílico a la medida debe cubrir las dos caras.
  */
 export const contentPolys = (sign: AcrylicSign, fonts: Fonts): Point[][] => {
   const polys = sign.texts.flatMap((t) => placedText(t, fonts));
-  const logo = logoPoly(sign);
-  const front = logo ? [...polys, logo] : polys;
+  const front = [...polys, ...logoPolys(sign)];
   if (!(sign.doubleSided && canBeDoubleSided(sign.mounting))) return front;
   return [...front, ...front.map((p) => p.map(([x, y]) => [-x, y] as Point))];
 };
@@ -98,8 +119,29 @@ export const rasterize = (polys: readonly Point[][], box: Box, ppc: number, pad:
 };
 
 /**
- * Silueta a la medida: el contorno de lo que va en el cartel crecido `marginCm`, con los entrantes
- * redondeados (como los deja la fresadora). Puede salir más de una pieza si las palabras quedan lejos.
+ * Contornos de afuera de la máscara crecida `marginPx`, con los entrantes redondeados `roundPx` (como
+ * los deja la fresadora). En píxeles de la máscara (sin el relleno de `pad`); puede haber varias piezas.
+ */
+export const maskOutlines = (base: Mask, marginPx: number, roundPx: number, simplifyPx = 0.5): Point[][] => {
+  const n = base.width * base.height;
+  const reach = marginPx + roundPx;
+  const dist = distanceToInk(base);
+  const grown = new Uint8Array(n);
+  for (let i = 0; i < n; i++) grown[i] = dist[i] <= reach ? 1 : 0;
+  // Cierre: se crece de más y se encoge lo mismo; luego se devuelve el margen pedido.
+  const outside = distanceToInk({ width: base.width, height: base.height, data: grown.map((v) => (v ? 0 : 1)) });
+  const data = new Uint8Array(n);
+  for (let i = 0; i < n; i++) data[i] = (grown[i] && outside[i] > roundPx) || dist[i] <= marginPx ? 1 : 0;
+  const all = traceContours({ width: base.width, height: base.height, data })
+    .map((p) => simplify(p, simplifyPx))
+    .filter((p) => p.length > 2);
+  // Solo los de afuera (los huecos interiores no se cortan).
+  return all.filter((p, i) => !all.some((q, j) => j !== i && Math.abs(signedArea(q)) > Math.abs(signedArea(p)) && pointInPoly(p[0], q)));
+};
+
+/**
+ * Silueta a la medida: el contorno de lo que va en el cartel crecido `marginCm`. Puede salir más de una
+ * pieza si las palabras quedan lejos.
  */
 export const silhouetteOutlines = (polys: readonly Point[][], marginCm: number): Point[][] => {
   const box = polysBox(polys);
@@ -107,22 +149,11 @@ export const silhouetteOutlines = (polys: readonly Point[][], marginCm: number):
   const span = Math.max(box.maxX - box.minX, box.maxY - box.minY) + marginCm * 4;
   const ppc = Math.min(6, 700 / Math.max(1, span));
   const round = marginCm * 0.8 * ppc;
-  const reach = marginCm * ppc + round;
-  const pad = Math.ceil(reach) + 2;
+  const pad = Math.ceil(marginCm * ppc + round) + 2;
   const base = rasterize(polys, box, ppc, pad);
-  const n = base.width * base.height;
-  const dist = distanceToInk(base);
-  const grown = new Uint8Array(n);
-  for (let i = 0; i < n; i++) grown[i] = dist[i] <= reach ? 1 : 0;
-  // Cierre: se crece de más y se encoge lo mismo; luego se devuelve el margen pedido.
-  const outside = distanceToInk({ width: base.width, height: base.height, data: grown.map((v) => (v ? 0 : 1)) });
-  const data = new Uint8Array(n);
-  for (let i = 0; i < n; i++) data[i] = (grown[i] && outside[i] > round) || dist[i] <= marginCm * ppc ? 1 : 0;
-  const contours = traceContours({ width: base.width, height: base.height, data });
-  const toCm = (p: Point[]) => simplify(p, 0.5).map(([x, y]) => [(x - pad) / ppc + box.minX, (y - pad) / ppc + box.minY] as Point);
-  const cm = contours.map(toCm).filter((p) => p.length > 2);
-  // Solo los de afuera (los huecos interiores de la placa no se cortan).
-  return cm.filter((p, i) => !cm.some((q, j) => j !== i && Math.abs(signedArea(q)) > Math.abs(signedArea(p)) && pointInPoly(p[0], q)));
+  return maskOutlines(base, marginCm * ppc, round, 0.5 * ppc).map((p) =>
+    p.map(([x, y]) => [(x - pad) / ppc + box.minX, (y - pad) / ppc + box.minY] as Point),
+  );
 };
 
 /** Contornos de la placa en cm (vacío si son letras sueltas). */
@@ -177,5 +208,8 @@ export const quoteAreas = (sign: AcrylicSign, fonts: Fonts) => {
   const plate = plateOutlines(sign, fonts);
   const plateM2 = plate.reduce((s, p) => s + Math.abs(signedArea(p)), 0) / 10000;
   const lettersM2 = sign.texts.reduce((s, t) => s + polysArea(placedText(t, fonts)), 0) / 10000;
-  return { plateM2: round2(plateM2), lettersM2: round2(lettersM2) };
+  const mode = logoMode(sign);
+  // La imagen cuenta como pieza aparte cuando se corta (impresa sobre la placa ya está en la placa).
+  const logoM2 = mode === 'relieve' ? polysArea(logoShape(sign)) / 10000 : mode === 'cortado' ? polysArea(logoOutline(sign)) / 10000 : 0;
+  return { plateM2: round2(plateM2), lettersM2: round2(lettersM2), logoM2: round2(logoM2) };
 };

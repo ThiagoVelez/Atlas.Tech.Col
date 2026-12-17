@@ -3,6 +3,7 @@ import { isPhotoDataUrl } from '../neon/storage';
 import { clampWallWidth } from '../neon/walls';
 import {
   LED_COLORS,
+  clampLogoWidth,
   clampMargin,
   clampSize,
   clampTextHeight,
@@ -11,12 +12,13 @@ import {
   isHardware,
   isHex,
   isLighting,
+  isLogoMode,
   isMaterial,
   isMounting,
   isPlateShape,
   isRim,
 } from './catalog';
-import type { AcrylicSign, Plate, SignLogo, SignText } from './types';
+import type { AcrylicSign, Plate, Point, SignLogo, SignText } from './types';
 
 export const STORAGE_KEY = 'atlastech:acrilico:v1';
 export const MAX_TEXTS = 12;
@@ -56,10 +58,46 @@ const parsePlate = (raw: unknown, base: Plate): Plate => {
   };
 };
 
+const MAX_LOGO_POLYS = 400;
+const MAX_LOGO_POINTS = 4000;
+
+/** Formas normalizadas de la imagen: listas de puntos finitos y acotados, con un tope total. */
+const parsePolys = (raw: unknown): Point[][] | undefined => {
+  if (!Array.isArray(raw) || !raw.length || raw.length > MAX_LOGO_POLYS) return undefined;
+  let total = 0;
+  const out: Point[][] = [];
+  for (const p of raw) {
+    if (!Array.isArray(p) || p.length < 3) return undefined;
+    total += p.length;
+    if (total > MAX_LOGO_POINTS) return undefined;
+    const poly: Point[] = [];
+    for (const pt of p) {
+      if (!Array.isArray(pt) || pt.length !== 2 || !num(pt[0]) || !num(pt[1]) || Math.abs(pt[0]) > 6 || Math.abs(pt[1]) > 60) return undefined;
+      poly.push([pt[0], pt[1]]);
+    }
+    out.push(poly);
+  }
+  return out;
+};
+
 const parseLogo = (raw: unknown): SignLogo | undefined => {
   const l = raw as Partial<SignLogo> | null;
   if (!l || !isPhotoDataUrl(l.src) || !num(l.widthCm) || !num(l.aspect) || l.aspect <= 0) return undefined;
-  return { src: l.src, x: clampPos(l.x), y: clampPos(l.y), widthCm: clampSize(l.widthCm), aspect: Math.min(10, Math.max(0.1, l.aspect)) };
+  const shape = parsePolys(l.shape);
+  const outline = parsePolys(l.outline);
+  const forms = shape && outline ? { shape, outline } : {};
+  return {
+    src: l.src,
+    x: clampPos(l.x),
+    y: clampPos(l.y),
+    widthCm: clampLogoWidth(l.widthCm),
+    aspect: Math.min(10, Math.max(0.1, l.aspect)),
+    mode: isLogoMode(l.mode) ? l.mode : 'impreso',
+    material: isMaterial(l.material) ? l.material : 'blanco',
+    ...(isHex(l.color) ? { color: l.color } : {}),
+    thicknessMm: num(l.thicknessMm) ? Math.max(2, Math.min(30, Math.round(l.thicknessMm))) : 5,
+    ...forms,
+  };
 };
 
 export const parseSign = (raw: unknown): AcrylicSign | null => {

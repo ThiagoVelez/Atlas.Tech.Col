@@ -4,7 +4,7 @@
  */
 import React, { useMemo, useRef, useState } from 'react';
 import { materialHex, materialInfo } from '../../../utils/acrilico/catalog';
-import { boxSize, placedText, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
+import { boxSize, logoMode, logoOutline, logoShape, placedText, plateOutlines, signBox, type Fonts } from '../../../utils/acrilico/plate';
 import type { AcrylicSign, MaterialId, Point } from '../../../utils/acrilico/types';
 
 const pathData = (polys: readonly Point[][]) =>
@@ -17,6 +17,46 @@ const METAL_STOPS: Record<string, [string, string, string]> = {
   'espejo-dorado': ['#f6e3a1', '#c99a3a', '#fff2c4'],
   'espejo-plata': ['#ffffff', '#a9aeb3', '#eef0f2'],
   'oro-rosa': ['#f7d2c4', '#c3826d', '#fde3da'],
+};
+
+/** La imagen según su modo: impresa (tal cual), impresa y cortada (recortada a su silueta) o en acrílico. */
+const LogoArt: React.FC<{ sign: AcrylicSign; unit: number; onPointerDown: (e: React.PointerEvent) => void }> = ({ sign, unit, onPointerDown }) => {
+  const l = sign.logo;
+  const mode = logoMode(sign);
+  if (!l || !mode) return null;
+  const h = l.widthCm * l.aspect;
+  const x = l.x - l.widthCm / 2;
+  const y = l.y - h / 2;
+  if (mode === 'relieve') {
+    const d = pathData(logoShape(sign));
+    return (
+      <g className="cursor-move" onPointerDown={onPointerDown}>
+        <rect x={x} y={y} width={l.widthCm} height={h} fill="transparent" />
+        {sign.lighting === 'halo' && <path d={d} fill="none" stroke={sign.ledColor} strokeOpacity={0.55} strokeWidth={unit * 0.9} strokeLinejoin="round" />}
+        <path
+          d={d}
+          fill={l.material === 'transparente' ? 'rgba(255,255,255,0.55)' : fillFor(l.material, l.color)}
+          fillRule="evenodd"
+          stroke={l.material === 'transparente' || l.material === 'blanco' ? '#a3a3a3' : 'none'}
+          strokeWidth={unit * 0.12}
+        />
+      </g>
+    );
+  }
+  const cut = mode === 'cortado' ? pathData(logoOutline(sign)) : null;
+  return (
+    <g className="cursor-move" onPointerDown={onPointerDown}>
+      {cut && (
+        <>
+          <clipPath id="acr-logo-cut">
+            <path d={cut} />
+          </clipPath>
+          <path d={cut} fill="#ffffff" stroke="rgba(0,0,0,0.25)" strokeWidth={unit * 0.25} />
+        </>
+      )}
+      <image href={l.src} x={x} y={y} width={l.widthCm} height={h} preserveAspectRatio="none" clipPath={cut ? 'url(#acr-logo-cut)' : undefined} />
+    </g>
+  );
 };
 
 type Drag = { kind: 'text' | 'logo'; id: string; startX: number; startY: number; dx: number; dy: number };
@@ -127,24 +167,13 @@ export const AcrylicBoard: React.FC<Props> = ({ sign, fonts, selectedId, onSelec
           />
         )}
 
-        {shown.logo && (
-          <image
-            href={shown.logo.src}
-            x={shown.logo.x - shown.logo.widthCm / 2}
-            y={shown.logo.y - (shown.logo.widthCm * shown.logo.aspect) / 2}
-            width={shown.logo.widthCm}
-            height={shown.logo.widthCm * shown.logo.aspect}
-            preserveAspectRatio="none"
-            className="cursor-move"
-            onPointerDown={start('logo', 'logo')}
-          />
-        )}
+        {shown.logo && <LogoArt sign={shown} unit={unit} onPointerDown={start('logo', 'logo')} />}
         {shown.logo && selectedId === 'logo' && (
           <rect
-            x={shown.logo.x - shown.logo.widthCm / 2}
-            y={shown.logo.y - (shown.logo.widthCm * shown.logo.aspect) / 2}
-            width={shown.logo.widthCm}
-            height={shown.logo.widthCm * shown.logo.aspect}
+            x={shown.logo.x - shown.logo.widthCm / 2 - unit}
+            y={shown.logo.y - (shown.logo.widthCm * shown.logo.aspect) / 2 - unit}
+            width={shown.logo.widthCm + unit * 2}
+            height={shown.logo.widthCm * shown.logo.aspect + unit * 2}
             fill="none"
             stroke="#00d26a"
             strokeDasharray={`${unit} ${unit * 0.6}`}

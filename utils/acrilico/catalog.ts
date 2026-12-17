@@ -1,5 +1,5 @@
 /** Opciones de Acrílico Studio 3D: acabados, fuentes, formas, montajes e iluminación, con sus nombres. */
-import type { AcrylicSign, FontId, HardwareFinish, Lighting, MaterialId, Mounting, PlateShape, RimId, SignText } from './types';
+import type { AcrylicSign, FontId, HardwareFinish, Lighting, LogoMode, MaterialId, Mounting, PlateShape, RimId, SignText } from './types';
 
 export type MaterialInfo = { id: MaterialId; label: string; hex: string; metal: boolean; opacity: number };
 
@@ -71,6 +71,17 @@ export const mountingLabel = (id: Mounting) => MOUNTINGS.find((m) => m.id === id
 /** Se ve por los dos lados: puede llevar doble cara. */
 export const canBeDoubleSided = (m: Mounting) => m === 'bandera' || m === 'techo';
 
+export const LOGO_MODES: readonly { id: LogoMode; label: string; hint: string }[] = [
+  { id: 'impreso', label: 'Impresa', hint: 'Impresión UV sobre la placa' },
+  { id: 'cortado', label: 'Impresa y cortada', hint: 'A color, cortada con la silueta del dibujo' },
+  { id: 'relieve', label: 'Acrílico con su forma', hint: 'Cortada en el material elegido, como las letras' },
+];
+export const isLogoMode = (v: unknown): v is LogoMode => LOGO_MODES.some((m) => m.id === v);
+export const logoModeLabel = (id: LogoMode) => LOGO_MODES.find((m) => m.id === id)?.label ?? id;
+/** Sin placa no hay dónde imprimirla: se corta con su silueta. */
+export const effectiveLogoMode = (mode: LogoMode, shape: PlateShape, hasOutline: boolean): LogoMode =>
+  mode === 'relieve' && !hasOutline ? 'cortado' : mode === 'impreso' && shape === 'ninguna' ? 'cortado' : mode;
+
 export const LIGHTINGS: readonly { id: Lighting; label: string; hint: string }[] = [
   { id: 'ninguna', label: 'Sin luz', hint: 'Acrílico sin iluminación' },
   { id: 'halo', label: 'Retroiluminado', hint: 'LED detrás de las letras: un halo de luz alrededor' },
@@ -119,6 +130,7 @@ export const MAX_MARGIN_CM = 5;
 const clamp = (v: number, lo: number, hi: number, fallback: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
 export const clampSize = (cm: number) => Math.round(clamp(cm, MIN_SIZE_CM, MAX_SIZE_CM, 60));
 export const clampTextHeight = (cm: number) => Math.round(clamp(cm, MIN_TEXT_CM, MAX_TEXT_CM, 10) * 2) / 2;
+export const clampLogoWidth = (cm: number) => Math.round(clamp(cm, 3, 300, 30) * 2) / 2;
 export const clampMargin = (cm: number) => Math.round(clamp(cm, MIN_MARGIN_CM, MAX_MARGIN_CM, 3));
 
 export const newTextId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

@@ -21,8 +21,8 @@ import {
   type PdfImage,
   type Rgb,
 } from '../requestPdf';
-import { canBeDoubleSided, fontLabel, LED_COLORS, lightingLabel, materialHex, materialLabel, mountingLabel } from './catalog';
-import { boxSize, plateLabel, quoteAreas, signBox, type Fonts } from './plate';
+import { canBeDoubleSided, fontLabel, LED_COLORS, lightingLabel, logoModeLabel, materialHex, materialLabel, mountingLabel } from './catalog';
+import { boxSize, logoMode, plateLabel, quoteAreas, signBox, type Fonts } from './plate';
 import type { AcrylicSign } from './types';
 
 export type AcrylicPdfShots = { dia: PdfImage; noche?: PdfImage; angulo: PdfImage; medida?: { dia: PdfImage; sign: AcrylicSign } };
@@ -149,7 +149,7 @@ export const buildAcrylicPdf = (data: AcrylicPdfData, shots: AcrylicPdfShots, lo
   if (canBeDoubleSided(sign.mounting)) row('Caras', sign.doubleSided ? 'Doble cara (se lee por los dos lados)' : 'Una cara');
   row('Iluminación', lightingText(sign));
   row('Pared', data.wallLabel);
-  row('Área para cotizar', `Placa ${m2(areas.plateM2)} · letras ${m2(areas.lettersM2)}${sign.doubleSided && canBeDoubleSided(sign.mounting) ? ' (por cara)' : ''}`);
+  row('Área para cotizar', `Placa ${m2(areas.plateM2)} · letras ${m2(areas.lettersM2)}${areas.logoM2 > 0 ? ` · imagen ${m2(areas.logoM2)}` : ''}${sign.doubleSided && canBeDoubleSided(sign.mounting) ? ' (por cara)' : ''}`);
 
   y -= 8;
   text('LETRAS', MARGIN, 8.5, MUTED, true);
@@ -171,8 +171,27 @@ export const buildAcrylicPdf = (data: AcrylicPdfData, shots: AcrylicPdfShots, lo
     text(`${fontLabel(t.font)} · ${cm(t.heightCm)} cm de alto · ${materialLabel(t.material, t.color).toLowerCase()} · ${t.thicknessMm} mm`, MARGIN + 26, 9.5, BODY);
     y -= 22;
   }
-  if (sign.logo) {
-    text(`Logo impreso: ${cm(sign.logo.widthCm)} x ${cm(sign.logo.widthCm * sign.logo.aspect)} cm`, MARGIN + 26, 10, BODY);
+  const mode = logoMode(sign);
+  if (sign.logo && mode) {
+    const l = sign.logo;
+    if (y < 90) {
+      pages.push([]);
+      y = PAGE_H - MARGIN - 10;
+    }
+    if (mode === 'relieve') {
+      ops().push(`${rgb(BORDER)} rg ${roundedRect(MARGIN, y - 3, 16, 14, 3)}`);
+      ops().push(`${rgb(hexToRgb(materialHex(l.material, l.color)))} rg ${roundedRect(MARGIN + 1, y - 2, 14, 12, 2)}`);
+    }
+    text(`Imagen: ${logoModeLabel(mode).toLowerCase()}`, MARGIN + 26, 11, DARK, true);
+    y -= 14;
+    const size = `${cm(l.widthCm)} x ${cm(l.widthCm * l.aspect)} cm`;
+    const detail =
+      mode === 'relieve'
+        ? `${size} · ${materialLabel(l.material, l.color).toLowerCase()} · ${l.thicknessMm} mm`
+        : mode === 'cortado'
+          ? `${size} · impresión a color sobre acrílico de ${l.thicknessMm} mm, cortada con su silueta`
+          : `${size} · impresión UV sobre la placa`;
+    text(detail, MARGIN + 26, 9.5, BODY);
     y -= 22;
   }
 
