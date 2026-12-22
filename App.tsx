@@ -34,6 +34,7 @@ const loaders = {
   cuenta: () => import('./components/CuentaPage'),
   perfil: () => import('./components/PerfilPage'),
   noticias: () => import('./components/NoticiasPage'),
+  academia: () => import('./components/AcademiaPage'),
   descargas: () => import('./components/DescargasPage'),
   privacidad: () => import('./components/PrivacidadPage'),
   noEncontrada: () => import('./components/NotFoundPage'),
@@ -47,6 +48,7 @@ const ServiceDetailPage = lazy(loaders.servicio);
 const BlogIndexPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogIndexPage })));
 const BlogPostPage = lazy(() => loaders.blog().then((m) => ({ default: m.BlogPostPage })));
 const NoticiasPage = lazy(loaders.noticias);
+const AcademiaPage = lazy(loaders.academia);
 const AplicacionWebPage = lazy(loaders.aplicacionWeb);
 const OfertaPage = lazy(loaders.oferta);
 const IAPage = lazy(loaders.ia);
@@ -65,6 +67,7 @@ const loaderFor = (path: string) => {
   if (path === '/contacto') return loaders.contacto;
   if (path === '/blog' || path.startsWith('/blog/')) return loaders.blog;
   if (path === '/noticias') return loaders.noticias;
+  if (path === '/academia') return loaders.academia;
   if (path === '/ia') return loaders.ia;
   if (path === '/cuenta') return loaders.cuenta;
   if (path === '/perfil') return loaders.perfil;
@@ -107,6 +110,7 @@ const renderPage = (path: string): React.ReactElement => {
   if (path === '/contacto') return <ContactoPage />;
   if (path === '/blog') return <BlogIndexPage />;
   if (path === '/noticias') return <NoticiasPage />;
+  if (path === '/academia') return <AcademiaPage />;
   if (path === '/aplicacion-web') return <AplicacionWebPage />;
   if (path === '/negocio-en-linea') return <OfertaPage />;
   if (path === '/ia') return <IAPage />;

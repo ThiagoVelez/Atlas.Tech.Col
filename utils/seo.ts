@@ -42,6 +42,11 @@ const PAGE_META: Record<string, PageMeta> = {
     title: `Noticias | ${SITE}`,
     description: 'Novedades, lanzamientos, eventos y mensajes de Atlas Tech Col.',
   },
+  '/academia': {
+    title: `Academia Atlas | ${SITE}`,
+    description: 'Cursos, charlas y eventos de tecnología de Atlas Tech Col. Próximamente.',
+    noIndex: true,
+  },
   '/aplicacion-web': {
     title: `Aplicación Web: Filtro ATS y apps en línea | ${SITE}`,
     description:

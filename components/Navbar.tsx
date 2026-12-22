@@ -9,20 +9,21 @@ const ACCOUNTS_ENABLED = Boolean(import.meta.env.VITE_SUPABASE_URL && import.met
 
 type NavLink = { name: string; href: string; description?: string };
 
-/** Enlaces principales: lo que un cliente busca primero. */
+/** Enlaces principales, del más al menos importante para un cliente (Inicio va primero por costumbre). */
 const NAV_LINKS: NavLink[] = [
   { name: 'Inicio', href: '/' },
   { name: 'Servicios', href: '/servicios' },
-  { name: 'Aplicación Web', href: '/aplicacion-web' },
+  { name: 'Esmeralda IA', href: '/ia' },
   { name: 'Qué hacemos', href: '/que-hacemos' },
-  { name: 'Nosotros', href: '/nosotros' },
-  { name: 'Blog', href: '/blog' },
+  { name: 'Aplicación Web', href: '/aplicacion-web' },
+  { name: 'Academia Atlas', href: '/academia' },
 ];
 
-/** Secciones secundarias, agrupadas en "Más". */
+/** Secciones secundarias, agrupadas en "Más" y también por importancia. */
 const MORE_LINKS: NavLink[] = [
+  { name: 'Nosotros', href: '/nosotros', description: 'Quiénes somos, misión y visión' },
   { name: 'Descarga nuestras apps para PC', href: '/descargas', description: 'CoffeeWorks para Windows y Linux' },
-  { name: 'Esmeralda, la IA', href: '/ia', description: 'Chatea con la IA de AtlasTechCol · En prueba' },
+  { name: 'Blog', href: '/blog', description: 'Guías prácticas para tu negocio' },
   { name: 'Noticias', href: '/noticias', description: 'Novedades, lanzamientos y mensajes' },
   { name: 'Trabaja con nosotros', href: '/servicios#trabaja-con-nosotros', description: 'Convocatorias para practicantes y freelancers · Próximamente' },
 ];
@@ -164,7 +165,7 @@ export const Navbar: React.FC<{ hideOnMobile?: boolean }> = ({ hideOnMobile = fa
       {/* Barra flotante: una cápsula de vidrio con bordes redondeados, separada del borde de la pantalla. */}
       <header className={`sticky top-0 z-50 px-2 sm:px-4 pt-2 sm:pt-3 ${hideOnMobile ? 'hidden md:block' : ''}`}>
         <div
-          className={`relative max-w-7xl mx-auto rounded-2xl sm:rounded-3xl border border-white/80 transition-all duration-300 ${
+          className={`relative max-w-7xl 2xl:max-w-[88rem] mx-auto rounded-2xl sm:rounded-3xl border border-white/80 transition-all duration-300 ${
             isMenuOpen ? 'bg-white shadow-xl' : 'signature-glass-bar'
           }`}
         >
