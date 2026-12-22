@@ -138,3 +138,12 @@ grant execute on function captcha.pad(bytea, integer), captcha.hmac(bytea, bytea
   to supabase_auth_admin;
 grant select on captcha.secret to supabase_auth_admin;
 grant select, insert, delete on captcha.used to supabase_auth_admin;
+
+-- RLS: el SQL Editor de Supabase ofrece activarlo en las tablas nuevas. Sin estas políticas el hook no podría leer
+-- la clave y daría error 500 en cada registro con captcha. Se activa siempre y solo se deja pasar a Supabase Auth.
+alter table captcha.secret enable row level security;
+alter table captcha.used enable row level security;
+drop policy if exists "auth lee la clave" on captcha.secret;
+create policy "auth lee la clave" on captcha.secret for select to supabase_auth_admin using (true);
+drop policy if exists "auth gasta los retos" on captcha.used;
+create policy "auth gasta los retos" on captcha.used for all to supabase_auth_admin using (true) with check (true);
