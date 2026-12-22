@@ -13,6 +13,7 @@ import { MAX_PASSWORD, MIN_PASSWORD, passwordProblem } from '../utils/passwordPo
 import { safeReturnPath } from '../utils/returnPath';
 import { useCurrentSearch } from '../utils/router';
 import { isCaptchaError } from '../utils/altcha';
+import { emailReturn } from '../utils/emailReturn';
 import { normalizeUsername, usernameAvailable, usernameProblem } from '../utils/profile';
 
 type Mode = 'login' | 'register' | 'forgot' | 'recovery';
@@ -87,6 +88,8 @@ export const CuentaPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  /** Cuenta recién creada o recién confirmada: aún no tiene app vinculada, así que no se le pide el código. */
+  const [firstLogin, setFirstLogin] = useState(false);
   // Referencia y no estado: enviar justo al terminar la verificación debe ver ya la solución.
   const captchaRef = useRef<CaptchaState>({ status: 'pending' });
   const [captchaReset, setCaptchaReset] = useState(0);
@@ -104,6 +107,21 @@ export const CuentaPage: React.FC = () => {
   useEffect(() => {
     setMode((current) => (current === 'recovery' ? current : new URLSearchParams(search).get('modo') === 'registro' ? 'register' : 'login'));
   }, [search]);
+
+  // Enlace del correo abierto sin que quedara la sesión (otro navegador, o enlace vencido): se explica cómo seguir.
+  useEffect(() => {
+    if (loading) return;
+    const back = emailReturn(window.location.search);
+    if (!back) return;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    if (user || pendingUser) return;
+    setFirstLogin(true);
+    if (back === 'opened') {
+      setNotice('Abriste el enlace de tu correo. Si era para confirmar tu cuenta, ya está lista: inicia sesión y te mostramos el QR. Si era para cambiar tu contraseña, ábrelo en el mismo navegador donde lo pediste.');
+    } else {
+      setError('Ese enlace venció o ya se usó. Si ya confirmaste tu cuenta, inicia sesión. Si querías cambiar tu contraseña, pide otro enlace.');
+    }
+  }, [loading, user, pendingUser]);
 
   // Con sesión y una ruta de retorno válida (por ejemplo /ia), se vuelve a ella sin pasos extra.
   useEffect(() => {
@@ -184,7 +202,9 @@ export const CuentaPage: React.FC = () => {
         if (err && !/already|registered|exists/i.test(err.message)) throw err;
         setPassword('');
         if (data?.session) return;
-        setNotice('Revisa tu correo: si podemos crear la cuenta, te llegará un enlace para confirmarla. Luego inicia sesión: te mostraremos el QR para vincular tu app y te pediremos su código.');
+        setFirstLogin(true);
+        setMode('login');
+        setNotice('Revisa tu correo (también el spam): si podemos crear la cuenta, te llegará un enlace para confirmarla. Después de abrirlo, inicia sesión aquí y te mostramos el QR.');
       } else if (mode === 'forgot') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
         if (err) throw err;
@@ -528,7 +548,8 @@ export const CuentaPage: React.FC = () => {
                     <ol className="space-y-1.5 text-xs text-slate-600">
                       {[
                         'Crea tu cuenta con tu correo y contraseña.',
-                        'Escanea el QR con Google o Microsoft Authenticator.',
+                        'Abre el enlace que te enviamos al correo.',
+                        'Inicia sesión y escanea el QR con Google o Microsoft Authenticator.',
                         'Escribe el código de 6 dígitos que te muestre la app.',
                       ].map((text, i) => (
                         <li key={text} className="flex items-start gap-2">
@@ -537,11 +558,11 @@ export const CuentaPage: React.FC = () => {
                         </li>
                       ))}
                     </ol>
-                    <p className="text-[11px] text-slate-500">El QR y el código aparecen apenas se crea la cuenta: sin ellos no se puede entrar.</p>
+                    <p className="text-[11px] text-slate-500">El QR aparece al iniciar sesión por primera vez, después de confirmar tu correo.</p>
                   </div>
                 )}
 
-                {mode === 'login' && (
+                {mode === 'login' && !firstLogin && (
                   <div className="space-y-1.5">
                     <label htmlFor="cuenta-codigo" className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                       <ShieldCheck size={15} className="text-brand-emeraldDark" aria-hidden="true" />
@@ -549,7 +570,7 @@ export const CuentaPage: React.FC = () => {
                     </label>
                     <CodeBoxes id="cuenta-codigo" value={loginCode} onChange={setLoginCode} describedBy="cuenta-codigo-ayuda" />
                     <p id="cuenta-codigo-ayuda" className="text-xs text-slate-500">
-                      El de 6 dígitos de Google o Microsoft Authenticator. Si aún no vinculas tu app, déjalo vacío: te mostramos el QR al entrar.
+                      <strong className="text-slate-700">¿Primera vez? Déjalo vacío</strong>: al iniciar sesión te mostramos el QR. Si ya vinculaste tu app, escribe su código de 6 dígitos.
                     </p>
                   </div>
                 )}
