@@ -3,6 +3,7 @@ import { AtSign, Check, Eye, EyeOff, History, Loader2, Lock, LogOut, Mail, Shiel
 import Picture from './Picture';
 import TwoStepPanel from './TwoStepPanel';
 import CodeBoxes from './CodeBoxes';
+import Captcha, { type CaptchaState } from './Captcha';
 import { isValidCode, verifiedFactorId, verifyCode } from '../utils/mfa';
 import PixelGlassBackground from './PixelGlassBackground';
 import { supabase } from '../utils/supabase';
@@ -11,6 +12,7 @@ import { signOutAndClear } from '../utils/auth';
 import { MAX_PASSWORD, MIN_PASSWORD, passwordProblem } from '../utils/passwordPolicy';
 import { safeReturnPath } from '../utils/returnPath';
 import { useCurrentSearch } from '../utils/router';
+import { isCaptchaError } from '../utils/altcha';
 import { normalizeUsername, usernameAvailable, usernameProblem } from '../utils/profile';
 
 type Mode = 'login' | 'register' | 'forgot' | 'recovery';
@@ -21,6 +23,7 @@ const inputClass =
 /** Traduce los errores de Supabase Auth a mensajes claros, sin revelar si un correo existe. */
 const friendlyError = (message: string) => {
   const m = message.toLowerCase();
+  if (isCaptchaError(m)) return 'No pudimos comprobar que eres una persona. Marca de nuevo la casilla de verificación e intenta otra vez.';
   if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.';
   if (m.includes('email not confirmed')) return 'Confirma tu correo con el enlace que te enviamos y vuelve a intentar.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Demasiados intentos. Espera unos minutos e intenta de nuevo.';
@@ -84,6 +87,9 @@ export const CuentaPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  // Referencia y no estado: enviar justo al terminar la verificación debe ver ya la solución.
+  const captchaRef = useRef<CaptchaState>({ status: 'pending' });
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   // El enlace del correo de "recuperar contraseña" trae a esta página con una sesión temporal.
   useEffect(() => {
@@ -161,11 +167,18 @@ export const CuentaPage: React.FC = () => {
           setError(problem);
           return;
         }
+        const captcha = captchaRef.current;
+        if (captcha.status === 'pending') {
+          setError('Marca la casilla de verificación antes de continuar.');
+          return;
+        }
+        // Cada solución sirve una sola vez: pase lo que pase con este envío, el siguiente necesita otra.
+        setCaptchaReset((n) => n + 1);
         // El nombre va en los datos del registro: la base de datos crea el perfil con él (migración 20260107).
         const { data, error: err } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: redirectTo, data: { username: clean } },
+          options: { emailRedirectTo: redirectTo, data: { username: clean, ...(captcha.status === 'solved' ? { altcha: captcha.token } : {}) } },
         });
         // "Ya registrado" no se muestra: daría a un extraño una forma de saber qué correos tienen cuenta.
         if (err && !/already|registered|exists/i.test(err.message)) throw err;
@@ -540,6 +553,8 @@ export const CuentaPage: React.FC = () => {
                     </p>
                   </div>
                 )}
+
+                {mode === 'register' && <Captcha onChange={(state) => (captchaRef.current = state)} resetKey={captchaReset} />}
 
                 {error && (
                   <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">

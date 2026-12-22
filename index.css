@@ -615,3 +615,60 @@ section {
     box-shadow: 1px 1px 0 #065f46 !important;
   }
 }
+
+/* Captcha del registro (ALTCHA) con el estilo de las tarjetas de /cuenta. */
+.atlas-captcha {
+  position: relative;
+}
+.atlas-captcha altcha-widget {
+  --altcha-max-width: 100%;
+  --altcha-padding: 0.875rem 1rem;
+  --altcha-border-color: #d1fae5;
+  --altcha-border-radius: 12px;
+  --altcha-color-base: rgba(255, 255, 255, 0.7);
+  --altcha-color-base-content: #0f172a;
+  --altcha-color-primary: #0f6b4c;
+  --altcha-color-success: #059669;
+  --altcha-checkbox-size: 24px;
+  --altcha-checkbox-border-color: #6b9c88;
+  --altcha-checkbox-border-width: 1.5px;
+  --altcha-checkbox-border-radius: 7px;
+  --altcha-checkbox-outline-color: #059669;
+  --altcha-input-background-color: #fff;
+  --altcha-spinner-color: #059669;
+  color-scheme: light;
+}
+.atlas-captcha .altcha-main {
+  gap: 0.25rem;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+.atlas-captcha .altcha-checkbox-wrap {
+  gap: 0.75rem;
+  padding-right: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.atlas-captcha .altcha-footer {
+  justify-content: flex-start;
+  padding-left: calc(24px + 0.75rem);
+  color: #475569;
+  font-size: 0.75rem;
+  opacity: 1;
+}
+.atlas-captcha .altcha[data-state='verified'] .altcha-main {
+  border-color: #6ee7b7;
+  background-color: #ecfdf5;
+}
+.atlas-captcha-shield {
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  z-index: 1;
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 10px;
+  background: #d9e8dd;
+  color: #059669;
+  transform: translateY(-50%);
+  pointer-events: none;
+}

@@ -21,6 +21,7 @@ Este documento relaciona los controles del **Anexo A de ISO/IEC 27001:2022** que
 |---|---|---|
 | Navegador del visitante ↔ sitio | XSS, inyección de scripts de terceros, clickjacking | CSP estricta sin scripts en línea, `frame-ancestors 'none'`, React escapa la salida, sin `innerHTML`/`eval` |
 | Formulario → Netlify Forms | Spam, mensajes enormes, datos sin consentimiento | Campo trampa (honeypot), límite por IP, validación y límites de longitud en el servidor, autorización obligatoria registrada con cada mensaje |
+| Registro de cuentas (`/cuenta`) | Cuentas creadas en masa por bots | Captcha ALTCHA (prueba de trabajo, sin terceros) comprobado en la base de datos por el hook "Before User Created" (`supabase/migrations/20260108000000_captcha_registro.sql`), límites de Supabase, verificación en dos pasos |
 | Dependencias npm → compilación | Paquete malicioso o vulnerable | Lockfile, `npm ci --ignore-scripts`, `npm audit` y firmas en CI, Dependabot |
 | Cuentas (GitHub, Netlify, Gmail) | Robo de cuenta → sitio alterado o datos filtrados | 2FA y revisión de accesos (acción pendiente del responsable) |
 | Enlaces de descarga | Instalador alterado | Se descargan solo desde los Releases oficiales en GitHub por HTTPS |
@@ -91,6 +92,8 @@ Estas no se pueden hacer desde el código; dependen de las cuentas:
 
 | Riesgo | Por qué se acepta |
 |---|---|
+| El captcha no cubre inicio de sesión ni recuperar contraseña | Supabase solo lo permite con Turnstile/hCaptcha o con un hook de pago. Quedan los límites de intentos de Supabase y la verificación en dos pasos |
+| Con el hook activo, un registro sin captcha enviado directo a la API revela si un correo ya tiene cuenta | Supabase solo llama al hook con correos nuevos. Desde la página no se revela |
 | El visor 3D descarga la iluminación (HDR) desde `raw.githack.com` | Solo datos, no ejecuta código. Puede eliminarse sirviendo el archivo HDR desde el propio sitio |
 | Instaladores sin firma digital (aviso de SmartScreen) | La firma de código tiene costo; se explica al usuario en `/descargas` |
 | Netlify Forms no valida en el servidor | Netlify filtra spam; los límites del navegador evitan errores, no ataques. Los mensajes se tratan como texto no confiable |

@@ -551,7 +551,8 @@ const EsmeraldaChat: React.FC = () => {
                   </button>
                 </div>
               )}
-              <div ref={endRef} />
+              {/* El margen deja el final por encima de la barra de escribir, que queda fija abajo. */}
+              <div ref={endRef} className="scroll-mb-48" />
             </div>
 
             <div className="sticky bottom-0 pb-4 pt-6 bg-gradient-to-t from-white via-white to-transparent">{composer}</div>
