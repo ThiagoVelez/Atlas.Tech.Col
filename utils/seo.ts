@@ -74,7 +74,7 @@ const PAGE_META: Record<string, PageMeta> = {
   '/descargas': {
     title: `Descarga nuestras apps para PC | ${SITE}`,
     description:
-      'Descarga gratis CoffeeWorks, la suite ofimática de Atlas Tech Col para Windows y Linux: documentos, hojas de cálculo, PDF, fotografía y más, sin internet.',
+      'Descarga gratis las apps de Atlas Tech Col para PC: CoffeeWorks, suite ofimática para Windows y Linux, y Vitral, explorador y transferencia de archivos para Windows 11.',
   },
   '/blog': {
     title: `Blog | ${SITE}`,

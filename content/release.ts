@@ -1,11 +1,15 @@
 /**
- * Lee la última versión publicada de CoffeeWorks en GitHub Releases: número de versión, fecha e
+ * Lee la última versión publicada de cada app en GitHub Releases: número de versión, fecha e
  * instaladores con su tamaño. La usan el build (vite.config.ts) y el navegador (useDesktopApps).
- * Solo cuenta un Release que ya tenga los dos instaladores: así la página nunca ofrece un archivo
- * que todavía no existe.
+ * Solo cuenta un Release que ya tenga los instaladores de todos los sistemas de la app: así la
+ * página nunca ofrece un archivo que todavía no existe.
  */
 
-export const COFFEEWORKS_RELEASES_URL = 'https://api.github.com/repos/ThiagoVelez/CoffeWorks/releases?per_page=10';
+export type AppOS = 'Windows' | 'Linux';
+
+/** Consulta de Releases a la API a partir de la dirección del repositorio en GitHub. */
+export const releasesApiUrl = (repo: string) =>
+  `${repo.replace('https://github.com/', 'https://api.github.com/repos/')}/releases?per_page=10`;
 
 /** Lo que el sitio necesita de un Release. */
 export type ReleaseInfo = {
@@ -14,8 +18,7 @@ export type ReleaseInfo = {
   publishedAt: string;
   /** Etapa si el Release la menciona (Alpha, Beta, RC); undefined si no dice nada. */
   stage?: string;
-  windows: { fileName: string; bytes: number };
-  linux: { fileName: string; bytes: number };
+  files: Partial<Record<AppOS, { fileName: string; bytes: number }>>;
 };
 
 type GithubAsset = { name?: unknown; size?: unknown };
@@ -32,20 +35,28 @@ const pickAsset = (assets: GithubAsset[], test: RegExp) => {
   return asset ? { fileName: asset.name as string, bytes: asset.size as number } : null;
 };
 
-/** Toma la respuesta de la API de Releases y devuelve el Release más reciente que se puede ofrecer. */
-export const parseLatestRelease = (data: unknown): ReleaseInfo | null => {
+const findInstaller = (assets: GithubAsset[], os: AppOS) =>
+  os === 'Windows'
+    ? pickAsset(assets, /setup.*\.exe$/i) ?? pickAsset(assets, /\.exe$/i)
+    : pickAsset(assets, /_amd64\.deb$/i);
+
+/** Toma la respuesta de la API de Releases y devuelve el más reciente con instalador para todos los sistemas pedidos. */
+export const parseLatestRelease = (data: unknown, systems: AppOS[]): ReleaseInfo | null => {
   if (!Array.isArray(data)) return null;
   for (const release of data as GithubRelease[]) {
     if (release.draft || typeof release.tag_name !== 'string' || typeof release.published_at !== 'string') continue;
     const version = release.tag_name.replace(/^v/i, '');
     if (!/^\d+\.\d+\.\d+$/.test(version) || !Array.isArray(release.assets)) continue;
     const assets = release.assets as GithubAsset[];
-    const windows = pickAsset(assets, /setup.*\.exe$/i) ?? pickAsset(assets, /\.exe$/i);
-    const linux = pickAsset(assets, /_amd64\.deb$/i);
-    if (!windows || !linux) continue;
+    const files: ReleaseInfo['files'] = {};
+    for (const os of systems) {
+      const installer = findInstaller(assets, os);
+      if (installer) files[os] = installer;
+    }
+    if (systems.some((os) => !files[os])) continue;
     const stageMatch = `${typeof release.name === 'string' ? release.name : ''} ${release.tag_name}`.match(/\b(alpha|beta|rc)\b/i);
     const stage = stageMatch ? (stageMatch[1].toLowerCase() === 'rc' ? 'RC' : stageMatch[1][0].toUpperCase() + stageMatch[1].slice(1).toLowerCase()) : undefined;
-    return { version, publishedAt: release.published_at, stage, windows, linux };
+    return { version, publishedAt: release.published_at, stage, files };
   }
   return null;
 };

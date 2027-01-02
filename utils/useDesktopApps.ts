@@ -1,31 +1,33 @@
 import { useEffect, useState } from 'react';
-import { BASE_APPS_FOR_REFRESH, DESKTOP_APPS, withRelease, type DesktopApp } from '../content/descargas';
-import { COFFEEWORKS_RELEASES_URL, parseLatestRelease, type ReleaseInfo } from '../content/release';
+import { appSystems, BASE_APPS, RELEASES_AT_BUILD, withRelease, type DesktopApp, type ReleasesById } from '../content/descargas';
+import { parseLatestRelease, releasesApiUrl, type ReleaseInfo } from '../content/release';
 
-const CACHE_KEY = 'atlas:coffeeworks-release';
+const cacheKey = (app: DesktopApp) => `atlas:release:${app.id}`;
 const CACHE_MS = 60 * 60 * 1000; // una hora: la API de GitHub limita las consultas sin cuenta
 
-let pending: Promise<ReleaseInfo | null> | null = null;
+const pending = new Map<string, Promise<ReleaseInfo | null>>();
 
-const readCache = (): ReleaseInfo | null => {
+const readCache = (app: DesktopApp): ReleaseInfo | null => {
   try {
-    const raw = sessionStorage.getItem(CACHE_KEY);
+    const raw = sessionStorage.getItem(cacheKey(app));
     if (!raw) return null;
     const { value, at } = JSON.parse(raw) as { value: ReleaseInfo; at: number };
-    return Date.now() - at < CACHE_MS && value?.version ? value : null;
+    return Date.now() - at < CACHE_MS && value?.version && value.files ? value : null;
   } catch {
     return null;
   }
 };
 
-const fetchRelease = () => {
-  pending ??= fetch(COFFEEWORKS_RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' } })
+const fetchRelease = (app: DesktopApp): Promise<ReleaseInfo | null> => {
+  const current = pending.get(app.id);
+  if (current) return current;
+  const request = fetch(releasesApiUrl(app.repo), { headers: { Accept: 'application/vnd.github+json' } })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((data) => {
-      const value = parseLatestRelease(data);
+      const value = parseLatestRelease(data, appSystems(app));
       if (value) {
         try {
-          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ value, at: Date.now() }));
+          sessionStorage.setItem(cacheKey(app), JSON.stringify({ value, at: Date.now() }));
         } catch {
           /* sin almacenamiento: no pasa nada */
         }
@@ -33,31 +35,31 @@ const fetchRelease = () => {
       return value;
     })
     .catch(() => null);
-  return pending;
+  pending.set(app.id, request);
+  return request;
 };
-
-const applyRelease = (release: ReleaseInfo) => BASE_APPS_FOR_REFRESH.map((app) => withRelease(app, release));
 
 /**
  * Apps de /descargas con la última versión publicada en GitHub. Empieza con lo que leyó el build y,
  * si ya salió otra versión, se actualiza sin esperar a que el sitio se vuelva a publicar.
  */
 export const useDesktopApps = (): DesktopApp[] => {
-  const [apps, setApps] = useState<DesktopApp[]>(() => {
-    const cached = readCache();
-    return cached ? applyRelease(cached) : DESKTOP_APPS;
-  });
+  const [releases, setReleases] = useState<ReleasesById>(() =>
+    Object.fromEntries(BASE_APPS.map((app) => [app.id, readCache(app) ?? RELEASES_AT_BUILD[app.id] ?? null])),
+  );
 
   useEffect(() => {
-    if (readCache()) return;
     let active = true;
-    fetchRelease().then((release) => {
-      if (active && release) setApps(applyRelease(release));
-    });
+    for (const app of BASE_APPS) {
+      if (readCache(app)) continue;
+      fetchRelease(app).then((release) => {
+        if (active && release) setReleases((prev) => ({ ...prev, [app.id]: release }));
+      });
+    }
     return () => {
       active = false;
     };
   }, []);
 
-  return apps;
+  return BASE_APPS.map((app) => withRelease(app, releases[app.id]));
 };

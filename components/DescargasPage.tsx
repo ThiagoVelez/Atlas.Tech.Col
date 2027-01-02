@@ -33,9 +33,13 @@ const AppCard: React.FC<{ app: DesktopApp }> = ({ app }) => (
     <div className="grid lg:grid-cols-[1fr_1.1fr]">
       <div className="p-6 sm:p-8 bg-slate-900 text-slate-200 flex flex-col gap-5">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-glow-emerald shrink-0">
-            <Coffee size={32} className="text-white" aria-hidden="true" />
-          </div>
+          {app.icon ? (
+            <img src={app.icon} alt="" width={64} height={64} className="w-16 h-16 shrink-0" />
+          ) : (
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-glow-emerald shrink-0">
+              <Coffee size={32} className="text-white" aria-hidden="true" />
+            </div>
+          )}
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-white">{app.name}</h2>
             <p className="text-sm text-slate-400">

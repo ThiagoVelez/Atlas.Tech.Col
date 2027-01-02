@@ -22,7 +22,7 @@ const NAV_LINKS: NavLink[] = [
 /** Secciones secundarias, agrupadas en "Más" y también por importancia. */
 const MORE_LINKS: NavLink[] = [
   { name: 'Nosotros', href: '/nosotros', description: 'Quiénes somos, misión y visión' },
-  { name: 'Descarga nuestras apps para PC', href: '/descargas', description: 'CoffeeWorks para Windows y Linux' },
+  { name: 'Descarga nuestras apps para PC', href: '/descargas', description: 'CoffeeWorks y Vitral' },
   { name: 'Blog', href: '/blog', description: 'Guías prácticas para tu negocio' },
   { name: 'Noticias', href: '/noticias', description: 'Novedades, lanzamientos y mensajes' },
   { name: 'Trabaja con nosotros', href: '/servicios#trabaja-con-nosotros', description: 'Convocatorias para practicantes y freelancers · Próximamente' },

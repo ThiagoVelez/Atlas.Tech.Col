@@ -2,17 +2,17 @@
  * Apps de escritorio que se pueden descargar en /descargas. Los instaladores no se guardan en este
  * repositorio: se publican en los Releases de GitHub de cada app y aquí solo se enlazan.
  *
- * La versión de CoffeeWorks se actualiza sola: el build y el navegador leen el último Release de
+ * La versión de cada app se actualiza sola: el build y el navegador leen el último Release de
  * GitHub (content/release.ts) y toman de ahí versión, fecha, nombre y tamaño de cada instalador.
  * Los valores escritos abajo solo se usan si GitHub no responde; conviene ponerlos al día de vez en cuando.
  */
 
 import { COFFEEWORKS_APPS_AT_BUILD } from './estadisticas';
-import { formatReleaseDate, formatSize, type ReleaseInfo } from './release';
+import { formatReleaseDate, formatSize, type AppOS, type ReleaseInfo } from './release';
 
 export type DownloadFile = {
   /** Sistema para el que es el instalador. */
-  os: 'Windows' | 'Linux';
+  os: AppOS;
   /** Texto corto del formato, por ejemplo "Instalador .exe". */
   format: string;
   fileName: string;
@@ -22,6 +22,8 @@ export type DownloadFile = {
 export type DesktopApp = {
   id: string;
   name: string;
+  /** Ícono propio en /public. Sin él se muestra una taza de café (CoffeeWorks). */
+  icon?: string;
   tagline: string;
   description: string;
   features: string[];
@@ -43,7 +45,7 @@ export const downloadUrl = (app: DesktopApp, file: DownloadFile) =>
 export const releasePageUrl = releaseUrl;
 
 /** Datos escritos a mano: último valor conocido si GitHub no responde. */
-const BASE_APPS: DesktopApp[] = [
+export const BASE_APPS: DesktopApp[] = [
   {
     id: 'coffeeworks',
     name: 'CoffeeWorks',
@@ -77,33 +79,57 @@ const BASE_APPS: DesktopApp[] = [
       },
     ],
   },
+  {
+    id: 'vitral',
+    name: 'Vitral',
+    icon: '/vitral-icono.svg',
+    tagline: 'Explorador y transferencia de archivos con estilo de vidrio pintado',
+    description:
+      'Copia y mueve archivos entre tu computador, memorias USB y discos externos, y compártelos con otros PC cercanos por wifi, sin servidores ni cuentas.',
+    features: [
+      'Muestra el progreso de cada copia y la reanuda si se corta.',
+      'Dos paneles con pestañas, buscador de todo el PC, visor de documentos y papelera.',
+      'Comparte con PC cercanos que también tengan Vitral, por la misma red wifi.',
+      'Fondos fijos, animados o propios, y modo noche.',
+    ],
+    version: '0.9.6',
+    releasedAt: '2 de enero de 2027',
+    requirements: 'Windows 11 de 64 bits',
+    stack: ['Rust', 'Tauri 2', 'React', 'TypeScript', 'Go'],
+    repo: 'https://github.com/ThiagoVelez/vitral',
+    files: [
+      {
+        os: 'Windows',
+        format: 'Instalador .exe',
+        fileName: 'Vitral_0.9.6_x64-setup.exe',
+        size: '6.4 MB',
+      },
+    ],
+  },
 ];
 
+/** Sistemas para los que la app ofrece instalador. */
+export const appSystems = (app: DesktopApp): AppOS[] => app.files.map((file) => file.os);
+
 /** Pone en una app los datos de su último Release (versión, fecha e instaladores). */
-export const withRelease = (app: DesktopApp, release: ReleaseInfo | null): DesktopApp => {
-  if (!release || app.id !== 'coffeeworks') return app;
-  const fromRelease = { Windows: release.windows, Linux: release.linux } as const;
+export const withRelease = (app: DesktopApp, release: ReleaseInfo | null | undefined): DesktopApp => {
+  if (!release) return app;
   return {
     ...app,
     version: release.version,
     stage: release.stage ?? app.stage,
     releasedAt: formatReleaseDate(release.publishedAt),
-    files: app.files.map((file) => ({
-      ...file,
-      fileName: fromRelease[file.os].fileName,
-      size: formatSize(fromRelease[file.os].bytes),
-    })),
+    files: app.files.map((file) => {
+      const installer = release.files[file.os];
+      return installer ? { ...file, fileName: installer.fileName, size: formatSize(installer.bytes) } : file;
+    }),
   };
 };
 
-declare const __COFFEEWORKS_RELEASE__: ReleaseInfo | null | undefined;
+/** Último Release de cada app, por id. */
+export type ReleasesById = Record<string, ReleaseInfo | null>;
 
-/** Release que leyó el build (null si GitHub no respondió al compilar). */
-export const RELEASE_AT_BUILD: ReleaseInfo | null =
-  typeof __COFFEEWORKS_RELEASE__ === 'object' ? __COFFEEWORKS_RELEASE__ : null;
+declare const __APP_RELEASES__: ReleasesById | undefined;
 
-/** Datos base, para aplicarles un Release más nuevo leído en el navegador. */
-export const BASE_APPS_FOR_REFRESH = BASE_APPS;
-
-/** Apps con los datos del Release leído al compilar. La página los refresca al abrirse (useDesktopApps). */
-export const DESKTOP_APPS: DesktopApp[] = BASE_APPS.map((app) => withRelease(app, RELEASE_AT_BUILD));
+/** Releases que leyó el build (null en las apps para las que GitHub no respondió al compilar). */
+export const RELEASES_AT_BUILD: ReleasesById = typeof __APP_RELEASES__ === 'object' ? __APP_RELEASES__ : {};
