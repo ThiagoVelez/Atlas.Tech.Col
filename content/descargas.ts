@@ -91,6 +91,7 @@ export const BASE_APPS: DesktopApp[] = [
       'Dos paneles con pestañas, buscador de todo el PC, visor de documentos y papelera.',
       'Comparte con PC cercanos que también tengan Vitral, por la misma red wifi.',
       'Fondos fijos, animados o propios, y modo noche.',
+      'Gratis y de código abierto.',
     ],
     version: '0.9.6',
     releasedAt: '2 de enero de 2027',
